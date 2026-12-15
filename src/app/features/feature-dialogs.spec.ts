@@ -75,10 +75,10 @@ describe('feature dialog behavior', () => {
     const component = bare(HouseholdSettingsComponent) as any;
     component.inviteEmail = 'invalid';
     component.householdService = { inviteMember: vi.fn() };
-    component.errorHandler = { handle: vi.fn() };
+    component.errorHandler = { handle: vi.fn(), handleWithMessage: vi.fn() };
     await component.invite();
     expect(component.householdService.inviteMember).not.toHaveBeenCalled();
-    expect(component.errorHandler.handle).toHaveBeenCalled();
+    expect(component.errorHandler.handleWithMessage).toHaveBeenCalledWith(expect.any(Error), 'Please enter a valid email address', 'Invite member');
   });
 
   it('exposes settings theme and language service bindings', () => {

@@ -44,7 +44,8 @@
 
 .fab-group {
   position: fixed;
-  bottom: calc(var(--pp-bottom-nav-height) + 24px);
+  bottom: calc(var(--pp-bottom-nav-height) + 24px + var(--pp-fab-lift));
+  transition: bottom var(--transition-normal);
   right: 24px;
   z-index: 15;
   display: flex;
@@ -75,7 +76,7 @@
 
 @media (max-width: 768px) {
   .fab-group {
-    bottom: calc(var(--pp-bottom-nav-height) + 16px);
+    bottom: calc(var(--pp-bottom-nav-height) + 16px + var(--pp-fab-lift));
     right: 16px;
     gap: 8px;
   }

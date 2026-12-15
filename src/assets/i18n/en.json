@@ -441,7 +441,18 @@
     "justNow": "just now",
     "minsAgo": "m ago",
     "hoursAgo": "h ago",
-    "daysAgo": "d ago"
+    "daysAgo": "d ago",
+    "signInFirst": "Sign in to sync your data.",
+    "offlineWillRetry": "You're offline. Changes will sync when you're back online.",
+    "incomplete": "Sync incomplete: {{count}} table(s) failed. It will retry.",
+    "syncedCounts": "Synced: {{sent}} sent, {{received}} received",
+    "upToDate": "Everything is up to date",
+    "conflictsFound": "{{count}} conflict(s) found during sync",
+    "failed": "Sync failed",
+    "syncNow": "Sync now",
+    "lastSyncedAgo": "Last synced {{ago}}",
+    "unsyncedOne": "1 unsynced change. Click to sync.",
+    "unsyncedMany": "{{count}} unsynced changes. Click to sync."
   },
   "voice": {
     "voiceCommands": "Voice commands",
@@ -510,5 +521,11 @@
     "pcs": "pieces",
     "oz": "ounces (oz)",
     "lb": "pounds (lb)"
+  },
+  "errors": {
+    "generic": "Something went wrong",
+    "tryAgain": "Please try again.",
+    "offline": "Check your connection and try again.",
+    "sessionExpired": "Your session has expired. Sign in again."
   }
 }

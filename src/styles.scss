@@ -229,13 +229,14 @@ body {
 .fab {
   position: fixed !important;
   right: var(--spacing-lg);
-  bottom: calc(var(--pp-bottom-nav-height) + var(--spacing-lg)); // Above the bottom bar (U1)
+  bottom: calc(var(--pp-bottom-nav-height) + var(--spacing-lg) + var(--pp-fab-lift)); // Above the bar (U1) and any toast (U3)
+  transition: bottom var(--transition-normal);
   z-index: 10;
   box-shadow: var(--shadow-lg);
 
   @media (max-width: 599px) {
     right: calc(var(--spacing-md) + var(--safe-area-right));
-    bottom: calc(var(--pp-bottom-nav-height) + var(--spacing-md));
+    bottom: calc(var(--pp-bottom-nav-height) + var(--spacing-md) + var(--pp-fab-lift));
   }
 }
 
@@ -725,6 +726,18 @@ html.has-bottom-nav {
 // Toasts sit above the bar instead of covering it.
 .mat-mdc-snack-bar-container {
   margin-bottom: calc(var(--pp-bottom-nav-height) + 8px) !important;
+}
+
+// On phones a toast spans the width, so FABs move up while one is shown (U3).
+// --pp-fab-lift is added to every FAB's bottom offset.
+html {
+  --pp-fab-lift: 0px;
+}
+
+@media (max-width: 599px) {
+  html.has-toast {
+    --pp-fab-lift: 64px;
+  }
 }
 
 // "More" menu on phones: mark the current page like the bar does.

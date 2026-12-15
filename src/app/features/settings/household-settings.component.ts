@@ -91,7 +91,7 @@ export class HouseholdSettingsComponent implements OnInit {
     if (!email) return;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      this.errorHandler.handle(new Error('Invalid email'), 'Please enter a valid email address');
+      this.errorHandler.handleWithMessage(new Error('Invalid email'), 'Please enter a valid email address', 'Invite member');
       return;
     }
     try {

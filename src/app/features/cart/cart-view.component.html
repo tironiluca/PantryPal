@@ -17,11 +17,16 @@
       @if (loading()) {
         <pp-skeleton [count]="4" />
       } @else if (items().length === 0) {
-        <div class="empty-state">
-          <mat-icon>shopping_cart</mat-icon>
-          <h3>{{ t('cart.nothingToBuy') }} 🎉</h3>
-          <p>{{ t('cart.allStocked') }}</p>
-        </div>
+        @if (pantryEmpty()) {
+          <pp-empty-state icon="inventory_2" [title]="t('cart.pantryEmpty')" [message]="t('cart.pantryEmptyHint')">
+            <a mat-flat-button routerLink="/home/inventory">
+              <mat-icon>inventory_2</mat-icon>
+              {{ t('cart.goToInventory') }}
+            </a>
+          </pp-empty-state>
+        } @else {
+          <pp-empty-state icon="task_alt" [title]="t('cart.nothingToBuy')" [message]="t('cart.allStocked')" />
+        }
       } @else {
 
         @if (uncheckedMinRestock().length > 0) {

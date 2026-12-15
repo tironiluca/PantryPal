@@ -77,7 +77,8 @@ These cannot be done from the repository. Until they are, the related features s
 | B10 Meal of the Day link | **Done 2026-12-15** | Link fixed. An e2e test clicks the button and asserts the URL: it fails on the old link and passes on the fix |
 | U9 Palette and tokens | **Done 2026-11-18** | VS Code-style dark theme, dark by default. `npm run lint` now runs `scripts/check-theme.mjs` (no raw colours, no `light-dark()`, defined variables only, 70 contrast pairs, bar colours in sync). Checked locally with lint, unit tests, build and Playwright, plus a screen-by-screen pass in both themes; CI has not run on it yet. The screens not rendered are listed in U9 |
 | U1 Phone navigation | **Phone bar done 2026-12-15** | Owner chose Pantry-first. The bar, More menu, Profile under `/home` and the wordmark link are done, with an e2e test at 390 px. The rail for 600 px and up is not done |
-| U0, U2-U8 UX refactor | **Planned, not started** | See Part 5 |
+| U2 Dead ends | **Done 2026-12-15** | Shared `pp-empty-state` with actions on every list screen. Profile has an error state. Cart tells "pantry empty" apart from "nothing to buy". Dialogs have `role="dialog"` again |
+| U0, U3-U8 UX refactor | **Planned, not started** | See Part 5 |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -562,6 +563,8 @@ U5 can land at any point.
 
 ### U2. Dead ends and misleading states - P1, Local
 
+**Status: Done 2026-12-15.** See "What was built" at the end of this item.
+
 **[Verified]**
 - **Blank Profile.** `profile.component.html` renders `@if (loading())` and `@else if (profile())`, but has no `@else`. When `getProfile()` returns null, the page is empty below the toolbar, with no message, retry or sign-out. Under the mock this happened on every load. **[Inferred]** in production it happens whenever the `users` row is missing or the request fails.
 - **The Cart page says "Nothing to buy 🎉 / Your pantry is fully stocked!" when the pantry has no items at all.**
@@ -575,6 +578,21 @@ U5 can land at any point.
 - Profile gets error and empty states with Retry and Sign out.
 
 **Acceptance:** unit tests cover each empty and error branch. An e2e test checks that a fresh account sees an action on every list screen.
+
+**What was built (2026-12-15):**
+- **`pp-empty-state`** (`src/app/shared/components/empty-state`): an icon, a title, an optional message and projected actions. It uses the theme tokens, and its icon is hidden from assistive technology.
+- **Inventory.** "Add Inventory Item" when the pantry is empty; "Clear Filters" when filters hide everything.
+- **Recipes.** "Add Recipe" and "Import Recipe". Recipes also gained a "No recipes match your search" state: before, a search with no results said "No recipes yet".
+- **Ingredients.** "Add Ingredient", plus a no-match state.
+- **Cart.** "Your pantry is empty" with "Go to Inventory" when there is no inventory at all. "Nothing to buy" (nothing below minimum stock or past its date) only when items exist.
+- **Cart expiry.** Cart now decides "expired" with the shared calendar-day count, so an item due today is no longer treated as expired.
+- **Weekly shopping list.** Uses the shared component, so the 64 px icon rule no longer draws over the "Go to Meal Plan" button. Its empty-state text is translated. The rest of the screen is still English-only literal text, which is U7.
+- **Profile.** When loading fails or the `users` row is missing, Profile shows "We couldn't load your profile" with Try again and Sign out, instead of a blank page.
+- **Found by the new e2e test: dialogs had no `role="dialog"`.** `MAT_DIALOG_DEFAULT_OPTIONS` in `app.config.ts` listed only three options. Material uses that object instead of `new MatDialogConfig()`, so every dialog lost `role="dialog"` and the other defaults, and screen readers did not announce them as dialogs. The provider now spreads `new MatDialogConfig()` first. This also restores `closeOnNavigation` (a dialog closes when you navigate away). Dialog sizes are unchanged, because `maxWidth` has no default. (This is a U8 item.)
+- **Tests.**
+  - Unit specs cover the component, the Profile error state (Try again reloads, Sign out signs out), and Cart's empty-pantry and nothing-to-buy states and its expiry rule.
+  - `e2e/empty-states.spec.ts`: on a fresh account, Inventory, Recipes, Cart and the weekly list each offer an action, and the action works.
+- **Not covered:** Ingredients by e2e, because a fresh account is seeded with an "Eggs" ingredient (F6).
 
 ### U3. Status and feedback - P2, Local
 

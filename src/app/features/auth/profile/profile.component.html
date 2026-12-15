@@ -168,5 +168,19 @@
         </div>
       </mat-card-content>
     </mat-card>
+  } @else {
+    <!-- No profile: the request failed or the users row is missing. Never a blank page (U2). -->
+    <mat-card class="profile-card">
+      <pp-empty-state icon="cloud_off" [title]="t('auth.profileLoadFailed')" [message]="t('auth.profileLoadFailedHint')">
+        <button mat-flat-button type="button" (click)="loadProfile()">
+          <mat-icon>refresh</mat-icon>
+          {{ t('common.retry') }}
+        </button>
+        <button mat-stroked-button type="button" (click)="signOut()">
+          <mat-icon>logout</mat-icon>
+          {{ t('auth.signOut') }}
+        </button>
+      </pp-empty-state>
+    </mat-card>
   }
 </div>

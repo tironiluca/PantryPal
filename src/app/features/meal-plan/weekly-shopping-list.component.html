@@ -1,3 +1,4 @@
+<ng-container *transloco="let t">
     <div class="shopping-list-container">
       <mat-card class="header-card">
         <mat-card-header>
@@ -53,16 +54,13 @@
       </mat-card>
 
       @if (shoppingList().length === 0) {
-        <mat-card class="empty-state">
-          <mat-card-content>
-            <mat-icon>event_busy</mat-icon>
-            <h3>No Meal Plans Found</h3>
-            <p>Add meals to your meal plan calendar to generate a shopping list.</p>
-            <button mat-raised-button color="primary" routerLink="/home/meal-plan">
+        <mat-card class="empty-card">
+          <pp-empty-state icon="event_busy" [title]="t('shoppingList.noMealPlans')" [message]="t('shoppingList.addMealsToGenerate')">
+            <a mat-flat-button routerLink="/home/meal-plan">
               <mat-icon>event</mat-icon>
-              Go to Meal Plan
-            </button>
-          </mat-card-content>
+              {{ t('shoppingList.goToMealPlan') }}
+            </a>
+          </pp-empty-state>
         </mat-card>
       } @else {
         <mat-card class="summary-card">
@@ -191,3 +189,4 @@
         </mat-card>
       }
     </div>
+</ng-container>

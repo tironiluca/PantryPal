@@ -45,14 +45,16 @@
       }
     </div>
   } @else {
-    <div class="empty-state">
-      <mat-icon>set_meal</mat-icon>
-      @if (rows.length === 0) {
-        <h3>{{ t('ingredients.noIngredientsYet') }}</h3>
-      } @else {
-        <h3>{{ t('ingredients.noMatchingIngredients') }}</h3>
-      }
-    </div>
+    @if (rows.length === 0) {
+      <pp-empty-state icon="category" [title]="t('ingredients.noIngredientsYet')" [message]="t('ingredients.addFirstIngredient')">
+        <button mat-flat-button type="button" (click)="add()">
+          <mat-icon>add</mat-icon>
+          {{ t('ingredients.addIngredient') }}
+        </button>
+      </pp-empty-state>
+    } @else {
+      <pp-empty-state icon="search_off" [title]="t('ingredients.noMatchingIngredients')" />
+    }
   }
 
   <!-- FAB speed-dial: add / scan barcode -->

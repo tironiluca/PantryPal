@@ -21,11 +21,13 @@ import { DataEventsService } from '../../core/services/data-events.service';
 import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { KeyboardService } from '../../core/services/keyboard.service';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 @Component({
   standalone: true,
   selector: 'pp-recipe-list',
   imports: [
+    EmptyStateComponent,
     FormsModule,
     RouterModule,
     MatButtonModule,

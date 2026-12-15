@@ -18,11 +18,15 @@ import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MealPlanService, ShoppingListItem } from '../../core/services/meal-plan.service';
 import { ExportService } from '../../core/services/export.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { TranslocoModule } from '@jsverse/transloco';
 
 @Component({
   selector: 'pp-weekly-shopping-list',
   standalone: true,
   imports: [
+    TranslocoModule,
+    EmptyStateComponent,
     RouterLink,
     ReactiveFormsModule,
     MatCardModule,

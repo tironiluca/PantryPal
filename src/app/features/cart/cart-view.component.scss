@@ -107,31 +107,6 @@
       }
     }
 
-    .empty-state {
-      text-align: center;
-      padding: 4rem 2rem;
-
-      mat-icon {
-        font-size: 96px;
-        width: 96px;
-        height: 96px;
-        color: var(--pp-text-faint);
-        margin-bottom: 1rem;
-      }
-
-      h3 {
-        margin: 0 0 0.5rem;
-        font-size: 1.5rem;
-        font-weight: 600;
-        color: var(--mat-sys-on-surface);
-      }
-
-      p {
-        margin: 0;
-        color: var(--mat-sys-on-surface-variant);
-      }
-    }
-
     .expiry-expired {
       --mat-chip-elevated-container-color: var(--pp-status-expired-bg);
   --mat-chip-label-text-color: var(--pp-status-expired);

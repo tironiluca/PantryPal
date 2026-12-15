@@ -118,16 +118,21 @@
       }
     </div>
   } @else {
-    <div class="empty-state">
-      <mat-icon>inventory_2</mat-icon>
-      @if (rows.length === 0) {
-        <h3>{{ t('inventory.noItemsYet') }}</h3>
-        <p>{{ t('inventory.addFirstItem') }}</p>
-      } @else {
-        <h3>{{ t('inventory.noMatchingItems') }}</h3>
-        <p>{{ t('inventory.adjustFilters') }}</p>
-      }
-    </div>
+    @if (rows.length === 0) {
+      <pp-empty-state icon="inventory_2" [title]="t('inventory.noItemsYet')" [message]="t('inventory.addFirstItem')">
+        <button mat-flat-button type="button" (click)="add()">
+          <mat-icon>add</mat-icon>
+          {{ t('inventory.addItem') }}
+        </button>
+      </pp-empty-state>
+    } @else {
+      <pp-empty-state icon="search_off" [title]="t('inventory.noMatchingItems')" [message]="t('inventory.adjustFilters')">
+        <button mat-stroked-button type="button" (click)="clearFilters()">
+          <mat-icon>filter_alt_off</mat-icon>
+          {{ t('inventory.clearFilters') }}
+        </button>
+      </pp-empty-state>
+    }
   }
 
   <!-- Hidden file input for OCR expiry scanning -->

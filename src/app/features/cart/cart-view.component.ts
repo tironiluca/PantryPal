@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,6 +12,8 @@ import { DbService } from '../../core/services/db.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { Unit, UnitConverterService } from '../../core/services/unit-converter.service';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
+import { daysUntilExpiry } from '../../core/utils/expiry';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 interface CartItem {
   ingredientName: string;
@@ -24,6 +27,8 @@ interface CartItem {
   standalone: true,
   selector: 'pp-cart-view',
   imports: [
+    EmptyStateComponent,
+    RouterLink,
     DecimalPipe,
     MatButtonModule,
     MatIconModule,
@@ -43,6 +48,8 @@ export class CartViewComponent implements OnInit {
   private unitConverter = inject(UnitConverterService);
 
   items = signal<CartItem[]>([]);
+  /** True when the pantry holds no items at all, as opposed to everything being stocked. */
+  pantryEmpty = signal(false);
   loading = signal(false);
   checkedIds = signal(new Set<string>());
 
@@ -81,6 +88,7 @@ export class CartViewComponent implements OnInit {
     this.loading.set(true);
     try {
       const inventory = this.db.queryByUser<any>('inventory');
+      this.pantryEmpty.set(inventory.length === 0);
       const ingredients = new Map(
         this.db.queryByUser<{ id: string; name: string }>('ingredients').map(ingredient => [ingredient.id, ingredient.name])
       );
@@ -130,7 +138,8 @@ export class CartViewComponent implements OnInit {
         }
 
         for (const row of rows) {
-          if (row.expiry && new Date(row.expiry).getTime() <= Date.now()) {
+          // Past its date in local calendar days, the same rule as the inventory chip.
+          if (row.expiry && daysUntilExpiry(row.expiry) < 0) {
             out.push({
               ingredientId,
               ingredientName: ingredients.get(ingredientId) ?? ingredientId,

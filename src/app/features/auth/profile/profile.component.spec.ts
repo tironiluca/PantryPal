@@ -1,4 +1,12 @@
 import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { MatIconTestingModule } from '@angular/material/icon/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { AuthService } from '../../../core/services/auth.service';
+import { UserProfileService } from '../../../core/services/user-profile.service';
+import { SnackbarService } from '../../../core/services/snackbar.service';
 import { of } from 'rxjs';
 import { ProfileComponent } from './profile.component';
 
@@ -65,11 +73,13 @@ describe('ProfileComponent', () => {
       expect(component.loading()).toBe(false);
     });
 
-    it('clears loading even if the lookup throws', async () => {
+    it('handles a failed lookup instead of throwing, so the page can show its error state', async () => {
       const component = bare();
       component.profileService.getProfile.mockRejectedValue(new Error('offline'));
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      await expect(component.loadProfile()).rejects.toThrow('offline');
+      await expect(component.loadProfile()).resolves.toBeUndefined();
+      expect(component.profile()).toBeNull();
       expect(component.loading()).toBe(false);
     });
   });
@@ -212,6 +222,68 @@ describe('ProfileComponent', () => {
       const component = bare();
       component.email = 'robin@example.com';
       expect(component.getInitials()).toBe('RO');
+    });
+  });
+
+  describe('page when the profile cannot be loaded (U2)', () => {
+    async function render(getProfile: ReturnType<typeof vi.fn>) {
+      const signOut = vi.fn().mockResolvedValue(undefined);
+      await TestBed.configureTestingModule({
+        imports: [
+          ProfileComponent,
+          MatIconTestingModule,
+          TranslocoTestingModule.forRoot({
+            langs: { en: { common: { retry: 'Try again' }, auth: { signOut: 'Sign Out', profileLoadFailed: "We couldn't load your profile" } } },
+            translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          }),
+        ],
+        providers: [
+          provideRouter([]),
+          { provide: AuthService, useValue: { signOut } },
+          { provide: UserProfileService, useValue: { getProfile } },
+          { provide: SnackbarService, useValue: { error: vi.fn(), info: vi.fn(), success: vi.fn() } },
+          { provide: MatDialog, useValue: { open: vi.fn() } },
+        ],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(ProfileComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return { el: fixture.nativeElement as HTMLElement, signOut, fixture };
+    }
+
+    const buttons = (el: HTMLElement) => [...el.querySelectorAll('pp-empty-state button')] as HTMLButtonElement[];
+
+    it('shows an error state with Try again and Sign out instead of a blank page', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { el } = await render(vi.fn().mockRejectedValue(new Error('offline')));
+
+      expect(el.querySelector('pp-empty-state h3')?.textContent).toContain("We couldn't load your profile");
+      expect(buttons(el).map(b => b.textContent!.trim())).toEqual([
+        expect.stringContaining('Try again'),
+        expect.stringContaining('Sign Out'),
+      ]);
+    });
+
+    it('shows the same state when the profile row is missing, and Try again reloads it', async () => {
+      const getProfile = vi.fn().mockResolvedValue(null);
+      const { el, fixture } = await render(getProfile);
+      expect(el.querySelector('pp-empty-state')).not.toBeNull();
+
+      getProfile.mockResolvedValue({ id: 'u1', email: 'jamie@example.com', displayName: 'Jamie' });
+      buttons(el)[0].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(getProfile).toHaveBeenCalledTimes(2);
+      expect(el.querySelector('pp-empty-state')).toBeNull();
+      expect(el.querySelector('.profile-card')).not.toBeNull();
+    });
+
+    it('lets the user sign out from the error state', async () => {
+      const { el, signOut } = await render(vi.fn().mockResolvedValue(null));
+      buttons(el)[1].click();
+      expect(signOut).toHaveBeenCalled();
     });
   });
 });

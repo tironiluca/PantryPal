@@ -18,6 +18,7 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialogs/confirm/confirm.dialog';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'pp-profile',
@@ -35,6 +36,7 @@ import { ConfirmDialog } from '../../../shared/dialogs/confirm/confirm.dialog';
     MatDialogModule,
     MatSlideToggleModule,
     TranslocoModule,
+    EmptyStateComponent,
   ],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss'],
@@ -74,6 +76,9 @@ export class ProfileComponent implements OnInit {
         this.email = profile.email;
         this.avatarUrl = profile.avatarUrl || '';
       }
+    } catch (error) {
+      // Leave profile() null: the template shows the error state with Retry and Sign out (U2).
+      console.error('Failed to load profile', error);
     } finally {
       this.loading.set(false);
     }

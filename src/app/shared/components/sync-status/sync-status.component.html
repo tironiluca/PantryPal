@@ -4,6 +4,7 @@
     <button
       mat-icon-button
       [matTooltip]="tooltipText()"
+      [attr.aria-label]="tooltipText()"
       (click)="onSyncClick()"
       [disabled]="syncService.isSyncing()"
       class="sync-button"
@@ -15,6 +16,7 @@
         <mat-spinner diameter="24"></mat-spinner>
       } @else {
         <mat-icon
+          aria-hidden="true"
           [matBadge]="unsyncedCount()"
           [matBadgeHidden]="unsyncedCount() === 0"
           matBadgeColor="warn"
@@ -28,7 +30,8 @@
     <!-- Sign In Button -->
     <button
       mat-icon-button
-      [matTooltip]="'Sign in to sync across devices'"
+      [matTooltip]="signInLabel()"
+      [attr.aria-label]="signInLabel()"
       routerLink="/auth/login"
       class="signin-button"
     >

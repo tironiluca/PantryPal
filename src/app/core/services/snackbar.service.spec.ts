@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subject } from 'rxjs';
 import { SnackbarService } from './snackbar.service';
 
 describe('SnackbarService', () => {
@@ -36,4 +37,39 @@ describe('SnackbarService', () => {
       );
     }
   );
+
+  describe('toast-open flag (U3)', () => {
+    const root = document.documentElement;
+    const fakeRef = () => {
+      const dismissed = new Subject<void>();
+      return { ref: { afterDismissed: () => dismissed.asObservable() }, dismiss: () => dismissed.next() };
+    };
+
+    beforeEach(() => root.classList.remove('has-toast'));
+
+    it('marks the document while a toast is on screen', () => {
+      const toast = fakeRef();
+      snackbar.open.mockReturnValue(toast.ref);
+
+      service.success('Saved');
+      expect(root.classList.contains('has-toast')).toBe(true);
+
+      toast.dismiss();
+      expect(root.classList.contains('has-toast')).toBe(false);
+    });
+
+    it('keeps the flag when an older, replaced toast closes', () => {
+      const first = fakeRef();
+      const second = fakeRef();
+      snackbar.open.mockReturnValueOnce(first.ref).mockReturnValueOnce(second.ref);
+
+      service.info('One');
+      service.error('Two');
+      first.dismiss();
+      expect(root.classList.contains('has-toast')).toBe(true);
+
+      second.dismiss();
+      expect(root.classList.contains('has-toast')).toBe(false);
+    });
+  });
 });

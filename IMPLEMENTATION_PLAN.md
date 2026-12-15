@@ -78,7 +78,8 @@ These cannot be done from the repository. Until they are, the related features s
 | U9 Palette and tokens | **Done 2026-11-18** | VS Code-style dark theme, dark by default. `npm run lint` now runs `scripts/check-theme.mjs` (no raw colours, no `light-dark()`, defined variables only, 70 contrast pairs, bar colours in sync). Checked locally with lint, unit tests, build and Playwright, plus a screen-by-screen pass in both themes; CI has not run on it yet. The screens not rendered are listed in U9 |
 | U1 Phone navigation | **Phone bar done 2026-12-15** | Owner chose Pantry-first. The bar, More menu, Profile under `/home` and the wordmark link are done, with an e2e test at 390 px. The rail for 600 px and up is not done |
 | U2 Dead ends | **Done 2026-12-15** | Shared `pp-empty-state` with actions on every list screen. Profile has an error state. Cart tells "pantry empty" apart from "nothing to buy". Dialogs have `role="dialog"` again |
-| U0, U3-U8 UX refactor | **Planned, not started** | See Part 5 |
+| U3 Status and feedback | **Done 2026-12-15** | Background sync is quiet. Error toasts say what failed without raw server text. The sync badge updates, and the button is labelled. Toasts clear the bar, and the FABs move up for them |
+| U0, U4-U8 UX refactor | **Planned, not started** | See Part 5 |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -599,6 +600,8 @@ U5 can land at any point.
 
 ### U3. Status and feedback - P2, Local
 
+**Status: Done 2026-12-15.** See "What was built" at the end of this item.
+
 **[Verified]**
 - **The sync indicator is invisible in the light theme.** The icon colour is `var(--primary-color)` (`sync-status.component.scss`, the `:not(.error)…` rule) on the primary-coloured toolbar, so only the badge dot shows. The dark theme is fine.
 - **Background syncs announce themselves.** `sync.service.ts:157-160` shows "Synced: N pushed, M pulled" after any successful sync that moved at least one row, including the sync on sign-in and the 5-minute auto-sync, not only after a manual sync. Under the mock it appeared on the first page load ("Synced: 1 pushed, 0 pulled", with no user edits) and again after each item was added. **[Inferred]** in production a household or multi-device user sees it whenever another device has changed something.
@@ -617,6 +620,33 @@ U5 can land at any point.
 - An auto-sync or sign-in sync that pulls rows shows no toast. A manual sync still confirms.
 - The desktop toast does not cover the navigation.
 - The indicator passes 3:1 non-text contrast in both themes.
+
+**What was built (2026-12-15):**
+- **Quiet background sync** (`SyncService.syncNow`). Only a sync the user starts with the sync button confirms its outcome: "Synced: N sent, M received", or "Everything is up to date". Background syncs (sign-in, the 5-minute auto-sync, back online, after migration) behave as follows:
+  - quiet on success;
+  - quiet when offline or signed out, because the indicator shows that state (the old code toasted "No internet connection" every 5 minutes while offline);
+  - a failure is reported once until it changes, including the unexpected-error path, which used to toast on every run;
+  - conflicts are always reported.
+  - All sync messages are translated.
+- **Readable error toasts** (`ErrorHandlerService`). A toast now reads "<what failed>. <detail>", and raw server or library text only goes to the console. The detail is:
+  - "Check your connection and try again." when the request never reached the server;
+  - "Your session has expired. Sign in again." for an expired session;
+  - "Please try again." otherwise.
+
+  The exceptions are the messages our database functions raise for users (an allowlist in `USER_FACING_SERVER_MESSAGES`) and errors the app throws as `UserFacingError`; these are shown as they are. Before translations load, the detail falls back to English.
+- **The sync badge was stale.** `syncStats` was a `computed()` over a database read, so it was worked out once, and the badge kept showing "1 unsynced change" after the change had synced. It now recounts when the sync status, the last sync time or local data changes (`DataEventsService`).
+- **The sync button** has an `aria-label` that matches its tooltip. The tooltip and the signed-out label are translated, with real singular and plural forms.
+- **Contrast.** The indicator icon is `text-muted` on the neutral bar (since U9), and the theme check now also covers the indicator's normal and error colours on the bar at 3:1.
+- **Toasts** sit above the bottom bar at every width (U1's `--pp-bottom-nav-height`). On phones the FABs move up by `--pp-fab-lift` while a toast is shown. `SnackbarService` sets `has-toast` on `<html>`, and a replaced toast closing does not clear it.
+- **Tests.**
+  - Unit specs cover the error-message rules, the sync feedback rules (background versus manual), the badge recount and the toast flag.
+  - `e2e/feedback.spec.ts` checks four things: no sync toast after the sign-in sync; a manual sync confirms and the button has a name; at 1280 px the toast sits above the navigation; at 390 px the FABs sit above the toast. All four failed against the old code. (The first test watches a 6 s window, because the old toast appeared about 2 s after load.)
+- **Not done:**
+  - the "Close" label on toasts and the "Failed to …" contexts at call sites are still English (U7);
+  - the full sync status panel is F2.
+- **Found along the way:**
+  - on first sign-in a "1 item migrated to your account!" toast announces the seeded "Eggs" guest row, which is F6;
+  - `tsc -p tsconfig.spec.json` reports about 1,100 type errors in existing specs (private-member access in hand-built fakes, partial mock types). CI does not run that check, and the specs pass under Vitest.
 
 ### U4. Phone list screens put controls before content - P2, Local
 

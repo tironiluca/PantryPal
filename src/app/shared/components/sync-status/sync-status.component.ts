@@ -1,4 +1,5 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +9,8 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth.service';
 import { SyncService } from '../../../core/services/sync.service';
+import { TranslocoService } from '@jsverse/transloco';
+import { DataEventsService } from '../../../core/services/data-events.service';
 
 @Component({
   selector: 'pp-sync-status',
@@ -26,10 +29,31 @@ import { SyncService } from '../../../core/services/sync.service';
 export class SyncStatusComponent {
   auth = inject(AuthService);
   syncService = inject(SyncService);
+  private transloco = inject(TranslocoService);
 
   isAuthenticated = this.auth.isAuthenticated;
 
-  syncStats = computed(() => this.syncService.getSyncStats());
+  /** Bumped on every local data change, so the unsynced count follows edits. */
+  private readonly localChanges = signal(0);
+
+  /**
+   * getSyncStats() reads the database, not a signal, so on its own this computed
+   * would never update and the badge kept showing changes that had synced (U3).
+   * Recount whenever the sync status, the last sync time or the local data changes.
+   */
+  syncStats = computed(() => {
+    this.syncService.syncStatus();
+    this.syncService.lastSyncTime();
+    this.localChanges();
+    return this.syncService.getSyncStats();
+  });
+
+  constructor() {
+    inject(DataEventsService)
+      .on('ingredients', 'ingredient_categories', 'inventory', 'recipes', 'recipe_ingredients', 'meal_plans', 'nutrition_logs', 'nutrition_goals')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.localChanges.update(n => n + 1));
+  }
   unsyncedCount = computed(() => this.syncStats().unsyncedCount);
 
   syncIcon = computed(() => {
@@ -49,33 +73,32 @@ export class SyncStatusComponent {
     }
   });
 
+  /** Tooltip and accessible name of the sync button (U3: it had no label but its tooltip). */
   tooltipText = computed(() => {
     const status = this.syncService.syncStatus();
     const lastSync = this.syncService.lastSyncTime();
     const unsynced = this.unsyncedCount();
+    const t = (key: string, params?: Record<string, unknown>) => this.transloco.translate(`sync.${key}`, params);
 
     if (this.syncService.isSyncing()) {
-      return 'Syncing...';
+      return t('syncing');
     }
 
     switch (status) {
       case 'error':
-        return 'Sync failed. Click to retry.';
+        return t('syncFailed');
       case 'offline':
-        return 'Offline. Will sync when back online.';
+        return t('offline');
       case 'success':
-        if (lastSync) {
-          const timeAgo = this.getTimeAgo(lastSync);
-          return `Last synced ${timeAgo}`;
-        }
-        return 'Synced';
+        return lastSync ? t('lastSyncedAgo', { ago: this.getTimeAgo(lastSync) }) : t('synced');
       default:
-        if (unsynced > 0) {
-          return `${unsynced} unsynced change${unsynced > 1 ? 's' : ''}. Click to sync.`;
-        }
-        return 'Click to sync';
+        if (unsynced === 1) return t('unsyncedOne');
+        if (unsynced > 1) return t('unsyncedMany', { count: unsynced });
+        return t('clickToSync');
     }
   });
+
+  readonly signInLabel = computed(() => this.transloco.translate('sync.signInToSync'));
 
   async onSyncClick(): Promise<void> {
     await this.syncService.syncNow({ manual: true });
@@ -84,21 +107,22 @@ export class SyncStatusComponent {
   private getTimeAgo(date: Date): string {
     const seconds = Math.floor((new Date().getTime() - date.getTime()) / 1000);
 
+    const t = (key: string) => this.transloco.translate(`sync.${key}`);
     if (seconds < 60) {
-      return 'just now';
+      return t('justNow');
     }
 
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) {
-      return `${minutes}m ago`;
+      return `${minutes}${t('minsAgo')}`;
     }
 
     const hours = Math.floor(minutes / 60);
     if (hours < 24) {
-      return `${hours}h ago`;
+      return `${hours}${t('hoursAgo')}`;
     }
 
     const days = Math.floor(hours / 24);
-    return `${days}d ago`;
+    return `${days}${t('daysAgo')}`;
   }
 }

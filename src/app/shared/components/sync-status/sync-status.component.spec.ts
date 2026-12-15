@@ -5,6 +5,9 @@ import { signal } from '@angular/core';
 import { SyncStatusComponent } from './sync-status.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { SyncService, SyncStatus } from '../../../core/services/sync.service';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import en from '../../../../assets/i18n/en.json';
+import { DataEventsService } from '../../../core/services/data-events.service';
 
 describe('SyncStatusComponent', () => {
   let fixture: ComponentFixture<SyncStatusComponent>;
@@ -20,7 +23,15 @@ describe('SyncStatusComponent', () => {
 
   async function setup() {
     await TestBed.configureTestingModule({
-      imports: [SyncStatusComponent, MatIconTestingModule],
+      imports: [
+        SyncStatusComponent,
+        MatIconTestingModule,
+        TranslocoTestingModule.forRoot({
+          langs: { en: en as Record<string, unknown> },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          preloadLangs: true,
+        }),
+      ],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authSpy },
@@ -161,4 +172,29 @@ describe('SyncStatusComponent', () => {
       expect(syncSpy.syncNow).toHaveBeenCalledWith({ manual: true });
     });
   });
+
+  describe('unsynced badge (U3)', () => {
+    it('recounts after a sync finishes instead of keeping the first count', async () => {
+      syncSpy.getSyncStats.mockReturnValue({ unsyncedCount: 1 });
+      await setup();
+      expect(component.unsyncedCount()).toBe(1);
+
+      syncSpy.getSyncStats.mockReturnValue({ unsyncedCount: 0 });
+      syncSpy.syncStatus.set('success');
+      syncSpy.lastSyncTime.set(new Date());
+
+      expect(component.unsyncedCount()).toBe(0);
+    });
+
+    it('recounts when local data changes', async () => {
+      await setup();
+      expect(component.unsyncedCount()).toBe(0);
+
+      syncSpy.getSyncStats.mockReturnValue({ unsyncedCount: 2 });
+      TestBed.inject(DataEventsService).emit('inventory', 'create', 'i1');
+
+      expect(component.unsyncedCount()).toBe(2);
+    });
+  });
 });
+

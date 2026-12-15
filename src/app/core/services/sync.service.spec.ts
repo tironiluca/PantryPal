@@ -59,6 +59,8 @@ function bare(): SyncService & Record<string, any> {
   };
   service.snackbar = { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() };
   service.errorHandler = { handle: vi.fn() };
+  // Returns the key (plus params), so tests check which message was chosen.
+  service.transloco = { translate: (key: string, params?: object) => (params ? `${key} ${JSON.stringify(params)}` : key) };
   service.profileService = { updateLastSync: vi.fn().mockResolvedValue(undefined) };
   service.householdService = {
     household: signal({ id: 'h1' }),
@@ -97,7 +99,10 @@ describe('SyncService', () => {
       const result = await service.syncNow();
 
       expect(result).toEqual({ success: false, pushedCount: 0, pulledCount: 0, conflictCount: 0, errors: ['Not authenticated'] });
-      expect(service.snackbar.error).toHaveBeenCalledWith('Please sign in to sync your data');
+      expect(service.snackbar.error).not.toHaveBeenCalled();
+
+      await service.syncNow({ manual: true });
+      expect(service.snackbar.error).toHaveBeenCalledWith('sync.signInFirst');
     });
 
     it('marks status offline and warns instead of syncing when there is no connection', async () => {
@@ -108,9 +113,13 @@ describe('SyncService', () => {
       const result = await service.syncNow();
 
       expect(service.syncStatus()).toBe('offline');
-      expect(service.snackbar.warning).toHaveBeenCalledWith('No internet connection. Changes will sync when online.');
+      // The sync indicator shows the offline state; a background run does not toast every 5 minutes.
+      expect(service.snackbar.warning).not.toHaveBeenCalled();
       expect(result.success).toBe(false);
       expect(result.errors).toEqual(['Offline']);
+
+      await service.syncNow({ manual: true });
+      expect(service.snackbar.warning).toHaveBeenCalledWith('sync.offlineWillRetry');
     });
 
     it('does not start a second sync while one is running', async () => {
@@ -186,7 +195,7 @@ describe('SyncService', () => {
       expect(service.db.logSync).toHaveBeenCalledWith('ingredients', 'push', '', false, 'Failed to push ingredients: upsert failed');
       expect(result.success).toBe(false);
       expect(service.syncStatus()).toBe('error');
-      expect(service.snackbar.error).toHaveBeenCalledWith('Sync incomplete: 1 table(s) failed. Will retry.');
+      expect(service.snackbar.error).toHaveBeenCalledWith('sync.incomplete {"count":1}');
       expect(service.profileService.updateLastSync).not.toHaveBeenCalled();
     });
 
@@ -382,7 +391,7 @@ describe('SyncService', () => {
       expect(result.pulledCount).toBe(0);
       expect(service.db.execBatch).not.toHaveBeenCalled();
       expect(service.db.logSync).toHaveBeenCalledWith('ingredients', 'conflict', 'i1', false, 'Local changes not yet pushed');
-      expect(service.snackbar.warning).toHaveBeenCalledWith('1 conflicts detected');
+      expect(service.snackbar.warning).toHaveBeenCalledWith('sync.conflictsFound {"count":1}');
     });
 
     it('marks a pulled row synced at its own timestamp when the writer clock is ahead', async () => {
@@ -548,13 +557,40 @@ describe('SyncService', () => {
       expect(service.lastSyncTime()).toBeInstanceOf(Date);
     });
 
-    it('shows a success snackbar only when something was actually pushed or pulled', async () => {
+    it('keeps a successful background sync quiet', async () => {
       const service = bare();
       service.auth = { getCurrentUserId: () => 'u1' };
 
       await service.syncNow();
 
       expect(service.snackbar.success).not.toHaveBeenCalled();
+    });
+
+    it('keeps a background sync quiet even when it pushed rows (U3)', async () => {
+      const service = bare();
+      service.auth = { getCurrentUserId: () => 'u1' };
+      service.db.getChangedRecords.mockImplementation((table: string) =>
+        table === 'ingredients' ? [{ id: 'i1', userId: 'u1', name: 'Eggs', updatedAt: '2026-01-02T00:00:00Z' }] : []
+      );
+
+      const result = await service.syncNow();
+
+      expect(result.pushedCount).toBe(1);
+      expect(service.snackbar.success).not.toHaveBeenCalled();
+    });
+
+    it('confirms a manual sync, with counts or "up to date"', async () => {
+      const service = bare();
+      service.auth = { getCurrentUserId: () => 'u1' };
+
+      await service.syncNow({ manual: true });
+      expect(service.snackbar.success).toHaveBeenLastCalledWith('sync.upToDate');
+
+      service.db.getChangedRecords.mockImplementation((table: string) =>
+        table === 'ingredients' ? [{ id: 'i1', userId: 'u1', name: 'Eggs', updatedAt: '2026-01-02T00:00:00Z' }] : []
+      );
+      await service.syncNow({ manual: true });
+      expect(service.snackbar.success).toHaveBeenLastCalledWith('sync.syncedCounts {"sent":1,"received":0}');
     });
 
     it('routes an unexpected error to the error handler and reports failure', async () => {
@@ -564,7 +600,7 @@ describe('SyncService', () => {
 
       const result = await service.syncNow();
 
-      expect(service.errorHandler.handle).toHaveBeenCalledWith(expect.any(Error), 'Sync failed');
+      expect(service.errorHandler.handle).toHaveBeenCalledWith(expect.any(Error), 'sync.failed');
       expect(service.syncStatus()).toBe('error');
       expect(result.success).toBe(false);
       expect(result.errors).toEqual(['household lookup failed']);

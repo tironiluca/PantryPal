@@ -43,7 +43,7 @@ describe('HouseholdSettingsComponent', () => {
       removeMember: vi.fn(),
     };
     currentUser = signal<{ id: string } | null>({ id: 'u1' });
-    errorHandlerSpy = { handle: vi.fn() };
+    errorHandlerSpy = { handle: vi.fn(), handleWithMessage: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [
@@ -119,7 +119,7 @@ describe('HouseholdSettingsComponent', () => {
       component.inviteEmail = 'not-an-email';
       await component.invite();
       expect(householdSpy.inviteMember).not.toHaveBeenCalled();
-      expect(errorHandlerSpy.handle).toHaveBeenCalledWith(expect.any(Error), 'Please enter a valid email address');
+      expect(errorHandlerSpy.handleWithMessage).toHaveBeenCalledWith(expect.any(Error), 'Please enter a valid email address', 'Invite member');
     });
 
     it('invites a valid email and clears the field', async () => {

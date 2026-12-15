@@ -80,6 +80,9 @@ const PAIRS = [
   ['status-ok', 'surface', TEXT],
   ['info', 'info-bg', TEXT],
   ['info', 'surface', TEXT],
+  // Sync indicator states on the toolbar (U3)
+  ['text-muted', 'bar', NON_TEXT],
+  ['status-expired', 'bar', NON_TEXT],
   ['focus', 'bg', NON_TEXT],
   ['focus', 'surface', NON_TEXT],
   ['input-border', 'bg', NON_TEXT],

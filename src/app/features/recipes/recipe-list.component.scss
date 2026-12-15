@@ -75,7 +75,8 @@ mat-chip mat-icon {
 
 .fab {
   position: fixed;
-  bottom: calc(var(--pp-bottom-nav-height) + 24px);
+  bottom: calc(var(--pp-bottom-nav-height) + 24px + var(--pp-fab-lift));
+  transition: bottom var(--transition-normal);
   right: 24px;
   z-index: 15;
   box-shadow: var(--shadow-lg);
@@ -105,7 +106,7 @@ mat-chip mat-icon {
   }
 
   .fab {
-    bottom: calc(var(--pp-bottom-nav-height) + 16px);
+    bottom: calc(var(--pp-bottom-nav-height) + 16px + var(--pp-fab-lift));
     right: 16px;
   }
 }

@@ -439,9 +439,20 @@
     "unsyncedChanges": "modifiche non sincronizzate. Clicca per sincronizzare.",
     "clickToSync": "Clicca per sincronizzare",
     "justNow": "adesso",
-    "minsAgo": "min fa",
-    "hoursAgo": "h fa",
-    "daysAgo": "g fa"
+    "minsAgo": " min fa",
+    "hoursAgo": " h fa",
+    "daysAgo": " g fa",
+    "signInFirst": "Accedi per sincronizzare i dati.",
+    "offlineWillRetry": "Sei offline. Le modifiche verranno sincronizzate quando tornerai online.",
+    "incomplete": "Sincronizzazione incompleta: {{count}} tabelle non riuscite. Verrà ritentata.",
+    "syncedCounts": "Sincronizzato: {{sent}} inviati, {{received}} ricevuti",
+    "upToDate": "Tutto aggiornato",
+    "conflictsFound": "{{count}} conflitti trovati durante la sincronizzazione",
+    "failed": "Sincronizzazione non riuscita",
+    "syncNow": "Sincronizza ora",
+    "lastSyncedAgo": "Ultima sincronizzazione {{ago}}",
+    "unsyncedOne": "1 modifica non sincronizzata. Clicca per sincronizzare.",
+    "unsyncedMany": "{{count}} modifiche non sincronizzate. Clicca per sincronizzare."
   },
   "voice": {
     "voiceCommands": "Comandi vocali",
@@ -510,5 +521,11 @@
     "pcs": "pezzi",
     "oz": "once (oz)",
     "lb": "libbre (lb)"
+  },
+  "errors": {
+    "generic": "Qualcosa è andato storto",
+    "tryAgain": "Riprova.",
+    "offline": "Controlla la connessione e riprova.",
+    "sessionExpired": "La sessione è scaduta. Accedi di nuovo."
   }
 }

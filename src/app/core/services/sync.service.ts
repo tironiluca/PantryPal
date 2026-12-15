@@ -5,6 +5,7 @@ import { UserProfileService } from './user-profile.service';
 import { SnackbarService } from './snackbar.service';
 import { ErrorHandlerService } from './error-handler.service';
 import { HouseholdService } from './household.service';
+import { TranslocoService } from '@jsverse/transloco';
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'offline';
 
@@ -26,6 +27,7 @@ export class SyncService {
   private snackbar = inject(SnackbarService);
   private errorHandler = inject(ErrorHandlerService);
   private householdService = inject(HouseholdService);
+  private transloco = inject(TranslocoService);
 
   private supabase = this.auth.getSupabaseClient();
 
@@ -64,13 +66,18 @@ export class SyncService {
   private lastReportedErrors = '';
 
   /**
-   * @param options.manual true when the user asked for this sync; failures are then always reported.
+   * @param options.manual true when the user asked for this sync (the sync button).
+   *
+   * Feedback (U3): a sync the user started always confirms its outcome. Background
+   * syncs (sign-in, auto-sync, back online, after migration) stay quiet on success
+   * and when offline, since the sync indicator shows that state; they report a
+   * failure once until it changes, and always report conflicts.
    */
   async syncNow(options: { manual?: boolean } = {}): Promise<SyncResult> {
     const userId = this.auth.getCurrentUserId();
 
     if (!userId) {
-      this.snackbar.error('Please sign in to sync your data');
+      if (options.manual) this.snackbar.error(this.transloco.translate('sync.signInFirst'));
       return {
         success: false,
         pushedCount: 0,
@@ -82,7 +89,7 @@ export class SyncService {
 
     if (!navigator.onLine) {
       this.syncStatusSignal.set('offline');
-      this.snackbar.warning('No internet connection. Changes will sync when online.');
+      if (options.manual) this.snackbar.warning(this.transloco.translate('sync.offlineWillRetry'));
       return {
         success: false,
         pushedCount: 0,
@@ -141,7 +148,7 @@ export class SyncService {
         this.syncStatusSignal.set('error');
         const errorKey = result.errors.join('|');
         if (options.manual || errorKey !== this.lastReportedErrors) {
-          this.snackbar.error(`Sync incomplete: ${result.errors.length} table(s) failed. Will retry.`);
+          this.snackbar.error(this.transloco.translate('sync.incomplete', { count: result.errors.length }));
         }
         this.lastReportedErrors = errorKey;
         return result;
@@ -154,24 +161,30 @@ export class SyncService {
       this.syncStatusSignal.set('success');
       this.lastReportedErrors = '';
 
-      if (result.pushedCount > 0 || result.pulledCount > 0) {
+      if (options.manual) {
         this.snackbar.success(
-          `Synced: ${result.pushedCount} pushed, ${result.pulledCount} pulled`
+          result.pushedCount > 0 || result.pulledCount > 0
+            ? this.transloco.translate('sync.syncedCounts', { sent: result.pushedCount, received: result.pulledCount })
+            : this.transloco.translate('sync.upToDate')
         );
       }
 
       if (result.conflictCount > 0) {
-        this.snackbar.warning(`${result.conflictCount} conflicts detected`);
+        this.snackbar.warning(this.transloco.translate('sync.conflictsFound', { count: result.conflictCount }));
       }
 
       return result;
     } catch (error) {
       console.error('Sync error:', error);
       this.syncStatusSignal.set('error');
-      this.errorHandler.handle(error, 'Sync failed');
 
       result.success = false;
       result.errors.push(error instanceof Error ? error.message : 'Unknown error');
+      const errorKey = result.errors.join('|');
+      if (options.manual || errorKey !== this.lastReportedErrors) {
+        this.errorHandler.handle(error, this.transloco.translate('sync.failed'));
+      }
+      this.lastReportedErrors = errorKey;
 
       return result;
     } finally {

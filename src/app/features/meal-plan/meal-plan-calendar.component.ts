@@ -175,6 +175,11 @@ export class MealPlanCalendarComponent implements OnInit {
       .on('meal_plans', 'recipes')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.loadMealPlans());
+    // A language applied after start-up can move the week start, and with it the
+    // days shown. This subscribes after `localeChanged`, so the range is fresh here.
+    this.dateAdapter.localeChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadMealPlans());
   }
 
   /**

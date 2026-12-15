@@ -187,6 +187,17 @@ describe('MealPlanCalendarComponent', () => {
       expect(component.mealPlans()).toBe(plans);
     });
 
+    it('reloads when a language change moves the week start', () => {
+      const { component, lang$ } = create({ phone: true });
+      component.ngOnInit();
+      expect(component.mealPlanService.getPlanForDateRange).toHaveBeenLastCalledWith('2026-06-14', '2026-06-20');
+
+      lang$.next('it');
+
+      expect(component.mealPlanService.getPlanForDateRange).toHaveBeenLastCalledWith('2026-06-15', '2026-06-21');
+      expect(component.weekViewDays()[0].dateString).toBe('2026-06-15');
+    });
+
     it('loads only the shown week in the week view', () => {
       const { component } = create({ lang: 'it' });
       component.viewMode.set('week');

@@ -9,7 +9,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
@@ -41,7 +40,6 @@ interface Recipe {
     MatButtonModule,
     MatIconModule,
     MatDatepickerModule,
-    MatNativeDateModule,
     MatCheckboxModule,
     TranslocoModule,
   ],

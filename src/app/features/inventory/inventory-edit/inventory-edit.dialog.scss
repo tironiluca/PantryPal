@@ -1,13 +1,4 @@
-mat-dialog-content {
-      width: 90vw;
-      max-width: 500px;
-      padding: var(--spacing-md);
-      padding-top: calc(var(--spacing-md) + 8px);
-      overflow-x: hidden;
-      box-sizing: border-box;
-    }
-
-    .inventory-form {
+.inventory-form {
       display: flex;
       flex-direction: column;
       gap: var(--spacing-sm);
@@ -62,25 +53,7 @@ mat-dialog-content {
       }
     }
 
-    mat-dialog-actions {
-      padding: var(--spacing-sm) var(--spacing-md);
-      border-top: 1px solid var(--divider-color);
-
-      button {
-        margin-left: var(--spacing-sm);
-
-        mat-icon {
-          margin-right: var(--spacing-xs);
-        }
-      }
-    }
-
     @media (max-width: 480px) {
-      mat-dialog-content {
-        width: 95vw;
-        max-width: 95vw;
-      }
-
       .two-col {
         grid-template-columns: 1fr;
       }

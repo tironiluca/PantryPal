@@ -493,6 +493,16 @@ button, a, [role="button"] {
   }
 }
 
+// Material zeroes the top padding of content that follows a title
+// (`.mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content`,
+// injected after this file). Our titles end in a border, and an outlined field's
+// floating label sits above the field box, so the scrolling content clipped the
+// first label (U5). The extra `.cdk-overlay-pane` outranks Material's selector,
+// whatever panel class a dialog was opened with.
+.cdk-overlay-pane .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
+  padding-top: var(--spacing-md);
+}
+
 // Cards: flat, separated by a 1px border.
 .mat-mdc-card {
   --mat-card-elevated-container-color: var(--pp-surface);
@@ -618,20 +628,25 @@ button, a, [role="button"] {
     overflow-y: auto;
   }
 
-  // Drag handle visual hint at top
-  .app-dialog .mdc-dialog__surface::before {
+  // Drag handle at the top of the sheet. Material already uses the surface's
+  // ::before for its forced-colors outline (absolute, full size), so the handle
+  // lives on ::after and is centred explicitly.
+  .app-dialog .mat-mdc-dialog-surface::after {
     content: '';
-    display: block;
+    position: absolute;
+    top: 8px;
+    left: 50%;
     width: 36px;
     height: 4px;
+    margin-left: -18px;
     border-radius: 2px;
     background: var(--pp-border-strong);
-    margin: 10px auto 0;
+    pointer-events: none;
   }
 
-  // Dialog title less top padding (handle already takes space)
+  // Clear the handle (8px + 4px) with an 8px gap.
   .app-dialog .mat-mdc-dialog-title {
-    padding-top: 8px;
+    padding-top: 20px;
   }
 }
 

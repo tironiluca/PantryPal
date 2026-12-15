@@ -3,6 +3,7 @@
     "title": "PantryPal"
   },
   "common": {
+    "dateExample": "es. {{ example }}",
     "save": "Salva",
     "cancel": "Annulla",
     "delete": "Elimina",
@@ -140,6 +141,7 @@
     "barcode": "Codice a Barre",
     "expiryFormat": "Scadenza (AAAA-MM-GG)",
     "expiryDate": "Data di Scadenza",
+    "invalidExpiry": "Inserisci una data di scadenza valida",
     "noLocation": "Nessuna posizione",
     "sectionBasic": "Info Base",
     "sectionStorage": "Conservazione",

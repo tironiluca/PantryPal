@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { daysUntilExpiry } from '../utils/expiry';
 import { DbService } from './db.service';
 import { AuthService } from './auth.service';
 import { NutritionService, NutritionGoals, DailyNutritionSummary } from './nutrition.service';
@@ -179,13 +180,10 @@ export class DietAdviceService {
 
   getUseItUpSuggestions(withinDays = 3): UseItUpSuggestion {
     const userId = this.auth.getCurrentUserId();
-    const today = new Date().toISOString().split('T')[0];
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() + withinDays);
-    const cutoffStr = cutoff.toISOString().split('T')[0];
-
+    // Local calendar days, the same count the inventory chips use.
     const expiring = this.db.getExpiringInventory()
-      .filter(item => item.expiry >= today && item.expiry <= cutoffStr);
+      .map(item => ({ ...item, daysLeft: daysUntilExpiry(item.expiry) }))
+      .filter(item => item.daysLeft >= 0 && item.daysLeft <= withinDays);
 
     if (expiring.length === 0) {
       return { expiringItems: [], matchedRecipes: [] };
@@ -195,9 +193,11 @@ export class DietAdviceService {
 
     const expiringItems = expiring.map((e: any) => ({
       id: e.id,
-      name: e.name,
+      // Free-text items store the typed name as their ingredientId (see InventoryEditDialog),
+      // so fall back to it, as the inventory list does.
+      name: e.name ?? e.ingredientId,
       expiry: e.expiry,
-      daysLeft: Math.floor((new Date(e.expiry).getTime() - Date.now()) / 86400000),
+      daysLeft: e.daysLeft,
     }));
 
     const matchedRecipes = this.db.getRecipesUsingIngredients(expiringIngredientIds)

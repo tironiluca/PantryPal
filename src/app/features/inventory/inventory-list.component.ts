@@ -1,4 +1,5 @@
 import { Component, inject, signal, DestroyRef, ViewChild, ElementRef } from '@angular/core';
+import { daysUntilExpiry } from '../../core/utils/expiry';
 
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -340,21 +341,4 @@ export class InventoryListComponent {
         }
       });
   }
-}
-
-/**
- * Whole calendar days from today to an expiry date, in local time: 0 is today,
- * negative is past. Date-only values (YYYY-MM-DD) are read as local dates, not
- * UTC midnight, so "tomorrow" is always 1. Used by the chip, the filter and the
- * stat so they agree.
- */
-export function daysUntilExpiry(expiry: string): number {
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(expiry);
-  const parsed = dateOnly
-    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
-    : new Date(expiry);
-  const day = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((day.getTime() - today.getTime()) / 86400000);
 }

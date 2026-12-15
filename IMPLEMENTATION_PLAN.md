@@ -74,7 +74,7 @@ These cannot be done from the repository. Until they are, the related features s
 | A5 Pipeline | Lint and lockfile done | Dependabot not enabled (it opens PRs); staging project and PR flow need the owner |
 | A6 Client structure | Coalesced, serialized writes done | Splitting `DbService` is deferred: specs reach into its internals |
 | A7 Headers | **Done**; CSP report-only | The policy has no report endpoint, so violations appear only in each browser's console. Enforcing it needs a manual pass over OCR, image recognition and recipe import (or a `report-to` endpoint) first |
-| B10 Meal of the Day link | **Open** | Found in the UX review; one-line fix plus an e2e destination check |
+| B10 Meal of the Day link | **Done 2026-12-15** | Link fixed. An e2e test clicks the button and asserts the URL: it fails on the old link and passes on the fix |
 | U9 Palette and tokens | **Done 2026-11-18** | VS Code-style dark theme, dark by default. `npm run lint` now runs `scripts/check-theme.mjs` (no raw colours, no `light-dark()`, defined variables only, 70 contrast pairs, bar colours in sync). Checked locally with lint, unit tests, build and Playwright, plus a screen-by-screen pass in both themes; CI has not run on it yet. The screens not rendered are listed in U9 |
 | U0-U8 UX refactor | **Planned, not started** | See Part 5. Still open: the primary navigation destinations (U1) |
 
@@ -302,7 +302,7 @@ The `UPDATE inventory` handler reads the id from `params[9]` (`db.service.ts:751
 
 ### B10. Meal of the Day is unreachable - P1, Local
 
-**Status: Open. Found in the 2026-11-18 UX review.**
+**Status: Done 2026-12-15.** The link is now `['/home/recipes/meal']`. `e2e/authenticated-workflows.spec.ts` clicks the button and asserts the URL and the page: it failed on the old link and passes on the fix. A grep for other absolute links outside `/home` and `/auth` found none.
 
 **[Verified]** The "Meal of the day" button on the recipe list links to `['/recipes/meal']` (`recipe-list.component.html:5`). The route actually lives at `/home/recipes/meal` (`recipes.routes.ts`, under the `home` children in `app.routes.ts`).
 - `/recipes/meal` matches the `**` wildcard, which redirects to `/auth/login`.
@@ -329,7 +329,7 @@ The original plan (commit `a03aa5e`, 16 tasks) and the security audit (`ee70179`
 | 2.1 Duplicate barcode prevention | Done | User-scoped unique index |
 | 2.2 Product API cache | Done | IndexedDB via `idb` |
 | 2.3 Batch DB operations | Done | Sync applies each table in one transaction; file writes are coalesced (A6) |
-| 3.1 Smart meal of the day | Built, **unreachable** | Expiry/availability scoring works; the only link to it is broken (B10) |
+| 3.1 Smart meal of the day | Done | Expiry/availability scoring. Reachable again since B10 was fixed |
 | 3.2 Search, filter, sort | Done | Inventory search, location/expiry filters, sort column and direction |
 | 3.3 Unit conversions | Done | Used by cart, meal plan, nutrition |
 | 3.4 Analytics and waste reports | **Not started** | Needs a product decision (F7) |
@@ -806,9 +806,20 @@ Changes that come with the dark default:
   - Expiry states remain distinguishable in a greyscale screenshot.
   - **Not rendered:** recipe import, barcode and OCR dialogs, voice overlay, diet advice and reports tabs, and nutrition with a logged entry.
 - **Not done:**
-  - the "Use it up" banner keeps its own day count, which has the same off-by-one ("(1d)" for an item due in 2 days);
+  - ~~the "Use it up" banner keeps its own day count~~ Fixed 2026-12-15. See "Shared expiry day count" below.
   - text over translucent tints is not machine-checked (axe reports it as incomplete);
   - layout items such as the header stats wrapping beside the title belong to U4.
+
+**Shared expiry day count (2026-12-15).** `src/app/core/utils/expiry.ts` (`daysUntilExpiry`, `toLocalDateString`) is now the only place that counts days to expiry. It reads `YYYY-MM-DD` as a local date and counts calendar days, and it is used by:
+- the inventory chip, filter and stat;
+- the "Use it up" banner (`DietAdviceService.getUseItUpSuggestions`);
+- Meal of the Day scoring.
+
+The banner had two problems, both fixed:
+- **Off-by-one.** It showed "(1d)" for an item due in 2 days. It also chose "today" from the UTC date, which is wrong late in the evening.
+- **Missing names.** The add-item dialog stores a typed name as the ingredient id without creating an ingredient row, so the banner's DB join found no name. It now falls back to the id, as the inventory list does.
+
+The banner now uses the same wording as the inventory chips ("Spinach · 2 days", "Milk · Today").
 
 ## Roadmap
 
@@ -817,7 +828,7 @@ Changes that come with the dark default:
    - B2: sign-in restored, plus hardening.
    - B4: reset-password page.
    - B9: hygiene quick wins.
-   - B10: Meal of the Day link (one line plus an e2e test).
+   - ~~B10: Meal of the Day link~~ Done 2026-12-15.
 2. **Phase 1: data correctness**
    - A3: Supabase as code, starting from the live schema.
    - B8: single schema source of truth.

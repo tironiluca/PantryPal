@@ -19,6 +19,14 @@ test.describe('authenticated feature workflows', () => {
     });
   }
 
+  test('the Meal of the Day button opens Meal of the Day (B10)', async ({ authenticatedPage }) => {
+    await openAuthenticated(authenticatedPage, '/home/recipes');
+    await authenticatedPage.getByRole('button', { name: /meal of the day/i }).click();
+
+    await expect(authenticatedPage).toHaveURL(/\/home\/recipes\/meal$/);
+    await expect(authenticatedPage.locator('.meal-container')).toBeVisible();
+  });
+
   test('barcode product lookup uses the mocked product service', async ({ authenticatedPage }) => {
     await openAuthenticated(authenticatedPage, '/home/inventory');
     await expect(authenticatedPage.locator('body')).toBeVisible();

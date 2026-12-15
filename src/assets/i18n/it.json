@@ -26,7 +26,8 @@
     "all": "Tutti",
     "and": "e",
     "required": "Obbligatorio",
-    "fillRequiredFields": "Si prega di compilare tutti i campi obbligatori"
+    "fillRequiredFields": "Si prega di compilare tutti i campi obbligatori",
+    "retry": "Riprova"
   },
   "home": {
     "inventory": "Inventario",
@@ -98,7 +99,9 @@
     "confirmRemoveAvatar": "Sei sicuro di voler rimuovere il tuo avatar?",
     "confirmDeleteAccount": "Sei sicuro di voler eliminare il tuo account? Questa azione non può essere annullata e tutti i tuoi dati saranno eliminati permanentemente.",
     "typeDeleteToConfirm": "Digita \"ELIMINA\" per confermare l'eliminazione dell'account:",
-    "accountDeletionCancelled": "Eliminazione account annullata"
+    "accountDeletionCancelled": "Eliminazione account annullata",
+    "profileLoadFailed": "Impossibile caricare il profilo",
+    "profileLoadFailedHint": "Controlla la connessione e riprova. Puoi comunque uscire."
   },
   "inventory": {
     "title": "Inventario",
@@ -200,7 +203,8 @@
     "nutritionInfo": "Info Nutrizionali",
     "editNutritionInfo": "Modifica Info Nutrizionali",
     "addNutritionInfo": "Aggiungi Info Nutrizionali",
-    "kcalPer100g": "kcal / 100g"
+    "kcalPer100g": "kcal / 100g",
+    "addFirstIngredient": "Aggiungi gli ingredienti che compri, con categorie e promemoria di scadenza."
   },
   "recipes": {
     "title": "Ricette",
@@ -275,7 +279,9 @@
     "usesExpiringIngredients": "Usa {{count}} ingrediente/i in scadenza",
     "getAnotherSuggestion": "Ottieni un Altro Suggerimento",
     "noRecipesForSuggestion": "Nessuna ricetta",
-    "addRecipesForSuggestions": "Aggiungi alcune ricette per ricevere suggerimenti personalizzati!"
+    "addRecipesForSuggestions": "Aggiungi alcune ricette per ricevere suggerimenti personalizzati!",
+    "addFirstRecipe": "Aggiungi una ricetta a mano o importala da un sito di ricette.",
+    "noMatchingRecipes": "Nessuna ricetta corrisponde alla ricerca."
   },
   "mealPlan": {
     "today": "Oggi",
@@ -393,13 +399,16 @@
   "cart": {
     "title": "Carrello",
     "nothingToBuy": "Niente da comprare",
-    "allStocked": "La dispensa è completamente rifornita!",
+    "allStocked": "Nessun articolo è sotto la scorta minima o scaduto.",
     "lowStock": "Scorta Bassa",
     "expiredReplacements": "Scaduto — da sostituire",
     "bought": "Acquistato",
     "clearBought": "Rimuovi acquistati",
     "minRestock": "scorta minima",
-    "expiredReplacement": "sostituzione scaduto"
+    "expiredReplacement": "sostituzione scaduto",
+    "pantryEmpty": "La dispensa è vuota",
+    "pantryEmptyHint": "Aggiungi quello che hai in casa. Qui compariranno gli articoli che stanno finendo o che sono scaduti.",
+    "goToInventory": "Vai all'inventario"
   },
   "useItUp": {
     "title": "Usa prima che scada! Articoli in scadenza",

@@ -24,11 +24,13 @@ import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { KeyboardService } from '../../core/services/keyboard.service';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 import { UseItUpBannerComponent } from '../../shared/components/use-it-up-banner/use-it-up-banner.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'pp-inventory-list',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     FormsModule,
     MatButtonModule,
     MatIconModule,

@@ -26,7 +26,8 @@
     "all": "All",
     "and": "and",
     "required": "Required",
-    "fillRequiredFields": "Please fill in all required fields"
+    "fillRequiredFields": "Please fill in all required fields",
+    "retry": "Try again"
   },
   "home": {
     "inventory": "Inventory",
@@ -98,7 +99,9 @@
     "confirmRemoveAvatar": "Are you sure you want to remove your avatar?",
     "confirmDeleteAccount": "Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted.",
     "typeDeleteToConfirm": "Type \"DELETE\" to confirm account deletion:",
-    "accountDeletionCancelled": "Account deletion cancelled"
+    "accountDeletionCancelled": "Account deletion cancelled",
+    "profileLoadFailed": "We couldn't load your profile",
+    "profileLoadFailedHint": "Check your connection and try again. You can still sign out."
   },
   "inventory": {
     "title": "Inventory",
@@ -200,7 +203,8 @@
     "nutritionInfo": "Nutrition Info",
     "editNutritionInfo": "Edit Nutrition Info",
     "addNutritionInfo": "Add Nutrition Info",
-    "kcalPer100g": "kcal / 100g"
+    "kcalPer100g": "kcal / 100g",
+    "addFirstIngredient": "Add the ingredients you buy, with categories and expiry reminders."
   },
   "recipes": {
     "title": "Recipes",
@@ -275,7 +279,9 @@
     "usesExpiringIngredients": "Uses {{count}} ingredient(s) expiring soon",
     "getAnotherSuggestion": "Get Another Suggestion",
     "noRecipesForSuggestion": "No recipes yet",
-    "addRecipesForSuggestions": "Add some recipes to get personalized meal suggestions!"
+    "addRecipesForSuggestions": "Add some recipes to get personalized meal suggestions!",
+    "addFirstRecipe": "Add a recipe by hand, or import one from a recipe website.",
+    "noMatchingRecipes": "No recipes match your search."
   },
   "mealPlan": {
     "today": "Today",
@@ -393,13 +399,16 @@
   "cart": {
     "title": "Cart",
     "nothingToBuy": "Nothing to buy",
-    "allStocked": "Your pantry is fully stocked!",
+    "allStocked": "Nothing is below its minimum stock or past its date.",
     "lowStock": "Low Stock",
     "expiredReplacements": "Expired — needs replacement",
     "bought": "Bought",
     "clearBought": "Clear bought",
     "minRestock": "min-restock",
-    "expiredReplacement": "expired-replacement"
+    "expiredReplacement": "expired-replacement",
+    "pantryEmpty": "Your pantry is empty",
+    "pantryEmptyHint": "Add what you have at home. Items that run low or pass their date will show up here.",
+    "goToInventory": "Go to Inventory"
   },
   "useItUp": {
     "title": "Use it up! Items expiring soon",

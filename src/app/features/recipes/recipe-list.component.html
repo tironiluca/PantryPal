@@ -67,10 +67,20 @@
       }
     </div>
   } @else {
-    <div class="empty-state">
-      <mat-icon>menu_book</mat-icon>
-      <h3>{{ t('recipes.noRecipesYet') }}</h3>
-    </div>
+    @if (rows.length === 0) {
+      <pp-empty-state icon="menu_book" [title]="t('recipes.noRecipesYet')" [message]="t('recipes.addFirstRecipe')">
+        <button mat-flat-button type="button" (click)="add()">
+          <mat-icon>add</mat-icon>
+          {{ t('recipes.addRecipe') }}
+        </button>
+        <button mat-stroked-button type="button" (click)="importRecipe()">
+          <mat-icon>download</mat-icon>
+          {{ t('recipes.importRecipe') }}
+        </button>
+      </pp-empty-state>
+    } @else {
+      <pp-empty-state icon="search_off" [title]="t('recipes.noMatchingRecipes')" />
+    }
   }
 
   <button mat-fab color="primary" class="fab" (click)="add()" [matTooltip]="t('recipes.addRecipe')">

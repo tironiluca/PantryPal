@@ -4,46 +4,12 @@
   padding: 1rem;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--pp-border);
-
-  h2 {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--pp-text-strong);
+// On phones the app shell already pads the content; a second padding only
+// narrows the cards and pushes the list down (U4).
+@media (max-width: 599px) {
+  .container {
+    padding: 0;
   }
-
-  .header-actions {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    align-items: center;
-
-    button[mat-stroked-button] {
-      height: 36px;
-      border-radius: 4px;
-      font-weight: 600;
-      border: 1px solid var(--pp-border-strong);
-      color: var(--pp-text);
-
-      &:hover {
-        background: var(--pp-hover);
-      }
-    }
-  }
-}
-
-.search-field {
-  width: 100%;
-  margin-bottom: 1.5rem;
 }
 
 // Recipe card image
@@ -73,40 +39,3 @@ mat-chip mat-icon {
   margin-right: 4px;
 }
 
-.fab {
-  position: fixed;
-  bottom: calc(var(--pp-bottom-nav-height) + 24px + var(--pp-fab-lift));
-  transition: bottom var(--transition-normal);
-  right: 24px;
-  z-index: 15;
-  box-shadow: var(--shadow-lg);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-  &:hover {
-    transform: scale(1.1) rotate(90deg);
-    box-shadow: var(--shadow-xl);
-  }
-}
-
-@media (max-width: 600px) {
-  .btn-label {
-    display: none;
-  }
-
-  .header-actions button[mat-stroked-button] {
-    min-width: unset;
-    padding: 0 12px;
-  }
-}
-
-@media (max-width: 768px) {
-  .header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .fab {
-    bottom: calc(var(--pp-bottom-nav-height) + 16px + var(--pp-fab-lift));
-    right: 16px;
-  }
-}

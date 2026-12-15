@@ -4,35 +4,12 @@
   padding: 1rem;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--pp-border);
-
-  h2 {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--pp-text-strong);
+// On phones the app shell already pads the content; a second padding only
+// narrows the cards and pushes the list down (U4).
+@media (max-width: 599px) {
+  .container {
+    padding: 0;
   }
-
-  .stat {
-    padding: 6px 16px;
-    border-radius: 4px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    background: var(--pp-surface);
-    border: 1px solid var(--pp-border);
-    color: var(--pp-text-muted);
-  }
-}
-
-.search-field {
-  width: 100%;
-  margin-bottom: 1.5rem;
 }
 
 .notify-chip mat-icon {
@@ -42,42 +19,3 @@
   margin-right: 4px;
 }
 
-.fab-group {
-  position: fixed;
-  bottom: calc(var(--pp-bottom-nav-height) + 24px + var(--pp-fab-lift));
-  transition: bottom var(--transition-normal);
-  right: 24px;
-  z-index: 15;
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-end;
-  gap: 12px;
-
-  button[mat-fab] {
-    box-shadow: var(--shadow-lg);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-    &:hover {
-      transform: scale(1.1) rotate(90deg);
-      box-shadow: var(--shadow-xl);
-    }
-  }
-
-  button[mat-mini-fab] {
-    box-shadow: var(--shadow-md);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-
-    &:hover {
-      transform: scale(1.12);
-      box-shadow: var(--shadow-lg);
-    }
-  }
-}
-
-@media (max-width: 768px) {
-  .fab-group {
-    bottom: calc(var(--pp-bottom-nav-height) + 16px + var(--pp-fab-lift));
-    right: 16px;
-    gap: 8px;
-  }
-}

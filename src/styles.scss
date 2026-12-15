@@ -225,21 +225,6 @@ body {
   }
 }
 
-// FAB positioning
-.fab {
-  position: fixed !important;
-  right: var(--spacing-lg);
-  bottom: calc(var(--pp-bottom-nav-height) + var(--spacing-lg) + var(--pp-fab-lift)); // Above the bar (U1) and any toast (U3)
-  transition: bottom var(--transition-normal);
-  z-index: 10;
-  box-shadow: var(--shadow-lg);
-
-  @media (max-width: 599px) {
-    right: calc(var(--spacing-md) + var(--safe-area-right));
-    bottom: calc(var(--pp-bottom-nav-height) + var(--spacing-md) + var(--pp-fab-lift));
-  }
-}
-
 // Prevent double-tap zoom delay on touch devices
 button, a, [role="button"] {
   touch-action: manipulation;

@@ -2,70 +2,56 @@
   <!-- "Use It Up" expiry banner -->
   <pp-use-it-up-banner />
 
-  <!-- Header with stats -->
-  <div class="header">
-    <h2>{{ t('inventory.title') }}</h2>
-    <div class="stats">
-      <span class="stat">{{ rows.length }} {{ t('inventory.items') }}</span>
-      @if (expiringCount > 0) {
-        <span class="stat warning">{{ expiringCount }} {{ t('inventory.expiringSoon') }}</span>
-      }
-    </div>
-  </div>
-
-  <!-- Filter controls -->
-  <div class="filters">
-    <mat-form-field appearance="outline" class="search-field">
-      <mat-label>{{ t('common.search') }}</mat-label>
-      <input #searchInput matInput [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()"
-             [placeholder]="t('inventory.searchPlaceholder')">
-      <mat-icon matPrefix>search</mat-icon>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>{{ t('inventory.location') }}</mat-label>
-      <mat-select [(ngModel)]="locationFilter" (ngModelChange)="applyFilters()">
-        <mat-option [value]="null">{{ t('common.all') }}</mat-option>
-        <mat-option value="fridge">{{ t('inventory.fridge') }}</mat-option>
-        <mat-option value="freezer">{{ t('inventory.freezer') }}</mat-option>
-        <mat-option value="pantry">{{ t('inventory.pantry') }}</mat-option>
-        <mat-option value="other">{{ t('inventory.other') }}</mat-option>
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>{{ t('inventory.expiration') }}</mat-label>
-      <mat-select [(ngModel)]="expiringFilter" (ngModelChange)="applyFilters()">
-        <mat-option value="all">{{ t('common.all') }}</mat-option>
-        <mat-option value="expired">{{ t('inventory.expired') }}</mat-option>
-        <mat-option value="week">{{ t('inventory.expiringThisWeek') }}</mat-option>
-        <mat-option value="month">{{ t('inventory.expiringThisMonth') }}</mat-option>
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Sort by</mat-label>
-      <mat-select [value]="sortColumn" (selectionChange)="onSortChange($event.value)">
-        <mat-option value="expiry">Expiration</mat-option>
-        <mat-option value="quantity">Quantity</mat-option>
-        <mat-option value="minRestock">Minimum stock</mat-option>
-        <mat-option value="location">Location</mat-option>
-      </mat-select>
-    </mat-form-field>
-
-    <button mat-icon-button type="button" (click)="toggleSortDirection()"
-            [matTooltip]="sortDirection === 'asc' ? 'Sort ascending' : 'Sort descending'"
-            [attr.aria-label]="sortDirection === 'asc' ? 'Sort ascending' : 'Sort descending'">
-      <mat-icon>{{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
-    </button>
-
-    @if (activeFilterCount > 0) {
-      <button mat-stroked-button (click)="clearFilters()">
-        <mat-icon>clear</mat-icon>
-        {{ t('inventory.clearFilters') }}
-      </button>
+  <pp-page-header [title]="t('inventory.title')">
+    <span ppStat>{{ rows.length === 1 ? t('common.itemCountOne') : t('common.itemCountMany', { count: rows.length }) }}</span>
+    @if (expiringCount > 0) {
+      <span ppStat class="is-warning">{{ t('inventory.expiringSoonCount', { count: expiringCount }) }}</span>
     }
-  </div>
+  </pp-page-header>
+
+  <!-- Search, plus location / expiry / sort: inline from 900 px, in a sheet below (U4) -->
+  <pp-filter-bar [(query)]="searchTerm" (queryChange)="applyFilters()" [placeholder]="t('inventory.searchPlaceholder')"
+                 [activeCount]="activeFilterCount" (cleared)="clearFilters()">
+    <ng-template ppFilters>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t('inventory.location') }}</mat-label>
+        <mat-select [(ngModel)]="locationFilter" (ngModelChange)="applyFilters()">
+          <mat-option [value]="null">{{ t('common.all') }}</mat-option>
+          <mat-option value="fridge">{{ t('inventory.fridge') }}</mat-option>
+          <mat-option value="freezer">{{ t('inventory.freezer') }}</mat-option>
+          <mat-option value="pantry">{{ t('inventory.pantry') }}</mat-option>
+          <mat-option value="other">{{ t('inventory.other') }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t('inventory.expiration') }}</mat-label>
+        <mat-select [(ngModel)]="expiringFilter" (ngModelChange)="applyFilters()">
+          <mat-option value="all">{{ t('common.all') }}</mat-option>
+          <mat-option value="expired">{{ t('inventory.expired') }}</mat-option>
+          <mat-option value="week">{{ t('inventory.expiringThisWeek') }}</mat-option>
+          <mat-option value="month">{{ t('inventory.expiringThisMonth') }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <div class="sort-control">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ t('inventory.sortBy') }}</mat-label>
+          <mat-select [value]="sortColumn" (selectionChange)="onSortChange($event.value)">
+            <mat-option value="expiry">{{ t('inventory.sortExpiry') }}</mat-option>
+            <mat-option value="quantity">{{ t('inventory.sortQuantity') }}</mat-option>
+            <mat-option value="minRestock">{{ t('inventory.sortMinRestock') }}</mat-option>
+            <mat-option value="location">{{ t('inventory.sortLocation') }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <button mat-icon-button type="button" (click)="toggleSortDirection()"
+                [matTooltip]="t(sortDirection === 'asc' ? 'inventory.sortAscending' : 'inventory.sortDescending')"
+                [attr.aria-label]="t(sortDirection === 'asc' ? 'inventory.sortAscending' : 'inventory.sortDescending')">
+          <mat-icon>{{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+        </button>
+      </div>
+    </ng-template>
+  </pp-filter-bar>
 
   <!-- Card grid -->
   @if (loading()) {
@@ -139,22 +125,11 @@
   <input #ocrInput type="file" accept="image/*" capture="environment"
          style="display:none" (change)="onOcrFile($event)">
 
-  <!-- FAB speed-dial: add / scan barcode / scan expiry -->
-  <div class="fab-group">
-    <button mat-mini-fab color="accent" class="fab-mini"
-            (click)="ocrInput.click()"
-            [matTooltip]="t('inventory.scanExpiry')">
-      <mat-icon>document_scanner</mat-icon>
-    </button>
-    <button mat-mini-fab color="accent" class="fab-mini"
-            (click)="scanAndAdd()"
-            [matTooltip]="t('inventory.scanBarcode')">
-      <mat-icon>qr_code_scanner</mat-icon>
-    </button>
-    <button mat-fab color="primary"
-            (click)="add()"
-            [matTooltip]="t('inventory.addItem')">
-      <mat-icon>add</mat-icon>
-    </button>
-  </div>
+  <!-- One Add button with labelled actions, manual entry first (U4) -->
+  <pp-fab-menu [label]="t('common.add')" (action)="onFabAction($event)"
+               [actions]="[
+                 { id: 'add', icon: 'edit_note', label: t('inventory.addItem') },
+                 { id: 'scan-barcode', icon: 'qr_code_scanner', label: t('inventory.scanBarcode') },
+                 { id: 'scan-expiry', icon: 'document_scanner', label: t('inventory.scanExpiry') }
+               ]" />
 </div>

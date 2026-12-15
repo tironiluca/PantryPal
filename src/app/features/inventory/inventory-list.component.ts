@@ -1,4 +1,4 @@
-import { Component, inject, signal, DestroyRef, ViewChild, ElementRef } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal, DestroyRef, ViewChild, ElementRef } from '@angular/core';
 import { daysUntilExpiry } from '../../core/utils/expiry';
 
 import { FormsModule } from '@angular/forms';
@@ -25,11 +25,18 @@ import { KeyboardService } from '../../core/services/keyboard.service';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 import { UseItUpBannerComponent } from '../../shared/components/use-it-up-banner/use-it-up-banner.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { FilterBarComponent, FilterTemplateDirective } from '../../shared/components/filter-bar/filter-bar.component';
+import { FabMenuComponent } from '../../shared/components/fab-menu/fab-menu.component';
 
 @Component({
   selector: 'pp-inventory-list',
   standalone: true,
   imports: [
+    PageHeaderComponent,
+    FilterBarComponent,
+    FilterTemplateDirective,
+    FabMenuComponent,
     EmptyStateComponent,
     FormsModule,
     MatButtonModule,
@@ -50,6 +57,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 export class InventoryListComponent {
   private db = inject(DbService);
   private dialog = inject(MatDialog);
+  private cdr = inject(ChangeDetectorRef);
   private ocr = inject(OcrService);
   private errorHandler = inject(ErrorHandlerService);
   private snackbar = inject(SnackbarService);
@@ -57,7 +65,8 @@ export class InventoryListComponent {
   private dataEvents = inject(DataEventsService);
   private keyboard = inject(KeyboardService);
 
-  @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
+  @ViewChild(FilterBarComponent) filterBar?: FilterBarComponent;
+  @ViewChild('ocrInput') ocrInput?: ElementRef<HTMLInputElement>;
 
   rows: InventoryItem[] = [];
   filteredRows: InventoryItem[] = [];
@@ -82,11 +91,14 @@ export class InventoryListComponent {
 
     this.keyboard.focusSearch$
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.searchInput?.nativeElement.focus());
+      .subscribe(() => this.filterBar?.focusSearch());
 
     this.keyboard.escape$
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.clearFilters());
+      // Escape that closes a dialog (such as the filters sheet) must not also clear the filters.
+      .subscribe(() => {
+        if (this.dialog.openDialogs.length === 0) this.clearFilters();
+      });
   }
 
   refresh() {
@@ -170,6 +182,10 @@ export class InventoryListComponent {
   }
 
   applyFilters() {
+    // The filters can be changed from the filters sheet, which renders in an
+    // overlay outside this view (and the app shell is OnPush), so mark this
+    // view for checking or the list and the Filters count stay stale.
+    this.cdr.markForCheck();
     let filtered = [...this.rows];
 
     // Search by resolved name or barcode
@@ -259,6 +275,13 @@ export class InventoryListComponent {
     if (this.locationFilter) count++;
     if (this.expiringFilter !== 'all') count++;
     return count;
+  }
+
+  /** FAB menu actions. Runs inside the click, so the file picker keeps its user gesture. */
+  onFabAction(id: string): void {
+    if (id === 'add') this.add();
+    else if (id === 'scan-barcode') this.scanAndAdd();
+    else if (id === 'scan-expiry') this.ocrInput?.nativeElement.click();
   }
 
   add() {

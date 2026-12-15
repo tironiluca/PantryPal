@@ -1,26 +1,17 @@
 <div class="container" *transloco="let t">
-  <div class="header">
-    <h2>{{ t('recipes.title') }}</h2>
-    <div class="header-actions">
-      <button mat-stroked-button [routerLink]="['/home/recipes/meal']"
-              [matTooltip]="t('recipes.mealOfTheDay')">
-        <mat-icon>restaurant_menu</mat-icon>
-        <span class="btn-label">{{ t('recipes.mealOfTheDay') }}</span>
-      </button>
-      <button mat-stroked-button (click)="importRecipe()"
-              [matTooltip]="t('recipes.importRecipe')">
-        <mat-icon>download</mat-icon>
-        <span class="btn-label">{{ t('recipes.importRecipe') }}</span>
-      </button>
-    </div>
-  </div>
+  <!-- Header actions keep their labels at every width (U4). -->
+  <pp-page-header [title]="t('recipes.title')">
+    <button ppAction mat-stroked-button type="button" [routerLink]="['/home/recipes/meal']">
+      <mat-icon>restaurant_menu</mat-icon>
+      {{ t('recipes.mealOfTheDay') }}
+    </button>
+    <button ppAction mat-stroked-button type="button" (click)="importRecipe()">
+      <mat-icon>download</mat-icon>
+      {{ t('recipes.importRecipe') }}
+    </button>
+  </pp-page-header>
 
-  <mat-form-field appearance="outline" class="search-field">
-    <mat-label>{{ t('common.search') }}</mat-label>
-    <input #searchInput matInput [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()"
-           [placeholder]="t('recipes.title')">
-    <mat-icon matPrefix>search</mat-icon>
-  </mat-form-field>
+  <pp-filter-bar [(query)]="searchTerm" (queryChange)="applyFilters()" [placeholder]="t('recipes.title')" />
 
   @if (loading()) {
     <pp-skeleton [count]="6" />
@@ -83,7 +74,5 @@
     }
   }
 
-  <button mat-fab color="primary" class="fab" (click)="add()" [matTooltip]="t('recipes.addRecipe')">
-    <mat-icon>add</mat-icon>
-  </button>
+  <pp-fab-menu (action)="add()" [actions]="[{ id: 'add', icon: 'add', label: t('recipes.addRecipe') }]" />
 </div>

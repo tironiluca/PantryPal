@@ -57,7 +57,7 @@ test.describe('status and feedback', () => {
       const toastBox = await syncToast.locator('.mdc-snackbar__surface').boundingBox();
       // Wait for the FABs' move to finish.
       await page.waitForTimeout(400);
-      const fabBox = await page.locator('.fab-group').boundingBox();
+      const fabBox = await page.locator('pp-fab-menu button.mat-mdc-fab').boundingBox();
 
       expect(fabBox!.y + fabBox!.height).toBeLessThanOrEqual(toastBox!.y);
     });

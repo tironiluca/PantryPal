@@ -1,4 +1,4 @@
-import { Component, inject, signal, DestroyRef, ViewChild, ElementRef } from '@angular/core';
+import { Component, inject, signal, DestroyRef, ViewChild } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,11 +23,17 @@ import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { KeyboardService } from '../../core/services/keyboard.service';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
+import { FabMenuComponent } from '../../shared/components/fab-menu/fab-menu.component';
 
 @Component({
   standalone: true,
   selector: 'pp-ingredient-list',
   imports: [
+    PageHeaderComponent,
+    FilterBarComponent,
+    FabMenuComponent,
     EmptyStateComponent,
     FormsModule,
     MatButtonModule,
@@ -53,7 +59,7 @@ export class IngredientListComponent {
   private dataEvents = inject(DataEventsService);
   private keyboard = inject(KeyboardService);
 
-  @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
+  @ViewChild(FilterBarComponent) filterBar?: FilterBarComponent;
 
   rows: Ingredient[] = [];
   filteredRows: Ingredient[] = [];
@@ -75,7 +81,7 @@ export class IngredientListComponent {
 
     this.keyboard.focusSearch$
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.searchInput?.nativeElement.focus());
+      .subscribe(() => this.filterBar?.focusSearch());
 
     this.keyboard.escape$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.searchTerm = '';

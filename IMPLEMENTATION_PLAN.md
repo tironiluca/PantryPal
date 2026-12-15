@@ -79,7 +79,8 @@ These cannot be done from the repository. Until they are, the related features s
 | U1 Phone navigation | **Phone bar done 2026-12-15** | Owner chose Pantry-first. The bar, More menu, Profile under `/home` and the wordmark link are done, with an e2e test at 390 px. The rail for 600 px and up is not done |
 | U2 Dead ends | **Done 2026-12-15** | Shared `pp-empty-state` with actions on every list screen. Profile has an error state. Cart tells "pantry empty" apart from "nothing to buy". Dialogs have `role="dialog"` again |
 | U3 Status and feedback | **Done 2026-12-15** | Background sync is quiet. Error toasts say what failed without raw server text. The sync badge updates, and the button is labelled. Toasts clear the bar, and the FABs move up for them |
-| U0, U4-U8 UX refactor | **Planned, not started** | See Part 5 |
+| U4 Phone list screens | **Done 2026-12-15** | Page header, filter bar and FAB menu are shared. At 390 px the controls above the list went from 555 to 139 px, and the FAB never covers a card action. Desktop is unchanged |
+| U0, U5-U8 UX refactor | **Planned, not started** | See Part 5 |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -650,6 +651,8 @@ U5 can land at any point.
 
 ### U4. Phone list screens put controls before content - P2, Local
 
+**Status: Done 2026-12-15.** See "What was built" at the end of this item.
+
 **[Verified]**
 - **Inventory:** at 390 px and at 768 px, search, location, expiry and sort each take a full-width row, and the sort direction arrow sits alone on a fifth row. About 400 px of controls come before the first item. On an 844 px phone only one card is visible below the toolbar.
 - **The FAB stack covers card actions.** Inventory has three stacked FABs (add, barcode, receipt OCR) with no visible labels, and ingredients has two. At 390 px the cards are full width, and the stack sits over their right edge, including the delete button of the first card.
@@ -661,6 +664,37 @@ U5 can land at any point.
 - the controls above the list take at most 140 px;
 - at least two item cards are fully visible without scrolling;
 - with the list scrolled to its end, no FAB overlaps a card action.
+
+"Controls" is measured inside the scrolling content panel, from the bottom of the app toolbar to the top of the first item card. The items have no expiry date, so the "Use it up" banner is absent. Before the change this was 555 px, with no card fully visible; after it, 139 px with three cards visible.
+
+**What was built (2026-12-15):**
+- **`pp-page-header`**: the title and its stats on one row, and an optional row of actions that keep their text labels.
+  - Used on Inventory, Ingredients, Recipes and Cart.
+  - Counts use one and many keys ("1 item", "3 items"); there is no ICU transpiler, which stays with U7.
+  - Recipes' "Meal of the Day" and "Import Recipe" no longer lose their labels under 600 px.
+- **`pp-filter-bar`**: an always-visible search field.
+  - Filters arrive as `<ng-template ppFilters>` and render in exactly one place: inline from 900 px, otherwise behind a "Filters" button with an active count, in a sheet (`MatDialog` with the app's bottom-sheet class).
+  - The sheet has "Clear filters" and "Done". The sort field and its direction button stay together.
+  - The search field no longer reserves hint space (`subscriptSizing="dynamic"`).
+  - `focusSearch()` replaces each list's `#searchInput` for the keyboard shortcut.
+  - "Sort by", the sort options and the direction label are translated.
+- **`pp-fab-menu`**: one action becomes a single FAB (Recipes). Several actions become one "Add" FAB that opens a menu with labelled items, manual entry first: Inventory (add, scan barcode, scan expiry) and Ingredients (add, scan barcode).
+  - The host element is an 88 px spacer at the end of the list, so the last card stops above the button.
+  - The button is fixed above the bottom bar and moves up for a toast (U3).
+  - Actions run inside the click, so "Scan expiry" still opens the file picker.
+  - **Trade-off:** manual add on Inventory and Ingredients now takes two taps (FAB, then "Add …").
+- **Phone padding.** Under 600 px the list screens drop their own 16 px padding, because the app shell already pads the content. Cards gain 32 px of width.
+- **Escape.** It used to clear all inventory filters; it now does nothing while a dialog is open, so closing the filters sheet keeps them.
+- **Change detection.** The filters sheet renders outside the screen's view, and the app shell is OnPush, so Inventory's `applyFilters()` now calls `markForCheck()`. Without it the list and the Filters count did not update after a change in the sheet.
+- **Cleanup.** The per-screen header, filter and FAB-stack styles, and the global `.fab` rule, were removed. The global `.header` and `.filters` stay, because Meal of the Day, meal plan and nutrition still use them.
+- **Tests.**
+  - `e2e/phone-lists.spec.ts` checks the following at 390 × 844 with three items: controls ≤ 140 px and at least two cards fully visible; no FAB over a card action when scrolled to the end; the Filters sheet, where Escape keeps the filter and the count shows; the FAB menu order; the Recipes labels. At 1280 px it checks that the four controls stay inline in one row.
+  - Before the change, five of the six tests failed (the 1280 px check already passed).
+  - Unit specs cover the three components.
+  - `e2e/feedback.spec.ts` now measures the new FAB.
+- **Not done:**
+  - active-filter chips (the count on the Filters button stands in for them);
+  - an overflow menu for header actions (labels fit at 360 px, so it is not needed yet).
 
 ### U5. Sheets and forms - P3, Local
 

@@ -76,7 +76,8 @@ These cannot be done from the repository. Until they are, the related features s
 | A7 Headers | **Done**; CSP report-only | The policy has no report endpoint, so violations appear only in each browser's console. Enforcing it needs a manual pass over OCR, image recognition and recipe import (or a `report-to` endpoint) first |
 | B10 Meal of the Day link | **Done 2026-12-15** | Link fixed. An e2e test clicks the button and asserts the URL: it fails on the old link and passes on the fix |
 | U9 Palette and tokens | **Done 2026-11-18** | VS Code-style dark theme, dark by default. `npm run lint` now runs `scripts/check-theme.mjs` (no raw colours, no `light-dark()`, defined variables only, 70 contrast pairs, bar colours in sync). Checked locally with lint, unit tests, build and Playwright, plus a screen-by-screen pass in both themes; CI has not run on it yet. The screens not rendered are listed in U9 |
-| U0-U8 UX refactor | **Planned, not started** | See Part 5. Still open: the primary navigation destinations (U1) |
+| U1 Phone navigation | **Phone bar done 2026-12-15** | Owner chose Pantry-first. The bar, More menu, Profile under `/home` and the wordmark link are done, with an e2e test at 390 px. The rail for 600 px and up is not done |
+| U0, U2-U8 UX refactor | **Planned, not started** | See Part 5 |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -509,7 +510,11 @@ U5 can land at any point.
 - The navigation e2e and axe checks pass on both Playwright projects.
 - The coverage gate still holds.
 
-### U1. Phone navigation is hidden - P1, Local + [External] product decision
+### U1. Phone navigation is hidden - P1, Local
+
+**Status: Phone bar done 2026-12-15. The rail for wider screens and the single theme control are not done.**
+
+**Decision (owner, 2026-12-15):** "Pantry-first". The phone tabs are Inventory, Recipes, Meal plan and Cart. Ingredients, Nutrition, Settings and Profile sit under More. The Cart page is titled "Cart" ("Carrello"), matching its tab. The meal-plan list keeps "Shopping List from Meal Plan".
 
 **[Verified]**
 - Under 600 px the tab bar is `display: none` (`home.component.scss:213`). The only way to switch feature is to tap the "PantryPal" wordmark, which opens a menu (`app.component.html`, `navMenu`). Nothing marks it as a menu, and it is the brand position, where users expect "home".
@@ -529,6 +534,31 @@ U5 can land at any point.
 - Keep one theme control.
 
 **Acceptance:** on the mobile project, every destination is reachable from visible navigation in at most two taps. Labels are at least 12 px.
+
+**What was built (2026-12-15):**
+- **Phone bar.** Under 600 px the bar is a plain `<nav aria-label="Main navigation">` with four links and a More button that opens a menu. It uses links with `aria-current="page"`, not Material's tab bar, whose tab roles do not fit a menu button.
+  - A tab stays active on nested pages: Recipes on Meal of the Day, Meal plan on its shopping list.
+  - More is highlighted on the four screens under it.
+  - Labels are 12 px, and every target is at least 48 px tall.
+- **Configuration.** `NAV_TABS` now carries `primary` (phone tab) and `wide` (six-tab bar) flags, and includes Settings and Profile.
+- **Profile moved inside the shell.** It now lives at `/home/profile`, so the bar stays visible. `/auth/profile` redirects there.
+- **Wordmark.** It is now a link home; the unlabelled brand menu was removed.
+- **Account menu.** It links to the new Profile path, and its labels are translated.
+- **Clearing the bar.** One custom property, `--pp-bottom-nav-height` (64 px plus the safe area), is set while the shell is shown. The FABs on inventory, ingredients and recipes and the snackbar sit above it, so a toast no longer covers the tabs (part of U3).
+- **Wider screens.** From 600 px up, the six-tab bar is unchanged except for two things:
+  - labels are 12 px (they were 9.6-11.2 px);
+  - tabs stay active on nested pages.
+- **Tests.**
+  - `e2e/navigation.spec.ts`, at 390 px, checks every destination in at most two taps, the current-page marking, the 12 px labels, the `/auth/profile` redirect and the wordmark. At 1280 px it checks that the six tabs still work.
+  - Run before the change: 12 phone tests failed and 6 desktop tests passed.
+  - Run after the change: all 18 pass.
+  - Checked by eye at 360 and 390 px, in English and Italian, in dark and light, with a toast showing and the FABs on screen. Nothing scrolls sideways, and the Italian labels fit ("Piano Pasti", "Carrello", "Altro").
+  - `home.component.spec.ts` covers the tab split, the More highlight and the document flag.
+- **Not done:**
+  - the navigation rail at 600 px and up, which changes the desktop layout, so it waits for the owner;
+  - keeping only one theme control;
+  - the shared `AppShellComponent` primitive (U0). The bar lives in `HomeComponent` for now.
+  - while a toast shows, it overlaps the lower FABs on phones. It clears the bar, but toast and FAB placement belongs to U3 and U4.
 
 ### U2. Dead ends and misleading states - P1, Local
 

@@ -42,7 +42,12 @@
     "nutritionDesc": "Track daily nutrition and macronutrient goals.",
     "cartDesc": "Build shopping lists from shortages.",
     "settings": "Settings",
-    "settingsDesc": "Language, theme and family sharing."
+    "settingsDesc": "Language, theme and family sharing.",
+    "profile": "Profile",
+    "profileDesc": "Your name, avatar and account.",
+    "more": "More",
+    "mainNav": "Main navigation",
+    "brandHome": "PantryPal home"
   },
   "auth": {
     "welcomeTo": "Welcome to PantryPal",
@@ -386,7 +391,7 @@
     "per100g": "per 100g"
   },
   "cart": {
-    "title": "Shopping List",
+    "title": "Cart",
     "nothingToBuy": "Nothing to buy",
     "allStocked": "Your pantry is fully stocked!",
     "lowStock": "Low Stock",

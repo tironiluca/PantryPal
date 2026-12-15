@@ -1,16 +1,16 @@
 <section class="home-shell" *transloco="let t">
-  <mat-tab-nav-panel #featurePanel>
+  <mat-tab-nav-panel #featurePanel class="home-content">
     <router-outlet></router-outlet>
   </mat-tab-nav-panel>
 
-  <nav mat-tab-nav-bar mat-stretch-tabs [tabPanel]="featurePanel">
-    @for (tab of tabs; track tab.route) {
+  <!-- Wider screens (600 px and up): the six feature tabs. -->
+  <nav mat-tab-nav-bar mat-stretch-tabs [tabPanel]="featurePanel" class="wide-nav" [attr.aria-label]="t('home.mainNav')">
+    @for (tab of wideTabs; track tab.route) {
       <a
         mat-tab-link
         [routerLink]="['/home', tab.route]"
         routerLinkActive
         #rla="routerLinkActive"
-        [routerLinkActiveOptions]="{ exact: true }"
         [active]="rla.isActive"
         [matTooltip]="t(tab.descKey)">
         <mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon>
@@ -18,4 +18,40 @@
       </a>
     }
   </nav>
+
+  <!-- Phones (under 600 px): four tabs and More (U1). -->
+  <nav class="phone-nav" [attr.aria-label]="t('home.mainNav')">
+    @for (tab of phoneTabs; track tab.route) {
+      <a
+        class="phone-nav__item"
+        [routerLink]="['/home', tab.route]"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page">
+        <mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon>
+        <span class="nav-label">{{ t(tab.labelKey) }}</span>
+      </a>
+    }
+    <button
+      type="button"
+      class="phone-nav__item"
+      [class.is-active]="moreActive()"
+      [attr.data-active]="moreActive() ? 'true' : null"
+      [matMenuTriggerFor]="moreMenu">
+      <mat-icon aria-hidden="true">more_horiz</mat-icon>
+      <span class="nav-label">{{ t('home.more') }}</span>
+    </button>
+  </nav>
+
+  <mat-menu #moreMenu="matMenu" yPosition="above" xPosition="before" class="more-menu">
+    @for (tab of moreTabs; track tab.route) {
+      <a
+        mat-menu-item
+        [routerLink]="['/home', tab.route]"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page">
+        <mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon>
+        <span>{{ t(tab.labelKey) }}</span>
+      </a>
+    }
+  </mat-menu>
 </section>

@@ -22,8 +22,10 @@ describe('feature component behavior', () => {
     component.searchTerm = '123';
     component.locationFilter = null;
     component.expiringFilter = 'all';
+    component.cdr = { markForCheck: vi.fn() };
     component.applyFilters();
     expect(component.filteredRows.map((row: any) => row.id)).toEqual(['1']);
+    expect(component.cdr.markForCheck).toHaveBeenCalled();
     expect(component.getLocationIcon('freezer')).toBe('ac_unit');
     expect(component.isLowStock(component.rows[0])).toBe(true);
   });

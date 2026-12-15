@@ -27,7 +27,11 @@
     "and": "and",
     "required": "Required",
     "fillRequiredFields": "Please fill in all required fields",
-    "retry": "Try again"
+    "retry": "Try again",
+    "filters": "Filters",
+    "done": "Done",
+    "itemCountOne": "1 item",
+    "itemCountMany": "{{count}} items"
   },
   "home": {
     "inventory": "Inventory",
@@ -170,7 +174,15 @@
     "pointCameraAtBarcode": "Point your camera at a barcode",
     "expiresToday": "Today",
     "expiresInDays": "{{days}} days",
-    "expiresInOneDay": "1 day"
+    "expiresInOneDay": "1 day",
+    "sortBy": "Sort by",
+    "sortExpiry": "Expiration",
+    "sortQuantity": "Quantity",
+    "sortMinRestock": "Minimum stock",
+    "sortLocation": "Location",
+    "sortAscending": "Sort ascending",
+    "sortDescending": "Sort descending",
+    "expiringSoonCount": "{{count}} expiring soon"
   },
   "ingredients": {
     "title": "Ingredients",

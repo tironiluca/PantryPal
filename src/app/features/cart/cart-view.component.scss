@@ -4,45 +4,6 @@
       padding: 1rem;
     }
 
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1.5rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid var(--pp-border);
-      flex-wrap: wrap;
-      gap: 8px;
-
-      h2 {
-        margin: 0;
-        font-size: 28px;
-        font-weight: 700;
-        color: var(--pp-text-strong);
-      }
-
-      .header-right {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-
-      .stat {
-        padding: 6px 16px;
-        border-radius: 4px;
-        font-size: 0.875rem;
-        font-weight: 600;
-        background: var(--pp-surface);
-        border: 1px solid var(--pp-border);
-        color: var(--pp-text-muted);
-      }
-
-      .clear-btn {
-        font-size: 0.8rem;
-      }
-    }
-
     .group-header {
       display: flex;
       align-items: center;

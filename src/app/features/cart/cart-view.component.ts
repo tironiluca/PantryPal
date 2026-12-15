@@ -14,6 +14,7 @@ import { Unit, UnitConverterService } from '../../core/services/unit-converter.s
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 import { daysUntilExpiry } from '../../core/utils/expiry';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 interface CartItem {
   ingredientName: string;
@@ -27,6 +28,7 @@ interface CartItem {
   standalone: true,
   selector: 'pp-cart-view',
   imports: [
+    PageHeaderComponent,
     EmptyStateComponent,
     RouterLink,
     DecimalPipe,

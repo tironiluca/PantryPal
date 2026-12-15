@@ -4,67 +4,14 @@
   padding: 1rem;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--pp-border);
-
-  h2 {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--pp-text-strong);
-  }
-
-  .stats {
-    display: flex;
-    gap: 1rem;
-  }
-
-  .stat {
-    padding: 6px 16px;
-    border-radius: 4px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    background: var(--pp-surface);
-    border: 1px solid var(--pp-border);
-    color: var(--pp-text-muted);
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-
-    &.warning {
-      background: var(--pp-status-soon-bg);
-      border-color: transparent;
-      color: var(--pp-status-soon);
-    }
+// On phones the app shell already pads the content; a second padding only
+// narrows the cards and pushes the list down (U4).
+@media (max-width: 599px) {
+  .container {
+    padding: 0;
   }
 }
 
-// Filters section
-.filters {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-  align-items: flex-end;
-
-  mat-form-field {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .search-field {
-    flex: 2;
-  }
-
-  button {
-    height: 56px;
-  }
-}
 
 // Card extras
 .card-location {
@@ -113,53 +60,13 @@
   color: var(--pp-status-expired);
 }
 
-// FAB speed-dial group
-.fab-group {
-  position: fixed;
-  bottom: calc(var(--pp-bottom-nav-height) + 24px + var(--pp-fab-lift));
-  transition: bottom var(--transition-normal);
-  right: 24px;
-  z-index: 15;
+// Sort field and its direction button stay together, inline or in the sheet.
+.sort-control {
   display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-end;
-  gap: 12px;
+  align-items: center;
+  gap: var(--spacing-xs);
 
-  // Main FAB
-  button[mat-fab] {
-    box-shadow: var(--shadow-lg);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-    &:hover {
-      transform: scale(1.1) rotate(90deg);
-      box-shadow: var(--shadow-xl);
-    }
-
-    &:active {
-      transform: scale(0.95) rotate(90deg);
-    }
-  }
-
-  // Mini FABs
-  button[mat-mini-fab] {
-    box-shadow: var(--shadow-md);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-
-    &:hover {
-      transform: scale(1.12);
-      box-shadow: var(--shadow-lg);
-    }
-  }
-}
-
-@media (max-width: 768px) {
-  .filters mat-form-field {
-    min-width: 100%;
-  }
-
-  .fab-group {
-    bottom: calc(var(--pp-bottom-nav-height) + 16px + var(--pp-fab-lift));
-    right: 16px;
-    gap: 8px;
+  mat-form-field {
+    flex: 1;
   }
 }

@@ -1,15 +1,9 @@
 <div class="container" *transloco="let t">
-  <div class="header">
-    <h2>{{ t('ingredients.title') }}</h2>
-    <span class="stat">{{ rows.length }} {{ t('inventory.items') }}</span>
-  </div>
+  <pp-page-header [title]="t('ingredients.title')">
+    <span ppStat>{{ rows.length === 1 ? t('common.itemCountOne') : t('common.itemCountMany', { count: rows.length }) }}</span>
+  </pp-page-header>
 
-  <mat-form-field appearance="outline" class="search-field">
-    <mat-label>{{ t('common.search') }}</mat-label>
-    <input #searchInput matInput [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()"
-           [placeholder]="t('ingredients.searchPlaceholder')">
-    <mat-icon matPrefix>search</mat-icon>
-  </mat-form-field>
+  <pp-filter-bar [(query)]="searchTerm" (queryChange)="applyFilters()" [placeholder]="t('ingredients.searchPlaceholder')" />
 
   @if (loading()) {
     <pp-skeleton [count]="6" />
@@ -57,17 +51,9 @@
     }
   }
 
-  <!-- FAB speed-dial: add / scan barcode -->
-  <div class="fab-group">
-    <button mat-mini-fab color="accent" class="fab-mini"
-            (click)="scanAndAdd()"
-            [matTooltip]="t('inventory.scanBarcode')">
-      <mat-icon>qr_code_scanner</mat-icon>
-    </button>
-    <button mat-fab color="primary"
-            (click)="add()"
-            [matTooltip]="t('ingredients.addIngredient')">
-      <mat-icon>add</mat-icon>
-    </button>
-  </div>
+  <pp-fab-menu [label]="t('common.add')" (action)="$event === 'scan-barcode' ? scanAndAdd() : add()"
+               [actions]="[
+                 { id: 'add', icon: 'edit_note', label: t('ingredients.addIngredient') },
+                 { id: 'scan-barcode', icon: 'qr_code_scanner', label: t('inventory.scanBarcode') }
+               ]" />
 </div>

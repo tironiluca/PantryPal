@@ -53,10 +53,10 @@ test.describe('phone navigation (390 px)', () => {
 
   test('uses labels of at least 12 px', async ({ authenticatedPage: page }) => {
     await openAuthenticated(page, '/home/inventory');
-    const sizes = await page
-      .getByRole('navigation', { name: 'Main navigation' })
-      .locator('.nav-label')
-      .evaluateAll(labels => labels.map(l => parseFloat(getComputedStyle(l).fontSize)));
+    const labels = page.getByRole('navigation', { name: 'Main navigation' }).locator('.nav-label');
+    // evaluateAll does not wait, so wait for the bar to render first.
+    await expect(labels).toHaveCount(5);
+    const sizes = await labels.evaluateAll(els => els.map(l => parseFloat(getComputedStyle(l).fontSize)));
     expect(sizes.length).toBe(5);
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12);
   });

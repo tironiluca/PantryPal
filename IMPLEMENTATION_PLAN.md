@@ -551,11 +551,14 @@ U5 can land at any point.
 - **Tests.**
   - `e2e/navigation.spec.ts`, at 390 px, checks every destination in at most two taps, the current-page marking, the 12 px labels, the `/auth/profile` redirect and the wordmark. At 1280 px it checks that the six tabs still work.
   - Run before the change: 12 phone tests failed and 6 desktop tests passed.
+  - Run after the change: all 18 pass.
+  - Checked by eye at 360 and 390 px, in English and Italian, in dark and light, with a toast showing and the FABs on screen. Nothing scrolls sideways, and the Italian labels fit ("Piano Pasti", "Carrello", "Altro").
   - `home.component.spec.ts` covers the tab split, the More highlight and the document flag.
 - **Not done:**
   - the navigation rail at 600 px and up, which changes the desktop layout, so it waits for the owner;
   - keeping only one theme control;
   - the shared `AppShellComponent` primitive (U0). The bar lives in `HomeComponent` for now.
+  - while a toast shows, it overlaps the lower FABs on phones. It clears the bar, but toast and FAB placement belongs to U3 and U4.
 
 ### U2. Dead ends and misleading states - P1, Local
 

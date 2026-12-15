@@ -15,7 +15,7 @@ describe('UseItUpBannerComponent', () => {
       imports: [
         UseItUpBannerComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        TranslocoTestingModule.forRoot({ langs: { en: { inventory: { expired: 'Expired', expiresToday: 'Today', expiresInOneDay: '1 day', expiresInDays: '{{days}} days' } } }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
       ],
       providers: [provideRouter([]), { provide: DietAdviceService, useValue: dietAdviceSpy }],
     }).compileComponents();
@@ -86,5 +86,36 @@ describe('UseItUpBannerComponent', () => {
 
     expect(fixture.nativeElement.querySelector('.expiry-expired')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.expiry-warning')).toBeNull();
+  });
+
+  it('words the days left like the inventory chips', async () => {
+    dietAdviceSpy = {
+      getUseItUpSuggestions: vi.fn().mockReturnValue({
+        expiringItems: [
+          { id: 'a', name: 'Milk', expiry: 'x', daysLeft: 0 },
+          { id: 'b', name: 'Eggs', expiry: 'x', daysLeft: 1 },
+          { id: 'c', name: 'Spinach', expiry: 'x', daysLeft: 3 },
+        ],
+        matchedRecipes: [],
+      }),
+    };
+    await setup();
+    fixture.detectChanges();
+
+    const chips = [...fixture.nativeElement.querySelectorAll('mat-chip')].map((c: HTMLElement) => c.textContent!.replace(/\s+/g, ' ').trim());
+    expect(chips).toEqual(['Milk · Today', 'Eggs · 1 day', 'Spinach · 3 days']);
+  });
+
+  it('shows the days left without a stray separator when the name is missing', async () => {
+    dietAdviceSpy = {
+      getUseItUpSuggestions: vi.fn().mockReturnValue({
+        expiringItems: [{ id: 'a', name: null, expiry: 'x', daysLeft: 2 }],
+        matchedRecipes: [],
+      }),
+    };
+    await setup();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('mat-chip').textContent.trim()).toBe('2 days');
   });
 });

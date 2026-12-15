@@ -3,6 +3,7 @@ import { DietAdviceService } from './diet-advice.service';
 import { DbService } from './db.service';
 import { AuthService } from './auth.service';
 import { NutritionService, DailyNutritionSummary, NutritionGoals } from './nutrition.service';
+import { toLocalDateString } from '../utils/expiry';
 
 describe('DietAdviceService', () => {
   let service: DietAdviceService;
@@ -150,6 +151,41 @@ describe('DietAdviceService', () => {
       const result = service.getUseItUpSuggestions(3);
 
       expect(result).toEqual({ expiringItems: [], matchedRecipes: [] });
+    });
+
+    it('counts local calendar days, so an item due in 2 days says 2', () => {
+      const inDays = (n: number) => {
+        const d = new Date();
+        d.setDate(d.getDate() + n);
+        return toLocalDateString(d);
+      };
+      authSpy.getCurrentUserId.mockReturnValue('user-1');
+      dbSpy.getRecipesUsingIngredients.mockReturnValue([]);
+      dbSpy.getExpiringInventory.mockReturnValue([
+        { id: 'past', ingredientId: 'g1', expiry: inDays(-1), name: 'Old' },
+        { id: 'today', ingredientId: 'g2', expiry: inDays(0), name: 'Milk' },
+        { id: 'two', ingredientId: 'g3', expiry: inDays(2), name: 'Spinach' },
+        { id: 'three', ingredientId: 'g4', expiry: inDays(3), name: 'Eggs' },
+        { id: 'four', ingredientId: 'g5', expiry: inDays(4), name: 'Rice' },
+      ]);
+
+      const result = service.getUseItUpSuggestions(3);
+
+      expect(result.expiringItems.map(i => [i.id, i.daysLeft])).toEqual([
+        ['today', 0],
+        ['two', 2],
+        ['three', 3],
+      ]);
+    });
+
+    it('falls back to the typed name stored as ingredientId when no ingredient row exists', () => {
+      authSpy.getCurrentUserId.mockReturnValue('user-1');
+      dbSpy.getRecipesUsingIngredients.mockReturnValue([]);
+      dbSpy.getExpiringInventory.mockReturnValue([
+        { id: 'i1', ingredientId: 'Spinach', expiry: toLocalDateString(new Date()), name: null },
+      ]);
+
+      expect(service.getUseItUpSuggestions(3).expiringItems[0].name).toBe('Spinach');
     });
   });
 });

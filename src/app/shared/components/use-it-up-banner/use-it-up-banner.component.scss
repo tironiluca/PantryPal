@@ -12,7 +12,7 @@
     margin-bottom: var(--spacing-sm);
 
     .banner-icon {
-      color: var(--color-warning);
+      color: var(--pp-status-soon);
       flex-shrink: 0;
     }
 
@@ -34,6 +34,24 @@
     flex-wrap: wrap;
     gap: var(--spacing-xs);
     margin-bottom: var(--spacing-sm);
+
+    // Chips sit on the soon-tinted banner, so give them a neutral raised
+    // surface; expired items switch to the expired status colours.
+    mat-chip {
+      --mat-chip-elevated-container-color: var(--pp-surface-raised);
+      --mat-chip-label-text-color: var(--pp-text);
+      --mat-chip-outline-color: var(--pp-border);
+    }
+
+    mat-chip.expiry-expired {
+      --mat-chip-elevated-container-color: var(--pp-status-expired-bg);
+      --mat-chip-label-text-color: var(--pp-status-expired);
+      --mat-chip-outline-color: transparent;
+    }
+
+    .item-name {
+      font-weight: 600;
+    }
   }
 
   .recipe-suggestions {

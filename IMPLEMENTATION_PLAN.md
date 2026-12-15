@@ -81,7 +81,8 @@ These cannot be done from the repository. Until they are, the related features s
 | U3 Status and feedback | **Done 2026-12-15** | Background sync is quiet. Error toasts say what failed without raw server text. The sync badge updates, and the button is labelled. Toasts clear the bar, and the FABs move up for them |
 | U4 Phone list screens | **Done 2026-12-15** | Page header, filter bar and FAB menu are shared. At 390 px the controls above the list went from 555 to 139 px, and the FAB never covers a card action. Desktop is unchanged |
 | U5 Sheets and forms | **Done 2026-12-15** | No sheet clips its first label. One Escape closes an untouched add-item sheet. Every datepicker follows the app language (Italian: dd/mm/yyyy, Monday first) and reads typed dates in that order. The add-item expiry uses it. The OCR date order is a follow-up (see U5) |
-| U0, U6-U8 UX refactor | **Planned, not started** | See Part 5 |
+| U6 Meal-plan calendar on phones | **Done 2026-12-15** | Phones open on a new week view with every day listed. Day and month names follow the app language, and the week starts where the locale starts it (Monday for Italian). Every toolbar control is labelled. The weekly shopping list's "this week" follows the same week start |
+| U0, U7-U8 UX refactor | **Planned, not started** | See Part 5 |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -742,6 +743,20 @@ U5 can land at any point.
 **Acceptance:**
 - An Italian session shows "lun"-first weekdays and "novembre 2026".
 - The mobile e2e opens on the week view.
+
+**What was built (2026-12-15):**
+- **Week view.** The view toggle has a third option, Week, and it is the default under 600 px. It lists all seven days, empty ones included, each with its own add button, so a meal can be planned for any day without the month grid. It shares its day row with the agenda. Previous and next move a week at a time in this view and a month otherwise, and the title is the week's range ("14–20 dic 2026"). Switching to the week on the month that holds today shows this week.
+- **Names and week start.** The calendar uses the app's `LocaleDateAdapter` (U5), now injectable by its own class. Weekday and month names come from it, so they change with the language without a reload. `getFirstDayOfWeek()` reads `Intl.Locale` week info. Firefox has none, so it falls back to the locale's region: a CLDR list of Sunday-first regions, Monday everywhere else. The weekly shopping list's "This week" and "Next week" use the same start.
+- **Bug found by the unit tests.** `DateAdapter.localeChanges` emits `undefined` every time, so a signal built on it never changed and the names would have stayed in the first language. The calendar counts the emissions instead.
+- **Loading.** The calendar loads exactly the days it shows: the week, or the 42-day month grid. The grid's leading and trailing days now show their meals; before, only the month's own days did.
+- **Toolbar.** Previous, next, the three view options, Today, the shopping list and Add have names and tooltips in both languages. On phones the view toggle drops Material's checkmark (the fill shows the choice) and Add is icon-only, so the whole toolbar fits one row at 360 px. Month-grid columns are now equal width (`minmax(0, 1fr)`); a meal name used to widen its day.
+- **Tests.** `e2e/meal-plan.spec.ts` at 390 px: opens on this week with the right title, steps a week at a time, Italian names with Monday first in both views, and labelled toolbar controls that fit the card at 390 and 360 px. All four fail against the old code. Unit specs cover the week helpers (`core/utils/week.ts`), the adapter's week start (with and without week info) and ranges, the calendar's views, names, ranges and navigation, and the shopping list's Monday-first weeks.
+
+**Not done here:**
+- Meal-type labels ("DINNER"), the "Meal added to plan!" toast and the meal cards' action labels are still English in Italian. They are part of the U7 sweep.
+- The datepicker's `touchUi` on phones (noted in U5) is unchanged.
+- `MealPlanService.getPlanForMonth()` has no callers left.
+- In the month grid on a phone, a meal shows only its first letter. The week view is the readable view there.
 
 ### U7. Copy and i18n - P2, Local
 

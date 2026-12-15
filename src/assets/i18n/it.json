@@ -42,7 +42,12 @@
     "nutritionDesc": "Monitora la nutrizione giornaliera e gli obiettivi dei macronutrienti.",
     "cartDesc": "Crea liste della spesa dalle carenze.",
     "settings": "Impostazioni",
-    "settingsDesc": "Lingua, tema e condivisione famiglia."
+    "settingsDesc": "Lingua, tema e condivisione famiglia.",
+    "profile": "Profilo",
+    "profileDesc": "Nome, avatar e account.",
+    "more": "Altro",
+    "mainNav": "Navigazione principale",
+    "brandHome": "PantryPal, pagina iniziale"
   },
   "auth": {
     "welcomeTo": "Benvenuto su PantryPal",
@@ -386,7 +391,7 @@
     "per100g": "per 100g"
   },
   "cart": {
-    "title": "Lista della Spesa",
+    "title": "Carrello",
     "nothingToBuy": "Niente da comprare",
     "allStocked": "La dispensa è completamente rifornita!",
     "lowStock": "Scorta Bassa",

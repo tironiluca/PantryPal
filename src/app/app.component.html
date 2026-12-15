@@ -2,10 +2,10 @@
 <ng-container *transloco="let t">
   <mat-toolbar class="app-toolbar" color="primary">
     <div class="toolbar-content">
-      <button class="brand" [matMenuTriggerFor]="navMenu" aria-label="Navigation menu">
-        <mat-icon class="brand-icon">kitchen</mat-icon>
+      <a class="brand" routerLink="/home" [attr.aria-label]="t('home.brandHome')">
+        <mat-icon class="brand-icon" aria-hidden="true">kitchen</mat-icon>
         <span class="brand-name">PantryPal</span>
-      </button>
+      </a>
       <div class="toolbar-actions">
         @if (auth.isAuthenticated()) {
           @if (voiceSupported) {
@@ -23,17 +23,17 @@
             <mat-icon>account_circle</mat-icon>
           </button>
           <mat-menu #userMenu="matMenu">
-            <button mat-menu-item routerLink="/auth/profile">
+            <a mat-menu-item routerLink="/home/profile">
               <mat-icon>person</mat-icon>
-              <span>Profile</span>
-            </button>
-            <button mat-menu-item routerLink="/home/settings">
+              <span>{{ t('home.profile') }}</span>
+            </a>
+            <a mat-menu-item routerLink="/home/settings">
               <mat-icon>settings</mat-icon>
-              <span>Settings</span>
-            </button>
+              <span>{{ t('home.settings') }}</span>
+            </a>
             <button mat-menu-item (click)="logout()">
               <mat-icon>logout</mat-icon>
-              <span>Logout</span>
+              <span>{{ t('auth.signOut') }}</span>
             </button>
           </mat-menu>
         } @else {
@@ -65,21 +65,6 @@
       </div>
     </div>
   }
-
-  <!-- Navigation dropdown — visible on mobile, accessible on all screens -->
-  <mat-menu #navMenu="matMenu" [overlapTrigger]="false" panelClass="nav-dropdown">
-    @for (tab of tabs; track tab.route) {
-      <a mat-menu-item
-         [routerLink]="['/home', tab.route]"
-         routerLinkActive
-         #rla="routerLinkActive"
-         [class.nav-active]="rla.isActive"
-         [routerLinkActiveOptions]="{ exact: true }">
-        <mat-icon>{{ tab.icon }}</mat-icon>
-        <span>{{ t(tab.labelKey) }}</span>
-      </a>
-    }
-  </mat-menu>
 
   <pp-voice-control-overlay></pp-voice-control-overlay>
   <router-outlet></router-outlet>

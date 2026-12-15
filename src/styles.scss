@@ -229,13 +229,13 @@ body {
 .fab {
   position: fixed !important;
   right: var(--spacing-lg);
-  bottom: calc(64px + var(--spacing-lg) + var(--safe-area-bottom)); // Account for bottom nav + notch
+  bottom: calc(var(--pp-bottom-nav-height) + var(--spacing-lg)); // Above the bottom bar (U1)
   z-index: 10;
   box-shadow: var(--shadow-lg);
 
   @media (max-width: 599px) {
     right: calc(var(--spacing-md) + var(--safe-area-right));
-    bottom: calc(64px + var(--spacing-md) + var(--safe-area-bottom));
+    bottom: calc(var(--pp-bottom-nav-height) + var(--spacing-md));
   }
 }
 
@@ -712,13 +712,23 @@ button, a, [role="button"] {
 }
 
 // ============================================================================
-// Navigation dropdown (mat-menu rendered in overlay portal)
+// Bottom navigation (U1): one height for the bar, the FABs and the toasts above it
 // ============================================================================
-.nav-dropdown .mat-mdc-menu-panel {
-  min-width: 220px;
+html {
+  --pp-bottom-nav-height: 0px;
 }
 
-.nav-dropdown a.mat-mdc-menu-item.nav-active {
+html.has-bottom-nav {
+  --pp-bottom-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+// Toasts sit above the bar instead of covering it.
+.mat-mdc-snack-bar-container {
+  margin-bottom: calc(var(--pp-bottom-nav-height) + 8px) !important;
+}
+
+// "More" menu on phones: mark the current page like the bar does.
+.more-menu a.mat-mdc-menu-item.is-active {
   background: var(--pp-accent-subtle);
   color: var(--pp-on-accent-subtle);
   box-shadow: inset 2px 0 0 var(--pp-focus);

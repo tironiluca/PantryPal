@@ -84,7 +84,7 @@ nav[mat-tab-nav-bar] mat-icon {
 // Label styling
 nav[mat-tab-nav-bar] .tab-label {
   font-weight: 600;
-  font-size: 0.7rem;
+  font-size: 12px;
   letter-spacing: 0.02em;
   line-height: 1.2;
   text-align: center;
@@ -95,8 +95,8 @@ nav[mat-tab-nav-bar] .tab-label {
   max-width: 100%;
 }
 
-// Content panel styling
-mat-tab-nav-panel {
+// Content panel
+.home-content {
   flex: 1;
   overflow-y: auto;
   padding: 1rem;
@@ -123,10 +123,80 @@ mat-tab-nav-panel {
   }
 }
 
-// Mobile: hide bottom nav (replaced by toolbar dropdown)
+// ---------------------------------------------------------------------------
+// Phone bar (under 600 px): four tabs and More (U1)
+// ---------------------------------------------------------------------------
+.phone-nav {
+  display: none;
+}
+
 @media (max-width: 599px) {
   nav[mat-tab-nav-bar] {
     display: none;
+  }
+
+  .phone-nav {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    height: var(--pp-bottom-nav-height);
+    padding: 4px 4px env(safe-area-inset-bottom, 0px);
+    background: var(--pp-bar);
+    border-top: 1px solid var(--pp-border);
+  }
+
+  .phone-nav__item {
+    // Reset button and link styles so both look the same.
+    appearance: none;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 48px;
+    border-radius: 4px;
+    color: var(--pp-text-muted);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+    -webkit-tap-highlight-color: transparent;
+
+    mat-icon {
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+    }
+
+    &:hover {
+      background: var(--pp-hover);
+      color: var(--pp-text);
+    }
+
+    &.is-active {
+      background: var(--pp-accent-subtle);
+      color: var(--pp-on-accent-subtle);
+      box-shadow: inset 0 2px 0 var(--pp-focus);
+
+      .nav-label {
+        font-weight: 700;
+      }
+    }
+  }
+
+  .nav-label {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -151,7 +221,7 @@ mat-tab-nav-panel {
   }
 
   nav[mat-tab-nav-bar] .tab-label {
-    font-size: 0.6rem;
+    font-size: 12px;
     letter-spacing: 0;
   }
 }

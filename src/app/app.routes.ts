@@ -21,6 +21,7 @@ export const routes: Routes = [
       { path: 'nutrition', loadChildren: () => import('./features/nutrition/nutrition.routes').then(m => m.NUTRITION_ROUTES) },
       { path: 'cart', loadChildren: () => import('./features/cart/cart.routes').then(m => m.CART_ROUTES) },
       { path: 'settings', loadChildren: () => import('./features/settings/settings.routes').then(m => m.SETTINGS_ROUTES) },
+      { path: 'profile', loadComponent: () => import('./features/auth/profile/profile.component').then(m => m.ProfileComponent), title: 'Profile - PantryPal' },
     ]
   },
   { path: '**', redirectTo: 'auth/login' }

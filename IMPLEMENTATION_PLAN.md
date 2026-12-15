@@ -593,6 +593,9 @@ U5 can land at any point.
   - Unit specs cover the component, the Profile error state (Try again reloads, Sign out signs out), and Cart's empty-pantry and nothing-to-buy states and its expiry rule.
   - `e2e/empty-states.spec.ts`: on a fresh account, Inventory, Recipes, Cart and the weekly list each offer an action, and the action works.
 - **Not covered:** Ingredients by e2e, because a fresh account is seeded with an "Eggs" ingredient (F6).
+- **Checked by eye** at 390 px in dark and light: Inventory, Recipes, Cart, the weekly list and the Profile error state. Two issues seen, both outside U2:
+  - on a phone the Inventory empty state sits below the fold, under the four stacked filters (U4); the add FAB is still on screen;
+  - when the profile request fails, a toast shows the raw server response (here "down"), from the existing error handling. This is recorded under U3.
 
 ### U3. Status and feedback - P2, Local
 
@@ -600,6 +603,7 @@ U5 can land at any point.
 - **The sync indicator is invisible in the light theme.** The icon colour is `var(--primary-color)` (`sync-status.component.scss`, the `:not(.error)…` rule) on the primary-coloured toolbar, so only the badge dot shows. The dark theme is fine.
 - **Background syncs announce themselves.** `sync.service.ts:157-160` shows "Synced: N pushed, M pulled" after any successful sync that moved at least one row, including the sync on sign-in and the 5-minute auto-sync, not only after a manual sync. Under the mock it appeared on the first page load ("Synced: 1 pushed, 0 pulled", with no user edits) and again after each item was added. **[Inferred]** in production a household or multi-device user sees it whenever another device has changed something.
 - **The toast covers the bottom tab bar on desktop,** hiding two of the six tabs while it shows.
+- **Some error toasts show raw server text.** When the Profile request fails, the toast reads the raw response body (seen as "down" under a mocked 500). Error toasts should say what failed in the user's language. **[Verified 2026-12-15]**
 - **The sync button's only label is its tooltip,** and the signed-out tooltip is an English literal.
 
 **Fix:**

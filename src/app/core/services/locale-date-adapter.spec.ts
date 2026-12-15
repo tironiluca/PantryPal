@@ -108,4 +108,79 @@ describe('LocaleDateAdapter', () => {
     expect(adapter.deserialize('')).toBeNull();
     expect(adapter.deserialize('2026-12-05T10:00:00Z')?.toISOString()).toBe('2026-12-05T10:00:00.000Z');
   });
+
+  describe('getFirstDayOfWeek', () => {
+    it('reads the week start from the locale', () => {
+      useLocale('en', 'en-US');
+      expect(adapter.getFirstDayOfWeek()).toBe(0);
+      useLocale('en', 'en-GB');
+      expect(adapter.getFirstDayOfWeek()).toBe(1);
+      useLocale('it', 'it');
+      expect(adapter.getFirstDayOfWeek()).toBe(1);
+    });
+
+    it('falls back to the region where the browser has no week info (Firefox)', () => {
+      class NoWeekInfo extends Intl.Locale {
+        getWeekInfo = undefined;
+        get weekInfo() {
+          return undefined;
+        }
+      }
+      const original = Intl.Locale;
+      (Intl as any).Locale = NoWeekInfo;
+      try {
+        const firstDay = (locale: string) => {
+          adapter.setLocale(locale);
+          return adapter.getFirstDayOfWeek();
+        };
+        expect(firstDay('en-US')).toBe(0);
+        expect(firstDay('en')).toBe(0); // maximizes to en-Latn-US
+        expect(firstDay('pt-BR')).toBe(0);
+        expect(firstDay('it')).toBe(1);
+        expect(firstDay('en-AU')).toBe(1);
+      } finally {
+        (Intl as any).Locale = original;
+      }
+    });
+
+    it('falls back to Sunday for a locale Intl cannot read', () => {
+      adapter.setLocale('not a locale');
+      expect(adapter.getFirstDayOfWeek()).toBe(0);
+    });
+  });
+
+  describe('formatRange', () => {
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+
+    it('formats a week in the locale, sharing the month and year', () => {
+      useLocale('it', 'it');
+      expect(adapter.formatRange(new Date(2026, 5, 15), new Date(2026, 5, 21), options)).toMatch(
+        /^15\s*[–-]\s*21 giu 2026$/
+      );
+      useLocale('en', 'en-US');
+      expect(adapter.formatRange(new Date(2026, 5, 14), new Date(2026, 5, 20), options)).toMatch(
+        /^Jun 14\s*[–-]\s*20, 2026$/
+      );
+    });
+
+    it('formats calendar days whatever the time of day', () => {
+      useLocale('it', 'it');
+      expect(
+        adapter.formatRange(new Date(2026, 11, 28, 23, 30), new Date(2027, 0, 3, 0, 15), options)
+      ).toMatch(/^28 dic 2026\s*[–-]\s*0?3 gen 2027$/);
+    });
+
+    it('joins two dates where Intl has no formatRange', () => {
+      useLocale('en', 'en-US');
+      const original = Intl.DateTimeFormat.prototype.formatRange;
+      (Intl.DateTimeFormat.prototype as any).formatRange = undefined;
+      try {
+        expect(adapter.formatRange(new Date(2026, 5, 14), new Date(2026, 5, 20), options)).toBe(
+          'Jun 14, 2026 – Jun 20, 2026'
+        );
+      } finally {
+        Intl.DateTimeFormat.prototype.formatRange = original;
+      }
+    });
+  });
 });

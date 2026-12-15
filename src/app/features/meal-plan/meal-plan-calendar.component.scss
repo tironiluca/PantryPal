@@ -30,13 +30,15 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm);
   align-items: center;
 }
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  // minmax(0, …) keeps the columns equal; a long meal name truncates instead of widening its day.
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 1px;
   background-color: var(--divider-color);
   border: 1px solid var(--divider-color);
@@ -230,6 +232,18 @@
 // Hide text label on small screens, show icon-only
 .btn-label {
   @media (max-width: 480px) { display: none; }
+}
+
+// Icon-only on phones, so the toolbar fits one row at 360px.
+.add-btn {
+  @media (max-width: 480px) {
+    min-width: 40px;
+    padding: 0 8px;
+
+    mat-icon {
+      margin: 0;
+    }
+  }
 }
 
 // ── AGENDA VIEW ──────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
-
+import { NgTemplateOutlet } from '@angular/common';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +12,9 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDividerModule } from '@angular/material/divider';
 import { DragDropModule } from '@angular/cdk/drag-drop';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoModule } from '@jsverse/transloco';
+import { scan } from 'rxjs';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
@@ -21,10 +24,20 @@ import { UnitConverterService, Unit } from '../../core/services/unit-converter.s
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { MealPlanAddDialog } from './meal-plan-add.dialog';
 import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
+import { LocaleDateAdapter } from '../../core/services/locale-date-adapter';
+import { toLocalDateString } from '../../core/utils/expiry';
+import { addDays, startOfWeek, weekdayOrder } from '../../core/utils/week';
+
+export type MealPlanView = 'calendar' | 'week' | 'agenda';
+
+/** Under this width the month grid is unreadable, so the page opens on the week (U6). */
+const PHONE_QUERY = '(max-width: 599px)';
 
 interface CalendarDay {
   date: Date;
   dateString: string;
+  /** Short weekday in the app language ("lun", "Mon"). */
+  weekday: string;
   isToday: boolean;
   isCurrentMonth: boolean;
   meals: {
@@ -39,7 +52,9 @@ interface CalendarDay {
   selector: 'pp-meal-plan-calendar',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
+    TranslocoModule,
     MatCardModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -64,8 +79,18 @@ export class MealPlanCalendarComponent implements OnInit {
   private db = inject(DbService);
   private unitConverter = inject(UnitConverterService);
   private errorHandler = inject(ErrorHandlerService);
+  private dateAdapter = inject(LocaleDateAdapter);
 
-  weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  /**
+   * Ticks when the app language changes, so names and the week start follow it.
+   * `localeChanges` emits `undefined` every time, so count the emissions: a
+   * signal set to the same value again would not notify.
+   */
+  private localeChanged = toSignal(
+    this.dateAdapter.localeChanges.pipe(scan(count => count + 1, 0)),
+    { initialValue: 0 }
+  );
+
   mealTypes: Array<'breakfast' | 'lunch' | 'dinner' | 'snack'> = [
     'breakfast',
     'lunch',
@@ -75,50 +100,60 @@ export class MealPlanCalendarComponent implements OnInit {
 
   currentDate = signal(new Date());
   mealPlans = signal<MealPlanWithRecipe[]>([]);
-  viewMode = signal<'calendar' | 'agenda'>('calendar');
+  viewMode = signal<MealPlanView>(
+    inject(BreakpointObserver).isMatched(PHONE_QUERY) ? 'week' : 'calendar'
+  );
+
+  /** 0 = Sunday, from the app language (Monday for Italian). */
+  firstDayOfWeek = computed(() => {
+    this.localeChanged();
+    return this.dateAdapter.getFirstDayOfWeek();
+  });
+
+  /** Column headers for the month grid, starting on the locale's first day. */
+  weekDays = computed(() => {
+    this.localeChanged();
+    const names = this.dateAdapter.getDayOfWeekNames('short');
+    return weekdayOrder(this.firstDayOfWeek()).map(i => names[i]);
+  });
 
   currentMonthYear = computed(() => {
+    this.localeChanged();
+    return this.dateAdapter.format(this.currentDate(), { month: 'long', year: 'numeric' });
+  });
+
+  /** First day of the week shown in the week view. */
+  weekStart = computed(() => startOfWeek(this.currentDate(), this.firstDayOfWeek()));
+
+  /** The toolbar title: the month, or the week's date range in the week view. */
+  title = computed(() => {
+    if (this.viewMode() !== 'week') return this.currentMonthYear();
+    this.localeChanged();
+    const start = this.weekStart();
+    return this.dateAdapter.formatRange(start, addDays(start, 6), {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  });
+
+  /** The first day of the 6-week month grid. */
+  private gridStart = computed(() => {
     const date = this.currentDate();
-    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    return startOfWeek(new Date(date.getFullYear(), date.getMonth(), 1), this.firstDayOfWeek());
   });
 
   calendarDays = computed(() => {
-    const date = this.currentDate();
-    const year = date.getFullYear();
-    const month = date.getMonth();
+    const month = this.currentDate().getMonth();
+    const start = this.gridStart();
+    // 6 weeks (42 days) always cover the month.
+    return Array.from({ length: 42 }, (_, i) => this.buildDay(addDays(start, i), month));
+  });
 
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const startDate = new Date(firstDay);
-    startDate.setDate(startDate.getDate() - firstDay.getDay()); // Start from Sunday
-
-    const days: CalendarDay[] = [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Generate 6 weeks (42 days) to ensure full calendar
-    for (let i = 0; i < 42; i++) {
-      const currentDay = new Date(startDate);
-      currentDay.setDate(currentDay.getDate() + i);
-
-      const dateString = this.formatDate(currentDay);
-      const dayPlans = this.mealPlans().filter(plan => plan.date === dateString);
-
-      days.push({
-        date: currentDay,
-        dateString,
-        isToday: currentDay.getTime() === today.getTime(),
-        isCurrentMonth: currentDay.getMonth() === month,
-        meals: {
-          breakfast: dayPlans.filter(p => p.mealType === 'breakfast'),
-          lunch: dayPlans.filter(p => p.mealType === 'lunch'),
-          dinner: dayPlans.filter(p => p.mealType === 'dinner'),
-          snack: dayPlans.filter(p => p.mealType === 'snack'),
-        },
-      });
-    }
-
-    return days;
+  /** The seven days of the week view, empty ones included so each can take a meal. */
+  weekViewDays = computed(() => {
+    const start = this.weekStart();
+    return Array.from({ length: 7 }, (_, i) => this.buildDay(addDays(start, i)));
   });
 
   // Agenda view: all days in current month that have at least one meal
@@ -142,21 +177,50 @@ export class MealPlanCalendarComponent implements OnInit {
       .subscribe(() => this.loadMealPlans());
   }
 
+  /**
+   * Loads every day the current view shows: the week, or the whole 6-week grid,
+   * so the leading and trailing days of the month grid show their meals too.
+   */
   loadMealPlans(): void {
-    const date = this.currentDate();
-    const plans = this.mealPlanService.getPlanForMonth(date.getFullYear(), date.getMonth());
+    const [start, end] =
+      this.viewMode() === 'week'
+        ? [this.weekStart(), addDays(this.weekStart(), 6)]
+        : [this.gridStart(), addDays(this.gridStart(), 41)];
+    const plans = this.mealPlanService.getPlanForDateRange(
+      toLocalDateString(start),
+      toLocalDateString(end)
+    );
     this.mealPlans.set(plans);
   }
 
-  previousMonth(): void {
+  setViewMode(mode: MealPlanView): void {
+    const today = new Date();
     const date = this.currentDate();
-    this.currentDate.set(new Date(date.getFullYear(), date.getMonth() - 1, 1));
+    // Opening the week view on the month that holds today shows this week, not the 1st.
+    if (mode === 'week' && date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth()) {
+      this.currentDate.set(today);
+    }
+    this.viewMode.set(mode);
     this.loadMealPlans();
   }
 
-  nextMonth(): void {
+  /** Back one week in the week view, one month otherwise. */
+  previous(): void {
+    this.step(-1);
+  }
+
+  /** Forward one week in the week view, one month otherwise. */
+  next(): void {
+    this.step(1);
+  }
+
+  private step(direction: 1 | -1): void {
     const date = this.currentDate();
-    this.currentDate.set(new Date(date.getFullYear(), date.getMonth() + 1, 1));
+    this.currentDate.set(
+      this.viewMode() === 'week'
+        ? addDays(date, 7 * direction)
+        : new Date(date.getFullYear(), date.getMonth() + direction, 1)
+    );
     this.loadMealPlans();
   }
 
@@ -170,7 +234,7 @@ export class MealPlanCalendarComponent implements OnInit {
       .open(MealPlanAddDialog, {
         maxWidth: '500px',
         width: '95vw',
-        data: { date: this.formatDate(new Date()) },
+        data: { date: toLocalDateString(new Date()) },
       })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -350,10 +414,22 @@ export class MealPlanCalendarComponent implements OnInit {
     return `${meal.recipeName}${meal.servings > 1 ? ` (${meal.servings} servings)` : ''}${meal.notes ? `\n${meal.notes}` : ''}`;
   }
 
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+  private buildDay(date: Date, month?: number): CalendarDay {
+    this.localeChanged();
+    const dateString = toLocalDateString(date);
+    const dayPlans = this.mealPlans().filter(plan => plan.date === dateString);
+    return {
+      date,
+      dateString,
+      weekday: this.dateAdapter.format(date, { weekday: 'short' }),
+      isToday: dateString === toLocalDateString(new Date()),
+      isCurrentMonth: month === undefined || date.getMonth() === month,
+      meals: {
+        breakfast: dayPlans.filter(p => p.mealType === 'breakfast'),
+        lunch: dayPlans.filter(p => p.mealType === 'lunch'),
+        dinner: dayPlans.filter(p => p.mealType === 'dinner'),
+        snack: dayPlans.filter(p => p.mealType === 'snack'),
+      },
+    };
   }
 }

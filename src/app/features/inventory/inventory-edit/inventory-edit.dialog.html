@@ -19,7 +19,8 @@
              [(ngModel)]="ingredientSearch"
              [placeholder]="t('inventory.ingredientNameHint')"
              [matAutocomplete]="ingAuto"
-             (ngModelChange)="filterIngredients($event)" />
+             (ngModelChange)="filterIngredients($event)"
+             (keydown.arrowdown)="showIngredientSuggestions()" />
       <mat-autocomplete #ingAuto="matAutocomplete"
                         [displayWith]="displayIngredient"
                         (optionSelected)="onIngredientSelected($event)">
@@ -73,8 +74,17 @@
 
       <mat-form-field appearance="outline">
         <mat-label>{{ t('inventory.expiryDate') }}</mat-label>
-        <mat-icon matPrefix>event</mat-icon>
-        <input matInput type="date" [(ngModel)]="model.expiry" />
+        <input matInput
+               data-testid="expiry-input"
+               [matDatepicker]="expiryPicker"
+               [(ngModel)]="expiryDate"
+               #expiryModel="ngModel"
+               [placeholder]="t('common.dateExample', { example: expiryExample() })" />
+        <mat-datepicker-toggle matIconSuffix [for]="expiryPicker" />
+        <mat-datepicker #expiryPicker />
+        @if (expiryModel.hasError('matDatepickerParse')) {
+          <mat-error>{{ t('inventory.invalidExpiry') }}</mat-error>
+        }
       </mat-form-field>
     </div>
 

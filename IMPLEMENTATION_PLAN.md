@@ -48,7 +48,7 @@ The weak points are everything that touches the server: sign-in, sync, sharing, 
 
 These cannot be done from the repository. Until they are, the related features stay broken in production.
 
-1. **Restore sign-in (B2).** **[Verified 2026-11-18]** project `yszsmwuremvxajibydem` is not paused (status `ACTIVE_HEALTHY`). Still check that Vercel's `SUPABASE_URL`/`SUPABASE_ANON_KEY` belong to it. Then check URL Configuration: Site URL, and `https://pantry-vibe-pal.vercel.app/**` in Redirect URLs, which also covers the new `/auth/reset-password` page. Then check the Google and GitHub providers. The browser console now logs the raw Supabase error (`Supabase auth error {name, status, code}`).
+1. **Restore sign-in (B2).** **[2026-12-15]** sign-in failed again because the project had paused (status `INACTIVE`, free-tier idle pause). It was restored at the owner's request. Item 3 below would have flagged it within six hours. **[Verified 2026-11-18]** project `yszsmwuremvxajibydem` is not paused (status `ACTIVE_HEALTHY`). Still check that Vercel's `SUPABASE_URL`/`SUPABASE_ANON_KEY` belong to it. Then check URL Configuration: Site URL, and `https://pantry-vibe-pal.vercel.app/**` in Redirect URLs, which also covers the new `/auth/reset-password` page. Then check the Google and GitHub providers. The browser console now logs the raw Supabase error (`Supabase auth error {name, status, code}`).
 2. ~~**Apply migration 004**~~ **Done 2026-11-18.** Run by the owner in the SQL editor and verified live: all 14 functions, the 4 household policies, member-read policies on 6 tables, `set_server_updated_at` triggers on 8 synced tables and the `recipe_ingredients` timestamp columns are present; the old `Household shared …` policies are gone; the functions are executable by `authenticated` and not by `anon`. Never run 003 against this project.
 3. **Add repository secrets `PROD_SUPABASE_URL` and `PROD_SUPABASE_ANON_KEY`** to enable the scheduled auth smoke check. Until then it passes by skipping. CI never reads these.
 4. **Deploy the recipe fetcher** (optional): `supabase functions deploy recipe-proxy`. Until then, recipe import keeps using third-party proxies.
@@ -80,7 +80,8 @@ These cannot be done from the repository. Until they are, the related features s
 | U2 Dead ends | **Done 2026-12-15** | Shared `pp-empty-state` with actions on every list screen. Profile has an error state. Cart tells "pantry empty" apart from "nothing to buy". Dialogs have `role="dialog"` again |
 | U3 Status and feedback | **Done 2026-12-15** | Background sync is quiet. Error toasts say what failed without raw server text. The sync badge updates, and the button is labelled. Toasts clear the bar, and the FABs move up for them |
 | U4 Phone list screens | **Done 2026-12-15** | Page header, filter bar and FAB menu are shared. At 390 px the controls above the list went from 555 to 139 px, and the FAB never covers a card action. Desktop is unchanged |
-| U0, U5-U8 UX refactor | **Planned, not started** | See Part 5 |
+| U5 Sheets and forms | **Done 2026-12-15** | No sheet clips its first label. One Escape closes an untouched add-item sheet. Every datepicker follows the app language (Italian: dd/mm/yyyy, Monday first) and reads typed dates in that order. The add-item expiry uses it. The OCR date order is a follow-up (see U5) |
+| U0, U6-U8 UX refactor | **Planned, not started** | See Part 5 |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -709,6 +710,15 @@ U5 can land at any point.
 - Use `MatDatepicker` with a date adapter locale bound to the active Transloco language.
 
 **Acceptance:** sheet snapshots at 390 px show every label in full. An Italian session shows dd/mm/yyyy.
+
+**What was built (2026-12-15):**
+- **Clipped label.** The cause was not the sheet header. Material's `.mat-mdc-dialog-title + .mat-mdc-dialog-content { padding-top: 0 }` wins over every per-dialog rule, and the outlined field's floating label sits above the field box, inside the scroll container. One global rule in `styles.scss` with a higher-specificity selector restores 16 px under every dialog title. The add-item sheet's own padding rule never applied: it selected the `mat-dialog-content` element, but the template uses the attribute. It was removed with the other dead rules there.
+- **Escape.** Material has no "open on input" option. The ingredient list now stays empty until the user types, and Arrow Down still opens it. An autocomplete with no options stops listening for Escape, so one press closes an untouched sheet. Once suggestions are showing, the first Escape closes only the list.
+- **Dates.** `LocaleDateAdapter` (`core/services/locale-date-adapter.ts`) is provided once in `app.config.ts`. It follows the Transloco language, using a browser locale of the same language when there is one (English on an en-GB browser shows dd/mm/yyyy). It reads typed numeric dates in the locale's day/month/year order; `Date.parse` read an Italian "05/12/2026" as 12 May. It reads `YYYY-MM-DD` as a local date, not UTC midnight. The meal-plan dialog and the weekly list dropped `MatNativeDateModule`, which gave them their own adapter. The add-item expiry is a `MatDatepicker` bound to a `Date`, stored as a local `YYYY-MM-DD` string. Text that is not a date blocks saving instead of silently dropping the expiry.
+- **Drag handle.** It sat at the sheet's left edge because it restyled Material's absolutely positioned `::before`, which Material uses for its forced-colors outline. It now lives on `::after`, centred.
+- **Tests.** `e2e/sheets.spec.ts` at 390 px, with an en-US browser in New York: labels on four sheets, one-press Escape, suggestions and Escape order, the Italian round trip (typed, saved, reopened, Monday-first calendar) and invalid text. Against the old code, 4 of the 5 fail; the typing test is a guard. Unit specs cover the adapter in en, en-GB and it, and the sheet's suggestions and expiry.
+
+**Found, not fixed (follow-up):** `OcrService.extractExpiry()` reads every `nn/nn/yyyy` label as month first, so an Italian "05/12/2026" becomes 12 May and "31/12/2026" is rejected. A label's order depends on the product's market, not the app language. Use day first when the first number is over 12, month first when the second is, and the app locale otherwise. It also compares UTC midnight with "now", so a label that expires today is rejected.
 
 ### U6. Meal-plan calendar on phones - P2, Local
 

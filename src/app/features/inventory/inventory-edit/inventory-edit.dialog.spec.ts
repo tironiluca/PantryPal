@@ -154,3 +154,95 @@ describe('InventoryEditDialog save conflicts', () => {
     expect(component.db.createInventoryItem).not.toHaveBeenCalled();
   });
 });
+
+describe('InventoryEditDialog ingredient suggestions', () => {
+  function withIngredients() {
+    const component = setup([]);
+    component.allIngredients = Array.from({ length: 10 }, (_, i) => ({ id: `ing-${i}`, name: `Item ${i}` }));
+    component.filteredIngredients = [];
+    component.ingredientSearch = '';
+    return component;
+  }
+
+  it('offers nothing until the user types, so Escape on an untouched sheet closes it', () => {
+    const component = withIngredients();
+    component.filterIngredients('');
+    expect(component.filteredIngredients).toEqual([]);
+    component.filterIngredients('   ');
+    expect(component.filteredIngredients).toEqual([]);
+  });
+
+  it('offers matches as soon as something is typed', () => {
+    const component = withIngredients();
+    component.filterIngredients('item 3');
+    expect(component.filteredIngredients).toEqual([{ id: 'ing-3', name: 'Item 3' }]);
+  });
+
+  it('opens the first eight on Arrow Down before anything is typed', () => {
+    const component = withIngredients();
+    component.showIngredientSuggestions();
+    expect(component.filteredIngredients.map((i: { id: string }) => i.id)).toEqual(
+      ['ing-0', 'ing-1', 'ing-2', 'ing-3', 'ing-4', 'ing-5', 'ing-6', 'ing-7'],
+    );
+  });
+
+  it('keeps the current matches on Arrow Down', () => {
+    const component = withIngredients();
+    component.filterIngredients('item 9');
+    component.showIngredientSuggestions();
+    expect(component.filteredIngredients).toEqual([{ id: 'ing-9', name: 'Item 9' }]);
+  });
+});
+
+describe('InventoryEditDialog expiry', () => {
+  it('stores the picked day as a local YYYY-MM-DD string', () => {
+    const component = setup([]);
+    // Late evening local time: toISOString() would give the next day east of UTC.
+    component.expiryDate = new Date(2026, 11, 5, 23, 30);
+
+    component.save();
+
+    expect(component.db.createInventoryItem).toHaveBeenCalledWith(expect.objectContaining({ expiry: '2026-12-05' }));
+  });
+
+  it('stores no expiry when the field is empty', () => {
+    const component = setup([]);
+    component.expiryDate = null;
+
+    component.save();
+
+    expect(component.db.createInventoryItem).toHaveBeenCalledWith(expect.objectContaining({ expiry: null }));
+  });
+
+  it('refuses to save text the datepicker could not read, instead of dropping the date', () => {
+    const component = setup([]);
+    component.expiryModel = { hasError: (code: string) => code === 'matDatepickerParse' };
+
+    component.save();
+
+    expect(component.snackbar.error).toHaveBeenCalledWith('inventory.invalidExpiry');
+    expect(component.db.createInventoryItem).not.toHaveBeenCalled();
+    expect(component.ref.close).not.toHaveBeenCalled();
+  });
+
+  it('puts an OCR result into the datepicker as a local date', async () => {
+    const component = setup([]);
+    component.ocr = { extractExpiry: vi.fn(async () => '2026-12-05') };
+
+    await component.onFile({ target: { files: [new File([''], 'label.jpg')] } });
+
+    expect(component.model.expiry).toBe('2026-12-05');
+    expect([component.expiryDate.getFullYear(), component.expiryDate.getMonth(), component.expiryDate.getDate()]).toEqual([2026, 11, 5]);
+    expect(component.snackbar.success).toHaveBeenCalledWith('inventory.expiryExtracted');
+  });
+
+  it('shows the placeholder date in the adapter locale', () => {
+    const component = setup([]);
+    component.dateAdapter = { format: vi.fn(() => '31/12/2026') };
+    component.dateFormats = { display: { dateInput: { day: 'numeric' } } };
+
+    expect(component.expiryExample()).toBe('31/12/2026');
+    const [date] = component.dateAdapter.format.mock.calls[0];
+    expect([date.getMonth(), date.getDate()]).toEqual([11, 31]);
+  });
+});

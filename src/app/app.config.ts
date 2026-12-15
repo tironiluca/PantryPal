@@ -11,6 +11,7 @@ import { TranslocoHttpLoader } from './transloco-loader';
 import { DbService } from './core/services/db.service';
 import { NotificationsService } from './core/services/notifications.service';
 import { LanguageService } from './core/services/language.service';
+import { provideLocaleDateAdapter } from './core/services/locale-date-adapter';
 
 function initAppFactory() {
   const db = inject(DbService);
@@ -43,6 +44,10 @@ export const appConfig: ApplicationConfig = {
       loader: TranslocoHttpLoader,
     }),
     { provide: APP_INITIALIZER, multi: true, useFactory: initAppFactory },
+    // One date adapter for every datepicker, following the app language (U5).
+    // Components must not import MatNativeDateModule: it would give them their
+    // own adapter that never hears about language changes.
+    provideLocaleDateAdapter(),
     {
       provide: MAT_DIALOG_DEFAULT_OPTIONS,
       // Start from Material's defaults: MatDialog uses this object *instead of*

@@ -3,6 +3,7 @@
     "title": "PantryPal"
   },
   "common": {
+    "dateExample": "e.g. {{ example }}",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -140,6 +141,7 @@
     "barcode": "Barcode",
     "expiryFormat": "Expiry (YYYY-MM-DD)",
     "expiryDate": "Expiry Date",
+    "invalidExpiry": "Enter a valid expiry date",
     "noLocation": "No location",
     "sectionBasic": "Basic Info",
     "sectionStorage": "Storage",

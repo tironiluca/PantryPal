@@ -1,4 +1,4 @@
-import { Component, Inject, inject, DestroyRef, OnInit } from '@angular/core';
+import { Component, Inject, inject, DestroyRef, OnInit, ViewChild } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -6,7 +6,7 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgModel } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -15,6 +15,8 @@ import {
   MatAutocompleteSelectedEvent,
 } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { DateAdapter, MAT_DATE_FORMATS, MatDateFormats } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
@@ -26,6 +28,7 @@ import { NutritionService } from '../../../core/services/nutrition.service';
 import { ErrorHandlerService } from '../../../core/services/error-handler.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { InventoryItem } from '../../../core/models/inventory.model';
+import { expiryDay, toLocalDateString } from '../../../core/utils/expiry';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { BarcodeScannerDialog } from '../barcode-scanner.dialog';
@@ -41,6 +44,7 @@ import { BarcodeScannerDialog } from '../barcode-scanner.dialog';
     MatSelectModule,
     MatAutocompleteModule,
     MatButtonModule,
+    MatDatepickerModule,
     MatIconModule,
     MatDividerModule,
     TranslocoModule,
@@ -59,6 +63,10 @@ export class InventoryEditDialog implements OnInit {
   private transloco = inject(TranslocoService);
   private nutritionService = inject(NutritionService);
   private destroyRef = inject(DestroyRef);
+  private dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
+  private dateFormats = inject<MatDateFormats>(MAT_DATE_FORMATS);
+
+  @ViewChild('expiryModel') private expiryModel?: NgModel;
 
   model: any = {
     id: '',
@@ -69,16 +77,27 @@ export class InventoryEditDialog implements OnInit {
     expiry: '',
   };
 
-  // Autocomplete state for ingredient picker
+  // Autocomplete state for ingredient picker. Suggestions stay empty until the
+  // user types (or presses Arrow Down): the field is focused when the sheet opens,
+  // and a list opened on focus made the first Escape close the list instead of
+  // the sheet (U5).
   allIngredients: { id: string; name: string }[] = [];
   filteredIngredients: { id: string; name: string }[] = [];
   ingredientSearch = '';
+
+  /**
+   * The datepicker's value. `model.expiry` keeps the stored `YYYY-MM-DD` string;
+   * the two are converted with local-date helpers, never `toISOString()`, which
+   * would move the day east of UTC.
+   */
+  expiryDate: Date | null = null;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: InventoryItem | null,
     private ref: MatDialogRef<InventoryEditDialog>
   ) {
     if (data) this.model = { ...data };
+    this.expiryDate = this.model.expiry ? expiryDay(this.model.expiry) : null;
   }
 
   ngOnInit(): void {
@@ -95,7 +114,6 @@ export class InventoryEditDialog implements OnInit {
       const found = this.allIngredients.find(i => i.id === this.model.ingredientId);
       this.ingredientSearch = found?.name ?? this.model.ingredientId;
     }
-    this.filteredIngredients = this.allIngredients.slice(0, 8);
 
     // Auto-fetch product info when dialog is opened with a pre-scanned barcode
     if (this.model.barcode && !this.model.id) {
@@ -106,12 +124,28 @@ export class InventoryEditDialog implements OnInit {
 
   filterIngredients(search: string) {
     const term = search.toLowerCase();
-    this.filteredIngredients = this.allIngredients
-      .filter(i => i.name.toLowerCase().includes(term))
-      .slice(0, 8);
+    this.filteredIngredients = term.trim() ? this.matchIngredients(term) : [];
     // Treat free-form text as ingredientId fallback
     const exact = this.allIngredients.find(i => i.name.toLowerCase() === term);
     this.model.ingredientId = exact ? exact.id : search;
+  }
+
+  /** Arrow Down opens the list on demand, even before anything is typed. */
+  showIngredientSuggestions() {
+    if (this.filteredIngredients.length === 0) {
+      const term = typeof this.ingredientSearch === 'string' ? this.ingredientSearch.toLowerCase() : '';
+      this.filteredIngredients = this.matchIngredients(term);
+    }
+  }
+
+  private matchIngredients(term: string) {
+    return this.allIngredients.filter(i => i.name.toLowerCase().includes(term)).slice(0, 8);
+  }
+
+  /** A sample date in the active locale's format, shown as the expiry placeholder. */
+  expiryExample(): string {
+    const lastDay = new Date(new Date().getFullYear(), 11, 31);
+    return this.dateAdapter.format(lastDay, this.dateFormats.display.dateInput);
   }
 
   onIngredientSelected(event: MatAutocompleteSelectedEvent) {
@@ -128,6 +162,11 @@ export class InventoryEditDialog implements OnInit {
 
   save() {
     try {
+      if (this.expiryModel?.hasError('matDatepickerParse')) {
+        this.snackbar.error(this.transloco.translate('inventory.invalidExpiry'));
+        return;
+      }
+
       if (!this.model.ingredientId || !this.model.ingredientId.trim()) {
         this.snackbar.error(this.transloco.translate('inventory.enterIngredientName'));
         return;
@@ -156,6 +195,8 @@ export class InventoryEditDialog implements OnInit {
       }
 
       const now = new Date().toISOString();
+      const hasExpiry = this.expiryDate && !isNaN(this.expiryDate.getTime());
+      this.model.expiry = hasExpiry ? toLocalDateString(this.expiryDate!) : null;
 
       if (!this.model.id) {
         this.model.id = `inv-${crypto.randomUUID()}`;
@@ -211,6 +252,7 @@ export class InventoryEditDialog implements OnInit {
 
       if (iso) {
         this.model.expiry = iso;
+        this.expiryDate = expiryDay(iso);
         this.snackbar.success(this.transloco.translate('inventory.expiryExtracted'));
       } else {
         this.snackbar.warning(this.transloco.translate('inventory.expiryNotDetected'));

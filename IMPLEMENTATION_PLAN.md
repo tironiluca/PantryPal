@@ -83,7 +83,8 @@ These cannot be done from the repository. Until they are, the related features s
 | U5 Sheets and forms | **Done 2026-12-15** | No sheet clips its first label. One Escape closes an untouched add-item sheet. Every datepicker follows the app language (Italian: dd/mm/yyyy, Monday first) and reads typed dates in that order. The add-item expiry uses it. The OCR date order is a follow-up (see U5) |
 | U6 Meal-plan calendar on phones | **Done 2026-12-15** | Phones open on a new week view with every day listed. Day and month names follow the app language, and the week starts where the locale starts it (Monday for Italian). Every toolbar control is labelled. The weekly shopping list's "this week" follows the same week start |
 | U7 Copy and i18n | **Done 2026-12-16** | An Italian session shows no English on any `/home` screen, the account menu, the toasts or the page titles. `npm run lint` (CI) fails on new literal UI text, a key missing from either language, mismatched `{{ params }}` or an unknown key. Plurals, unit labels, plain reminder copy, and the language survives a quick reload |
-| U0, U8 UX refactor | **Planned, not started** | See Part 5 |
+| U8 Accessibility | **Done 2026-12-16** | axe reports no serious or critical issue on any `/home` screen or edit dialog, in both themes, on Desktop Chrome and a new `mobile` (Pixel 7) Playwright project, with seeded data. Cards, meal slots and cart items are reachable with Tab and work with Enter or Space. The template lint rules for clickable elements are errors again. A manual screen-reader pass (F9) remains |
+| U0 Shared primitives | **Mostly done through U1-U8** | Page header, empty state, filter bar and FAB menu are shared (U2, U4). The tests are in place: the `mobile` project and the axe gate (U8), and the navigation e2e (U1, URLs and the current tab). `AppShellComponent` and the rail from 600 px are not done |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -451,7 +452,7 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | F6 | First-run onboarding and sample data | Empty app after sign-up; the seed adds one stray "Eggs" row. Builds on U2's empty states | U2 |
 | F7 | Waste and consumption analytics | Original task 3.4; needs a product decision on metrics and retention | A1 |
 | F8 | Barcode/label generation for homemade or bulk items | Original future enhancement, never built | - |
-| F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part is U8; a manual screen-reader pass remains | U8 |
+| F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part (U8) is done 2026-12-16; a manual screen-reader pass remains | U8 |
 | F10 | Recipe scaling by servings and "cook this" inventory deduction preview | Builds on unit conversions | - |
 
 ## Part 5 - UX Review And Refactor
@@ -854,6 +855,56 @@ These appeared in English in the Italian session, as did the household descripti
 
 **Acceptance:** axe reports zero serious or critical issues on every `/home` route on both Playwright projects. Every action can be reached with Tab and triggered with Enter.
 
+**What was built (2026-12-16):**
+- **Seeded e2e data.** `e2e/seed.ts` serves rows from the mocked Supabase REST API. The app's own sign-in sync pulls them into the local database, so no data is entered through the UI. The rows are:
+  - two categories and five ingredients;
+  - an expired item below its restock level, one expiring in two days, one with a barcode, and one with no date;
+  - a recipe that can be cooked and one that cannot;
+  - three planned meals, one of them done.
+
+  Dates are relative to today. `authenticatedPage` still returns `[]` by default, so the other specs are unchanged.
+- **The gate first, red.** `e2e/accessibility.spec.ts` runs axe (WCAG 2.0-2.2 A and AA tags) on all ten `/home` screens and on the inventory, ingredient and recipe edit dialogs. It runs in both themes, with reduced motion, after animations finish. It fails on serious or critical issues and lists each element. Before scanning, it checks that a seeded item is on screen, so it never scans an empty page. The cart and the shopping list are scanned with an item ticked off.
+  - **Projects.** It runs on `chromium` (Desktop Chrome) and on a new `mobile` project (Pixel 7). `mobile` runs only this spec; the phone layout specs already set their own viewport.
+  - **First run, on the unfixed code.** It failed on every project:
+    - unnamed edit and delete buttons on every card (24 on the seeded data);
+    - the meal plan's unnamed meal menus;
+    - unlabelled shopping-list checkboxes;
+    - the sync button, which held a spinner (a progress bar without a name, nested in a button);
+    - text faded with opacity on the meal plan: days outside the month, done meals and their servings, in both themes.
+
+    The earlier empty-data probe had found only the faded days.
+- **Cards.** The inventory, ingredient and recipe cards were `div (click)` elements. Each card's title is now a real `<button>` (`.list-card__open`) whose `::after` covers the card, so a click anywhere still opens it. The edit and delete buttons, and the chips with tooltips, sit above that layer.
+  - **Why not `role="button"` on the card.** The plan's option of a focusable card wrapper would nest the edit and delete buttons inside a button, which axe reports as `nested-interactive` (serious).
+  - **Names.** Edit and delete are named after the item ("Edit Tomatoes"; in Italian, "Modifica Tomatoes"). Recipe images are decorative (`alt=""`), since the title names the recipe.
+- **Meal plan.**
+  - **Meals.** A planned meal's name is its button, with the same covering layer. Its menu button is named "Actions for <meal>".
+  - **Empty slots.** Each one is a `<button>` named with the full date ("Add Breakfast on Wednesday, December 16"), from the locale adapter.
+  - **Focus.** Controls that appear on hover also appear on keyboard focus.
+  - **Done meals.** They show a check icon.
+- **Cart.** Items are native buttons with `role="checkbox"` and `aria-checked`, so Space and Enter tick them off. Focus follows an item when it moves to "Bought".
+- **Shopping list.** The checkboxes are named after the ingredient.
+- **Voice overlay.** It is a labelled modal dialog. Escape closes it. Focus moves to "Stop listening" when it opens and goes back when it closes. A click inside the panel no longer needs `stopPropagation`.
+- **Sync button.** While syncing, it spins the sync icon (not with reduced motion) instead of nesting a spinner. Its label already says "Syncing".
+- **Contrast.** Days outside the month, done meals, bought cart items and ticked shopping-list items are muted by colour (`text-muted`), not opacity. The [Verified] contrast items above (the sync icon, the navigation labels, the expiry chips and links) were fixed by U3, U1 and U9; axe found none of them with seeded data.
+- **Lint.** `click-events-have-key-events` and `interactive-supports-focus` are errors again, at their `templateAccessibility` default (they were warnings). Template warnings went from 26 to 0. The voice overlay's backdrop click is the one exception, with an inline disable: Escape covers it.
+- **Tests.**
+  - **Keyboard e2e.** `e2e/keyboard.spec.ts` presses Tab from the top of the page to reach:
+    - each list card, then Enter opens its dialog;
+    - "Edit Tomatoes", then the next Tab is "Delete Tomatoes";
+    - a planned meal (Enter opens it) and its actions button (Enter opens the menu);
+    - an empty slot, which must become visible on focus, then Enter opens the add dialog;
+    - a cart item, then Space ticks it off with focus kept.
+  - **Unit.** The cart's checkbox semantics and focus, the overlay's dialog role, Escape, backdrop click and focus, and the meal plan's day labels in English and Italian.
+  - **Mutation checks.** Removing one `aria-label` from the recipe dialog fails the gate with `button-name`. Removing the cart's focus call fails its unit test.
+  - **Totals.** Unit: 968 tests in 75 files; coverage is statements 84.6%, branches 75.8%, functions 84.51%, lines 85.13%. Playwright: 99 passed, 1 skipped (the 84 before, plus 8 axe and 7 keyboard tests). Lint: 0 errors, 175 warnings (was 201). The production build's initial total is 1.43 MB, as before.
+
+**Not done here:**
+- **A manual screen-reader pass** (F9). axe checks names, roles and contrast. It does not check reading order or announcements.
+- **Headings.** Nutrition, Settings, Meal of the Day and the shopping list have no page heading (`h1`/`h2`), only card titles. axe counts this as best practice, not WCAG, so the gate does not check it.
+- **Auth screens.** Login, register and password reset are outside `/home` and are not scanned.
+- **Duplicate tab stops.** A card's title button and its edit button do the same thing, so keyboard users pass two stops per card. The edit button stays, for pointer users who look for it.
+- **Month grid.** The grid has a button per empty slot, so reaching a day late in the month takes many Tab presses. A roving tabindex (arrow keys between days) would fix it.
+
 ### U9. Colour palette and tokens - P1, Local
 
 **Status: Done 2026-11-18.** See "What was built" at the end of this item.
@@ -1052,7 +1103,8 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
    - U1 shell, once the owner picks the primary navigation destinations.
    - U2 and U4: page header, empty state, filter bar, FAB menu.
    - U3, U5, U6.
-   - ~~U7 i18n sweep~~ Done 2026-12-16. Next: U8 accessibility.
+   - ~~U7 i18n sweep~~ Done 2026-12-16.
+   - ~~U8 accessibility~~ Done 2026-12-16. Left in U0: `AppShellComponent` and the rail from 600 px.
 6. **Phase 5: features**
    - F2 to F10, in table order, unless product priorities say otherwise. F2, F6 and F9 build on U3, U2 and U8.
 

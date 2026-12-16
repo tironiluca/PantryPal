@@ -59,8 +59,11 @@
   } @else if (filteredRows.length > 0) {
     <div class="list-card-grid">
       @for (r of filteredRows; track r.id) {
-        <div class="list-card animate-in" (click)="edit(r)">
-          <div class="list-card__title">{{ getIngredientName(r.ingredientId) }}</div>
+        @let name = getIngredientName(r.ingredientId);
+        <div class="list-card animate-in">
+          <div class="list-card__title">
+            <button type="button" class="list-card__open" (click)="edit(r)">{{ name }}</button>
+          </div>
 
           <div class="card-location">
             <mat-icon class="location-icon">{{ getLocationIcon(r.location) }}</mat-icon>
@@ -76,14 +79,14 @@
               </mat-chip>
 
               @if (r.barcode) {
-                <mat-chip class="barcode-chip" [matTooltip]="r.barcode">
+                <mat-chip class="barcode-chip list-card__raised" [matTooltip]="r.barcode">
                   <mat-icon>qr_code</mat-icon>
                 </mat-chip>
               }
 
               @if (r.expiry) {
                 @let expiryLabel = getExpiryLabel(r.expiry);
-                <mat-chip [class]="'expiry-chip expiry-' + getExpiryStatus(r.expiry)"
+                <mat-chip [class]="'list-card__raised expiry-chip expiry-' + getExpiryStatus(r.expiry)"
                           [matTooltip]="t('inventory.expiryDate') + ': ' + r.expiry">
                   <mat-icon aria-hidden="true">{{ getExpiryIcon(r.expiry) }}</mat-icon>
                   {{ expiryLabel ? t(expiryLabel.key, expiryLabel.params) : r.expiry }}
@@ -92,11 +95,12 @@
             </mat-chip-set>
           </div>
 
-          <div class="list-card__actions" (click)="$event.stopPropagation()">
-            <button mat-icon-button (click)="edit(r)" [matTooltip]="t('common.edit')">
+          <div class="list-card__actions">
+            <button mat-icon-button (click)="edit(r)" [matTooltip]="t('common.edit')" [attr.aria-label]="t('common.editItem', { name })">
               <mat-icon>edit</mat-icon>
             </button>
-            <button mat-icon-button color="warn" (click)="remove(r)" [matTooltip]="t('common.delete')">
+            <button mat-icon-button color="warn" (click)="remove(r)" [matTooltip]="t('common.delete')"
+                    [attr.aria-label]="t('common.deleteItem', { name })">
               <mat-icon>delete</mat-icon>
             </button>
           </div>

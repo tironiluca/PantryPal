@@ -40,6 +40,8 @@ interface CalendarDay {
   dateString: string;
   /** Short weekday in the app language ("lun", "Mon"). */
   weekday: string;
+  /** The full date for screen readers ("Wednesday, December 16"). */
+  label: string;
   isToday: boolean;
   isCurrentMonth: boolean;
   meals: {
@@ -432,6 +434,7 @@ export class MealPlanCalendarComponent implements OnInit {
       date,
       dateString,
       weekday: this.dateAdapter.format(date, { weekday: 'short' }),
+      label: this.dateAdapter.format(date, { weekday: 'long', day: 'numeric', month: 'long' }),
       isToday: dateString === toLocalDateString(new Date()),
       isCurrentMonth: month === undefined || date.getMonth() === month,
       meals: {

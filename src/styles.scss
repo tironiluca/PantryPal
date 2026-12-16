@@ -331,6 +331,7 @@ button, a, [role="button"] {
 }
 
 .list-card {
+  position: relative;
   background: var(--pp-surface);
   border-radius: var(--border-radius-lg);
   padding: var(--spacing-md);
@@ -352,6 +353,42 @@ button, a, [role="button"] {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  // The card's button: a real <button> for keyboard and screen reader users,
+  // whose ::after covers the card so a click anywhere on it still opens it.
+  // Anything else interactive on the card sits above that overlay
+  // (`.list-card__actions`, and `.list-card__raised` for chips with tooltips).
+  .list-card__open {
+    all: unset;
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--pp-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .list-card__actions,
+  .list-card__raised {
+    position: relative;
+    z-index: 1;
   }
 
   .list-card__meta {

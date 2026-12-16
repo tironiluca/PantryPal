@@ -1,0 +1,100 @@
+import { Page } from '@playwright/test';
+import { expect, testUser } from './fixtures';
+
+// Realistic data for e2e checks that need full screens (U8 accessibility gate).
+//
+// The rows are served by the mocked Supabase REST API, so the app's own
+// sign-in sync pulls them into the local database: no UI seeding, and every
+// screen sees the same data. Dates are relative to today, so the expiry states
+// (expired, expiring soon, fine) and the meal plan's week never go stale.
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** `YYYY-MM-DD` in local time, `offset` days from today. */
+function day(offset: number): string {
+  const d = new Date(Date.now() + offset * DAY);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function seedRows(): Record<string, object[]> {
+  const stamp = new Date(Date.now() - DAY).toISOString();
+  const owned = { user_id: testUser.id, version: 1, is_deleted: 0, created_at: stamp, updated_at: stamp };
+  const ingredient = (id: string, name: string, categoryId: string | null) => ({
+    id, name, category_id: categoryId, default_shelf_life_days: 7, notify_start_days: 3, notify_repeat_days: 1, ...owned,
+  });
+  const item = (id: string, ingredientId: string, rest: object) => ({
+    id, ingredient_id: ingredientId, barcode: null, expiry: null, ...rest, ...owned,
+  });
+
+  return {
+    ingredient_categories: [
+      { id: 'seed-cat-dairy', name: 'Dairy', ...owned },
+      { id: 'seed-cat-dry', name: 'Dry goods', ...owned },
+    ],
+    ingredients: [
+      ingredient('seed-ing-milk', 'Milk', 'seed-cat-dairy'),
+      ingredient('seed-ing-tomatoes', 'Tomatoes', null),
+      ingredient('seed-ing-pasta', 'Pasta', 'seed-cat-dry'),
+      ingredient('seed-ing-rice', 'Rice', 'seed-cat-dry'),
+      ingredient('seed-ing-basil', 'Basil', null),
+    ],
+    inventory: [
+      // Expired and below its restock level: on the cart twice over.
+      item('seed-inv-milk', 'seed-ing-milk', { quantity: 1, unit: 'L', min_restock: 2, expiry: day(-1), location: 'fridge' }),
+      item('seed-inv-tomatoes', 'seed-ing-tomatoes', { quantity: 4, unit: 'pcs', min_restock: 0, expiry: day(2), location: 'fridge' }),
+      item('seed-inv-pasta', 'seed-ing-pasta', {
+        quantity: 500, unit: 'g', min_restock: 0, expiry: day(200), location: 'pantry', barcode: '8001234567890',
+      }),
+      item('seed-inv-rice', 'seed-ing-rice', { quantity: 1, unit: 'kg', min_restock: 0, location: 'pantry' }),
+    ],
+    recipes: [
+      {
+        id: 'seed-rec-pasta', name: 'Tomato pasta', servings: 2, prep_time: 10, cook_time: 15,
+        steps: JSON.stringify(['Boil the pasta.', 'Toss with the tomatoes.']), ...owned,
+      },
+      {
+        id: 'seed-rec-pudding', name: 'Rice pudding', servings: 4, prep_time: 5, cook_time: 40,
+        steps: JSON.stringify(['Simmer the rice in the milk.']), ...owned,
+      },
+    ],
+    recipe_ingredients: [
+      { recipe_id: 'seed-rec-pasta', ingredient_id: 'seed-ing-pasta', quantity: 200, unit: 'g', ...owned },
+      { recipe_id: 'seed-rec-pasta', ingredient_id: 'seed-ing-tomatoes', quantity: 2, unit: 'pcs', ...owned },
+      // More milk than the pantry holds: this one cannot be cooked.
+      { recipe_id: 'seed-rec-pudding', ingredient_id: 'seed-ing-milk', quantity: 2, unit: 'L', ...owned },
+      { recipe_id: 'seed-rec-pudding', ingredient_id: 'seed-ing-rice', quantity: 200, unit: 'g', ...owned },
+    ],
+    meal_plans: [
+      { id: 'seed-meal-1', date: day(0), meal_type: 'lunch', recipe_id: 'seed-rec-pasta', servings: 2, notes: null, completed: 1, ...owned },
+      { id: 'seed-meal-2', date: day(0), meal_type: 'dinner', recipe_id: 'seed-rec-pudding', servings: 1, notes: null, completed: 0, ...owned },
+      { id: 'seed-meal-3', date: day(1), meal_type: 'breakfast', recipe_id: 'seed-rec-pudding', servings: 1, notes: null, completed: 0, ...owned },
+    ],
+  };
+}
+
+/**
+ * Serves the seed rows from the mocked REST API. Call before the first
+ * navigation; routes added here take precedence over the fixture's empty `[]`.
+ */
+export async function seedRemote(page: Page): Promise<void> {
+  const rows = seedRows();
+  await page.route(/\/rest\/v1\/(\w+)\?/, async route => {
+    const table = /\/rest\/v1\/(\w+)\?/.exec(route.request().url())?.[1] ?? '';
+    if (route.request().method() !== 'GET' || !(table in rows)) {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows[table]) });
+  });
+}
+
+/**
+ * Opens the app once so the sign-in sync pulls the seed rows into the local
+ * database. Screens opened afterwards read them from there.
+ */
+export async function openSeeded(page: Page, path = '/home/settings'): Promise<void> {
+  await seedRemote(page);
+  await page.goto(path);
+  await expect(page).not.toHaveURL(/\/auth\/login/);
+  await expect(page.getByRole('button', { name: /last synced/i })).toBeVisible({ timeout: 15_000 });
+}

@@ -158,6 +158,54 @@ describe('VoiceControlOverlayComponent', () => {
     });
   });
 
+  describe('keyboard and screen readers (U8)', () => {
+    it('is a labelled modal dialog', () => {
+      const dialog = fixture.nativeElement.querySelector('.voice-container');
+      expect(dialog.getAttribute('role')).toBe('dialog');
+      expect(dialog.getAttribute('aria-modal')).toBe('true');
+      expect(dialog.getAttribute('aria-label')).toBe('Listening...');
+    });
+
+    it('closes on Escape', () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(voiceSpy.stopListening).toHaveBeenCalled();
+    });
+
+    it('ignores Escape while closed', () => {
+      voiceSpy.listening.set(false);
+      fixture.detectChanges();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(voiceSpy.stopListening).not.toHaveBeenCalled();
+    });
+
+    it('a click inside the panel does not close it; a click on the backdrop does', () => {
+      fixture.nativeElement.querySelector('.listening-text').click();
+      expect(voiceSpy.stopListening).not.toHaveBeenCalled();
+      fixture.nativeElement.querySelector('.voice-overlay').click();
+      expect(voiceSpy.stopListening).toHaveBeenCalled();
+    });
+
+    it('moves focus to the stop button on open and back to the trigger on close', () => {
+      voiceSpy.listening.set(false);
+      fixture.detectChanges();
+      const trigger = document.createElement('button');
+      document.body.append(trigger, fixture.nativeElement);
+      trigger.focus();
+
+      // TestBed.tick() runs change detection and the after-render hooks, like the app does.
+      voiceSpy.listening.set(true);
+      TestBed.tick();
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Stop listening');
+
+      voiceSpy.listening.set(false);
+      TestBed.tick();
+      expect(document.activeElement).toBe(trigger);
+
+      trigger.remove();
+      fixture.nativeElement.remove();
+    });
+  });
+
   describe('showHelp', () => {
     it('logs the supported commands and informs the user', () => {
       component.showHelp();

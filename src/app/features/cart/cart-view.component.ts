@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, DestroyRef, ElementRef, Injector, afterNextRender } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -52,6 +52,8 @@ export class CartViewComponent implements OnInit {
   private dataEvents = inject(DataEventsService);
   private destroyRef = inject(DestroyRef);
   private unitConverter = inject(UnitConverterService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private injector = inject(Injector);
 
   items = signal<CartItem[]>([]);
   /** True when the pantry holds no items at all, as opposed to everything being stocked. */
@@ -84,6 +86,13 @@ export class CartViewComponent implements OnInit {
     if (next.has(ingredientId)) next.delete(ingredientId);
     else next.add(ingredientId);
     this.checkedIds.set(next);
+    // The card moves between groups and is rendered anew; keep keyboard focus on it.
+    afterNextRender(
+      () => Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-cart-item]'))
+        .find(card => card.dataset['cartItem'] === ingredientId)
+        ?.focus(),
+      { injector: this.injector }
+    );
   }
 
   clearChecked() {

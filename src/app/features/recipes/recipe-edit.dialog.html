@@ -51,7 +51,8 @@
           <!-- Ingredients Section -->
           <div class="section-header">
             <h3><mat-icon>shopping_basket</mat-icon>{{ t('recipes.ingredients') }}</h3>
-            <button mat-mini-fab color="primary" type="button" (click)="addIngredient()" [matTooltip]="t('recipes.addIngredient')">
+            <button mat-mini-fab color="primary" type="button" (click)="addIngredient()" [matTooltip]="t('recipes.addIngredient')"
+                    [attr.aria-label]="t('recipes.addIngredient')">
               <mat-icon>add</mat-icon>
             </button>
           </div>
@@ -107,7 +108,8 @@
                   </mat-form-field>
                 </div>
 
-                <button mat-icon-button color="warn" type="button" (click)="removeIngredient($index)" [matTooltip]="t('recipes.removeIngredient')">
+                <button mat-icon-button color="warn" type="button" (click)="removeIngredient($index)" [matTooltip]="t('recipes.removeIngredient')"
+                        [attr.aria-label]="t('recipes.removeIngredientNumber', { number: $index + 1 })">
                   <mat-icon>delete</mat-icon>
                 </button>
               </div>
@@ -117,7 +119,8 @@
           <!-- Instructions Section -->
           <div class="section-header">
             <h3><mat-icon>list_alt</mat-icon>{{ t('recipes.instructions') }}</h3>
-            <button mat-mini-fab color="primary" type="button" (click)="addStep()" [matTooltip]="t('recipes.addStep')">
+            <button mat-mini-fab color="primary" type="button" (click)="addStep()" [matTooltip]="t('recipes.addStep')"
+                    [attr.aria-label]="t('recipes.addStep')">
               <mat-icon>add</mat-icon>
             </button>
           </div>
@@ -137,7 +140,8 @@
                   <textarea matInput [formControlName]="$index" rows="2" [placeholder]="t('recipes.describeStep')"></textarea>
                   <mat-error>{{ t('common.required') }}</mat-error>
                 </mat-form-field>
-                <button mat-icon-button color="warn" type="button" (click)="removeStep($index)" [matTooltip]="t('recipes.removeStep')">
+                <button mat-icon-button color="warn" type="button" (click)="removeStep($index)" [matTooltip]="t('recipes.removeStep')"
+                        [attr.aria-label]="t('recipes.removeStepNumber', { number: $index + 1 })">
                   <mat-icon>delete</mat-icon>
                 </button>
               </div>

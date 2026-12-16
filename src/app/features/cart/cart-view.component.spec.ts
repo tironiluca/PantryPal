@@ -123,4 +123,40 @@ describe('CartViewComponent', () => {
       ]);
     });
   });
+
+  describe('keyboard and screen readers (U8)', () => {
+    const cards = () => Array.from(fixture.nativeElement.querySelectorAll('button.cart-card')) as HTMLButtonElement[];
+
+    beforeEach(() => {
+      dbSpy.queryByUser.mockImplementation((table: string) => table === 'ingredients'
+        ? [{ id: 'milk', name: 'Milk' }]
+        : [{ ingredientId: 'milk', quantity: 1, unit: 'l', minRestock: 2, expiry: null }]);
+      component.loadItems();
+      // Focus only moves within the document.
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+    });
+
+    afterEach(() => fixture.nativeElement.remove());
+
+    it('renders each item as a native checkbox button named after the item', () => {
+      const [card] = cards();
+      expect(card.getAttribute('type')).toBe('button');
+      expect(card.getAttribute('role')).toBe('checkbox');
+      expect(card.getAttribute('aria-checked')).toBe('false');
+      expect(card.textContent).toContain('Milk');
+    });
+
+    it('ticks an item off and keeps focus on it in the Bought group', async () => {
+      cards()[0].focus();
+      cards()[0].click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const [bought] = cards();
+      expect(bought.classList).toContain('checked');
+      expect(bought.getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(bought);
+    });
+  });
 });

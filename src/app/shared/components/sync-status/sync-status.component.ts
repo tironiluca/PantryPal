@@ -6,7 +6,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatBadgeModule } from '@angular/material/badge';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth.service';
 import { SyncService } from '../../../core/services/sync.service';
 import { TranslocoService } from '@jsverse/transloco';
@@ -22,7 +21,6 @@ import { DataEventsService } from '../../../core/services/data-events.service';
     MatIconModule,
     MatTooltipModule,
     MatBadgeModule,
-    MatProgressSpinnerModule,
   ],
   templateUrl: './sync-status.component.html',
   styleUrls: ['./sync-status.component.scss'],

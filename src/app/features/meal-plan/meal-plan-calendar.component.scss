@@ -67,9 +67,14 @@
     border: 2px solid var(--primary-color);
   }
 
+  // Days outside the month are muted by colour, not opacity: faded text fails contrast.
   &.other-month {
-    opacity: 0.5;
     background-color: var(--surface-color);
+
+    .day-number {
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
   }
 }
 
@@ -102,6 +107,7 @@
 }
 
 .meal-item {
+  position: relative;
   background-color: var(--surface-color);
   border: 1px solid var(--divider-color);
   border-left: 3px solid var(--primary-color);
@@ -121,10 +127,14 @@
     box-shadow: var(--shadow-md);
   }
 
+  // Done meals are struck through and muted by colour, not opacity: faded text fails contrast.
   &.completed {
-    opacity: 0.6;
-    text-decoration: line-through;
     border-left-color: var(--accent-color);
+
+    .meal-name {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
   }
 
   .meal-icon {
@@ -143,11 +153,32 @@
     gap: 4px;
     overflow: hidden;
 
+    // The meal's button. Its ::after covers the whole item, so a click anywhere on it
+    // opens the meal, while the menu button sits above the overlay.
     .meal-name {
+      all: unset;
+      min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       font-weight: 500;
+      cursor: pointer;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
+
+      &:focus-visible {
+        outline: none;
+      }
+
+      &:focus-visible::after {
+        outline: 2px solid var(--pp-focus);
+        outline-offset: -2px;
+      }
     }
 
     .servings {
@@ -157,6 +188,8 @@
   }
 
   .meal-menu-btn {
+    position: relative;
+    z-index: 1;
     width: 20px;
     height: 20px;
     padding: 0;
@@ -170,12 +203,17 @@
     }
   }
 
-  &:hover .meal-menu-btn {
+  &:hover .meal-menu-btn,
+  &:focus-within .meal-menu-btn {
     opacity: 1;
   }
 }
 
 .empty-slot {
+  // A real button: reset the browser's button look.
+  font: inherit;
+  background: none;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -199,7 +237,8 @@
     display: none;
   }
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
     opacity: 1;
     background-color: var(--pp-hover);
     border-color: var(--primary-color);
@@ -207,6 +246,11 @@
     .add-hint {
       display: inline;
     }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pp-focus);
+    outline-offset: 1px;
   }
 }
 
@@ -335,12 +379,13 @@
     box-shadow: var(--shadow-sm);
   }
 
+  // Muted by colour, not opacity: faded text fails contrast.
   &.completed {
-    opacity: 0.55;
     border-left-color: var(--mat-sys-outline);
 
     .agenda-meal-name {
       text-decoration: line-through;
+      color: var(--mat-sys-on-surface-variant);
     }
   }
 }

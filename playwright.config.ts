@@ -21,6 +21,14 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    // Phone emulation (touch, 412 px, device pixel ratio). The suite's phone
+    // layout checks set their own viewport on `chromium`; this project runs the
+    // checks that must hold on a real phone profile as well.
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testMatch: /accessibility\.spec\.ts$/,
+    },
   ],
 
   webServer: {

@@ -9,7 +9,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
+import { provideDatepickerIntl } from '../../core/services/transloco-datepicker-intl';
 import { DateAdapter } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -19,9 +20,10 @@ import { MealPlanService, ShoppingListItem } from '../../core/services/meal-plan
 import { ExportService } from '../../core/services/export.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { addDays, startOfWeek } from '../../core/utils/week';
 import { toLocalDateString } from '../../core/utils/expiry';
+import { PluralService } from '../../core/services/plural.service';
 
 @Component({
   selector: 'pp-weekly-shopping-list',
@@ -39,11 +41,15 @@ import { toLocalDateString } from '../../core/utils/expiry';
     MatChipsModule,
     MatDividerModule,
     MatTooltipModule,
-    MatDatepickerModule,
+    MatDatepicker,
+    MatDatepickerInput,
+    MatDatepickerToggle,
     MatFormFieldModule,
     MatInputModule,
     MatMenuModule,
   ],
+  // Material's datepicker labels are English-only; these follow the app language.
+  providers: [provideDatepickerIntl()],
   templateUrl: './weekly-shopping-list.component.html',
   styleUrls: ['./weekly-shopping-list.component.scss'],
 })
@@ -53,6 +59,12 @@ export class WeeklyShoppingListComponent implements OnInit {
   private exportService = inject(ExportService);
   private snackbar = inject(SnackbarService);
   private dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
+  private transloco = inject(TranslocoService);
+  private plural = inject(PluralService);
+
+  private t(key: string, params?: Record<string, unknown>): string {
+    return this.transloco.translate(`shoppingList.${key}`, params);
+  }
 
   dateForm!: FormGroup;
   shoppingList = signal<ShoppingListItem[]>([]);
@@ -138,51 +150,51 @@ export class WeeklyShoppingListComponent implements OnInit {
 
   clearChecked(): void {
     this.checkedItemIds.set(new Set());
-    this.snackbar.success('Cleared all checked items');
+    this.snackbar.success(this.t('clearedChecked'));
   }
 
   exportToPdf(): void {
     const items = this.shoppingList();
     if (items.length === 0) {
-      this.snackbar.warning('No items to export');
+      this.snackbar.warning(this.t('noItemsToExport'));
       return;
     }
 
     const dateRange = this.getDateRangeString();
     this.exportService.exportToPdf(items, {
-      title: `Shopping List - ${dateRange}`,
+      title: this.t('exportTitle', { range: dateRange }),
       showInventory: true,
       showRecipes: true,
     });
-    this.snackbar.success('PDF downloaded successfully!');
+    this.snackbar.success(this.t('pdfDownloaded'));
   }
 
   exportToCsv(): void {
     const items = this.shoppingList();
     if (items.length === 0) {
-      this.snackbar.warning('No items to export');
+      this.snackbar.warning(this.t('noItemsToExport'));
       return;
     }
 
     const dateRange = this.getDateRangeString();
     this.exportService.exportToCsv(items, {
-      title: `Shopping List - ${dateRange}`,
+      title: this.t('exportTitle', { range: dateRange }),
       showInventory: true,
       showRecipes: true,
     });
-    this.snackbar.success('CSV downloaded successfully!');
+    this.snackbar.success(this.t('csvDownloaded'));
   }
 
   print(): void {
     const items = this.shoppingList();
     if (items.length === 0) {
-      this.snackbar.warning('No items to print');
+      this.snackbar.warning(this.t('noItemsToPrint'));
       return;
     }
 
     const dateRange = this.getDateRangeString();
     this.exportService.printShoppingList(items, {
-      title: `Shopping List - ${dateRange}`,
+      title: this.t('exportTitle', { range: dateRange }),
       showInventory: true,
       showRecipes: true,
     });
@@ -191,7 +203,7 @@ export class WeeklyShoppingListComponent implements OnInit {
   copyToClipboard(): void {
     const items = this.shoppingList();
     if (items.length === 0) {
-      this.snackbar.warning('No items to copy');
+      this.snackbar.warning(this.t('noItemsToCopy'));
       return;
     }
 
@@ -205,10 +217,10 @@ export class WeeklyShoppingListComponent implements OnInit {
     navigator.clipboard
       .writeText(list)
       .then(() => {
-        this.snackbar.success('Shopping list copied to clipboard!');
+        this.snackbar.success(this.t('copiedToClipboard'));
       })
       .catch(() => {
-        this.snackbar.error('Failed to copy to clipboard');
+        this.snackbar.error(this.t('failedCopy'));
       });
   }
 
@@ -216,13 +228,13 @@ export class WeeklyShoppingListComponent implements OnInit {
     const startDate = this.dateForm.value.startDate;
     const endDate = this.dateForm.value.endDate;
     if (startDate && endDate) {
-      return `${this.formatDate(startDate)} to ${this.formatDate(endDate)}`;
+      return this.t('dateRange', { start: this.formatDate(startDate), end: this.formatDate(endDate) });
     }
-    return 'Custom Range';
+    return this.t('customRange');
   }
 
   formatQuantity(quantity: number, unit: string): string {
-    return `${quantity.toFixed(2)} ${unit}`;
+    return this.plural.quantity(quantity, unit);
   }
 
   private formatDate(date: Date): string {

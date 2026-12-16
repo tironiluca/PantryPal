@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { Router } from '@angular/router';
 import { DbService } from './db.service';
 import { SnackbarService } from './snackbar.service';
@@ -17,6 +18,7 @@ export class VoiceCommandService {
   private router = inject(Router);
   private db = inject(DbService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
 
   /**
    * Parse a voice transcript into a structured command
@@ -78,12 +80,12 @@ export class VoiceCommandService {
           return true;
 
         default:
-          this.snackbar.warning(`Unknown command: ${command.action}`);
+          this.snackbar.warning(this.transloco.translate('voice.unknownCommand', { action: command.action }));
           return false;
       }
     } catch (error) {
       console.error('Failed to execute command:', error);
-      this.snackbar.error('Failed to execute voice command');
+      this.snackbar.error(this.transloco.translate('voice.failedExecute'));
       return false;
     }
   }
@@ -262,17 +264,17 @@ export class VoiceCommandService {
     const route = routeMap[target];
     if (route) {
       await this.router.navigate([route]);
-      this.snackbar.success(`Navigated to ${target.replace('-', ' ')}`);
+      this.snackbar.success(this.transloco.translate('voice.navigatedTo', { target: this.targetName(target) }));
       return true;
     }
 
-    this.snackbar.warning(`Unknown navigation target: ${target}`);
+    this.snackbar.warning(this.transloco.translate('voice.unknownTarget', { target }));
     return false;
   }
 
   private async executeAdd(target: string, params?: Record<string, any>): Promise<boolean> {
     await this.executeNavigation(target === 'meal-plan' ? 'meal-plan' : target);
-    this.snackbar.info(`Opening add ${target.replace('-', ' ')} dialog...`);
+    this.snackbar.info(this.transloco.translate('voice.openingAdd', { target: this.targetName(target) }));
     // The actual dialog opening would be handled by the respective components
     // This is just navigation + notification
     return true;
@@ -284,15 +286,22 @@ export class VoiceCommandService {
     await this.executeNavigation(target);
 
     if (query) {
-      this.snackbar.success(`Searching for "${query}" in ${target}`);
+      this.snackbar.success(this.transloco.translate('voice.searchingFor', { query, target: this.targetName(target) }));
       // The actual search would be handled by the component
       // This is a signal to trigger search
     } else {
-      this.snackbar.warning('No search query provided');
+      this.snackbar.warning(this.transloco.translate('voice.noSearchQuery'));
       return false;
     }
 
     return true;
+  }
+
+  /** The section's navigation label ("Meal Plan"), or the raw target if it has none. */
+  private targetName(target: string): string {
+    const key = target === 'home' ? 'app.title' : `home.${target.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}`;
+    const label = this.transloco.translate(key);
+    return label === key ? target.replace('-', ' ') : label;
   }
 
   private async executeShow(target: string): Promise<boolean> {
@@ -306,7 +315,7 @@ export class VoiceCommandService {
     ).join('\n\n');
 
     // Show help in a more user-friendly way
-    this.snackbar.info('Voice commands available. Check console for details.');
+    this.snackbar.info(this.transloco.translate('voice.helpLogged'));
     console.log('=== Voice Commands Help ===\n\n' + message);
   }
 }

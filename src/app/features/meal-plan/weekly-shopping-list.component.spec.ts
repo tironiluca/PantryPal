@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { WeeklyShoppingListComponent } from './weekly-shopping-list.component';
 import { ShoppingListItem } from '../../core/services/meal-plan.service';
+import { fakePlural, fakeTransloco } from '../../../testing/transloco-testing';
 
 function fakeFormGroup(initial: { startDate: Date | null; endDate: Date | null }) {
   const group: any = {
@@ -19,6 +20,8 @@ function bare(): WeeklyShoppingListComponent & Record<string, any> {
   component.shoppingList = signal<ShoppingListItem[]>([]);
   component.checkedItemIds = signal<Set<string>>(new Set());
   component.snackbar = { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() };
+  component.transloco = fakeTransloco();
+  component.plural = fakePlural(component.transloco);
   component.mealPlanService = { getShoppingListForPeriod: vi.fn(() => []) };
   component.exportService = { exportToPdf: vi.fn(), exportToCsv: vi.fn(), printShoppingList: vi.fn() };
   component.dateAdapter = { getFirstDayOfWeek: () => 0 };
@@ -240,7 +243,7 @@ describe('WeeklyShoppingListComponent', () => {
       await Promise.resolve();
       await Promise.resolve();
 
-      expect(writeText).toHaveBeenCalledWith('☐ Milk - 2.00 L');
+      expect(writeText).toHaveBeenCalledWith('☐ Milk - 2 L');
       expect(component.snackbar.success).toHaveBeenCalledWith('Shopping list copied to clipboard!');
     });
 
@@ -258,8 +261,9 @@ describe('WeeklyShoppingListComponent', () => {
     });
   });
 
-  it('formatQuantity renders a fixed two-decimal quantity with its unit', () => {
+  it('formatQuantity renders up to two decimals and the unit label', () => {
     const component = bare();
-    expect(component.formatQuantity(1, 'L')).toBe('1.00 L');
+    expect(component.formatQuantity(1, 'L')).toBe('1 L');
+    expect(component.formatQuantity(1.256, 'pcs')).toBe('1.26 pcs');
   });
 });

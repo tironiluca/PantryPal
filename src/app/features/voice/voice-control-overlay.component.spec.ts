@@ -6,6 +6,7 @@ import { VoiceControlOverlayComponent } from './voice-control-overlay.component'
 import { VoiceService, VoiceTranscript } from '../../core/services/voice.service';
 import { VoiceCommandService, ParsedCommand } from '../../core/services/voice-command.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('VoiceControlOverlayComponent', () => {
   let fixture: ComponentFixture<VoiceControlOverlayComponent>;
@@ -34,7 +35,7 @@ describe('VoiceControlOverlayComponent', () => {
     snackbarSpy = { warning: vi.fn(), error: vi.fn(), info: vi.fn() };
 
     await TestBed.configureTestingModule({
-      imports: [VoiceControlOverlayComponent, MatIconTestingModule],
+      imports: [translocoTesting(), VoiceControlOverlayComponent, MatIconTestingModule],
       providers: [
         { provide: VoiceService, useValue: voiceSpy },
         { provide: VoiceCommandService, useValue: commandSpy },

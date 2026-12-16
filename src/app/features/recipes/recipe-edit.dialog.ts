@@ -19,7 +19,8 @@ import { DataEventsService } from '../../core/services/data-events.service';
 interface Ingredient {
   id: string;
   name: string;
-  category: string;
+  /** Null when the ingredient has no category: the option shows no badge. */
+  category: string | null;
 }
 
 @Component({
@@ -86,9 +87,17 @@ export class RecipeEditDialog implements OnInit {
       ingredients.map(ing => ({
         id: ing.id,
         name: ing.name,
-        category: ing.category || 'Other',
+        category: ing.category || this.seedCategoryName(ing.categoryId),
       }))
     );
+  }
+
+  /** The demo ingredient's category has no table row; name it as the ingredient list does, or show no badge. */
+  private seedCategoryName(categoryId: string | null | undefined): string | null {
+    if (!categoryId) return null;
+    const key = `ingredients.seedCategory.${categoryId}`;
+    const name = this.transloco.translate(key);
+    return name === key ? null : name;
   }
 
   private loadRecipeData(): void {

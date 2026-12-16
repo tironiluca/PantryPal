@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { NutritionGoalsDialog } from './nutrition-goals.dialog';
 import { NutritionService } from '../../core/services/nutrition.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('NutritionGoalsDialog', () => {
   let fixture: ComponentFixture<NutritionGoalsDialog>;
@@ -20,7 +20,7 @@ describe('NutritionGoalsDialog', () => {
       imports: [
         NutritionGoalsDialog,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         { provide: MatDialogRef, useValue: dialogRefSpy },

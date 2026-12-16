@@ -4,9 +4,9 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject } from 'rxjs';
 import { FilterBarComponent, FilterTemplateDirective } from './filter-bar.component';
+import { translocoTesting } from '../../../../testing/transloco-testing';
 
 @Component({
   standalone: true,
@@ -36,11 +36,7 @@ describe('FilterBarComponent', () => {
         HostComponent,
         MatIconTestingModule,
         NoopAnimationsModule,
-        TranslocoTestingModule.forRoot({
-          langs: { en: { common: { search: 'Search', filters: 'Filters', done: 'Done' } } },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-          preloadLangs: true,
-        }),
+        translocoTesting(),
       ],
       providers: [{ provide: BreakpointObserver, useValue: { observe: () => wide.asObservable() } }],
     }).compileComponents();

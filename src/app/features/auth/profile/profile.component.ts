@@ -125,7 +125,12 @@ export class ProfileComponent implements OnInit {
   async removeAvatar(): Promise<void> {
     const confirmed = await firstValueFrom(
       this.dialog.open(ConfirmDialog, {
-        data: { title: 'Remove Avatar', message: 'Are you sure you want to remove your avatar?', confirmColor: 'warn', icon: 'person_off' },
+        data: {
+          title: this.transloco.translate('auth.removeAvatar'),
+          message: this.transloco.translate('auth.confirmRemoveAvatar'),
+          confirmColor: 'warn',
+          icon: 'person_off',
+        },
       }).afterClosed()
     );
 
@@ -155,12 +160,12 @@ export class ProfileComponent implements OnInit {
     const confirmed = await firstValueFrom(
       this.dialog.open(ConfirmDialog, {
         data: {
-          title: 'Delete Account',
-          message: 'Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted.',
+          title: this.transloco.translate('auth.deleteAccount'),
+          message: this.transloco.translate('auth.confirmDeleteAccount'),
           confirmColor: 'warn',
           icon: 'warning',
-          confirmLabel: 'Delete Account',
-          requireText: 'DELETE',
+          confirmLabel: this.transloco.translate('auth.deleteAccount'),
+          requireText: this.transloco.translate('auth.deleteConfirmWord'),
         },
       }).afterClosed()
     );

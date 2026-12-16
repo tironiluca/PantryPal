@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { IngredientListComponent } from './ingredient-list.component';
 import { DbService } from '../../core/services/db.service';
@@ -9,6 +8,7 @@ import { ProductsService } from '../../core/services/products.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { KeyboardService } from '../../core/services/keyboard.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('IngredientListComponent', () => {
   let fixture: ComponentFixture<IngredientListComponent>;
@@ -29,10 +29,7 @@ describe('IngredientListComponent', () => {
       imports: [
         IngredientListComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({
-          langs: { en: {} },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-        }),
+        translocoTesting(),
       ],
       providers: [
         { provide: ProductsService, useValue: productsSpy },

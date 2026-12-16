@@ -1,6 +1,13 @@
 {
   "app": {
-    "title": "PantryPal"
+    "title": "PantryPal",
+    "toggleTheme": "Toggle theme",
+    "userMenu": "User menu",
+    "storageUnavailable": "Local storage is unavailable",
+    "storageUnavailableHint": "PantryPal could not start its on-device database in this browser, so nothing you enter can be saved. Try a current version of Chrome, Edge, Firefox or Safari outside private browsing, then reload.",
+    "persistenceUnavailable": "This device can't save your changes right now. They will be lost when you close PantryPal.",
+    "notPersisted": "Changes are not being saved on this device",
+    "notPersistedHint": "Browser storage is blocked, so your data lasts only until this tab closes. Signed-in data still syncs to the cloud."
   },
   "common": {
     "dateExample": "e.g. {{ example }}",
@@ -31,8 +38,11 @@
     "retry": "Try again",
     "filters": "Filters",
     "done": "Done",
-    "itemCountOne": "1 item",
-    "itemCountMany": "{{count}} items"
+    "itemCount": {
+      "one": "1 item",
+      "other": "{{count}} items"
+    },
+    "typeToConfirm": "Type {{ text }} to confirm"
   },
   "home": {
     "inventory": "Inventory",
@@ -106,7 +116,45 @@
     "typeDeleteToConfirm": "Type \"DELETE\" to confirm account deletion:",
     "accountDeletionCancelled": "Account deletion cancelled",
     "profileLoadFailed": "We couldn't load your profile",
-    "profileLoadFailedHint": "Check your connection and try again. You can still sign out."
+    "profileLoadFailedHint": "Check your connection and try again. You can still sign out.",
+    "chooseNewPassword": "Choose a New Password",
+    "checkingResetLink": "Checking your reset link…",
+    "resetLinkInvalid": "This password reset link is invalid or has expired. Request a new one to continue.",
+    "requestNewLink": "Request a new link",
+    "newPassword": "New password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "atLeastChars": "At least {{ count }} characters",
+    "confirmNewPassword": "Confirm new password",
+    "updatePassword": "Update Password",
+    "signedIn": "Signed in successfully",
+    "signedOut": "Signed out",
+    "profileUpdated": "Profile updated",
+    "failedInit": "Failed to initialize authentication",
+    "accountCreatedCheckEmail": "Account created! Please check your email to verify.",
+    "failedSignOut": "Failed to sign out",
+    "resetEmailSentShort": "Password reset email sent. Please check your inbox.",
+    "passwordUpdated": "Password updated successfully",
+    "errors": {
+      "unavailable": "The sign-in service is unavailable. Check your connection and try again later.",
+      "invalidCredentials": "Invalid email or password",
+      "emailNotConfirmed": "Please verify your email address before signing in",
+      "alreadyRegistered": "An account with this email already exists",
+      "passwordTooShort": "Password must be at least 6 characters long",
+      "generic": "An authentication error occurred"
+    },
+    "removeAvatar": "Remove Avatar",
+    "deleteConfirmWord": "DELETE",
+    "avatarNotImage": "Please select an image file",
+    "avatarTooLarge": "Image must be smaller than 2MB",
+    "profileSaved": "Profile updated successfully",
+    "avatarRemoved": "Avatar removed",
+    "accountDeleted": "Account deleted successfully",
+    "failedLoadProfile": "Failed to load profile",
+    "failedUpdateProfile": "Failed to update profile",
+    "failedUploadAvatar": "Failed to upload avatar",
+    "failedDeleteAvatar": "Failed to delete avatar",
+    "failedDeleteAccount": "Failed to delete account"
   },
   "inventory": {
     "title": "Inventory",
@@ -184,7 +232,12 @@
     "sortLocation": "Location",
     "sortAscending": "Sort ascending",
     "sortDescending": "Sort descending",
-    "expiringSoonCount": "{{count}} expiring soon"
+    "expiringSoonCount": "{{count}} expiring soon",
+    "noDateFound": "No date found — enter it manually",
+    "failedLoad": "Failed to load inventory",
+    "deleteTitle": "Delete Item",
+    "cameraFailed": "Failed to access camera. Please check camera permissions.",
+    "scannerFailed": "Failed to initialize barcode scanner"
   },
   "ingredients": {
     "title": "Ingredients",
@@ -192,9 +245,6 @@
     "name": "Name",
     "category": "Category",
     "notify": "Notify",
-    "start": "start:",
-    "repeat": "repeat:",
-    "days": "d",
     "noIngredientsYet": "No ingredients yet.",
     "noMatchingIngredients": "No ingredients match your search.",
     "confirmDelete": "Are you sure you want to delete \"{{name}}\"?",
@@ -218,7 +268,21 @@
     "editNutritionInfo": "Edit Nutrition Info",
     "addNutritionInfo": "Add Nutrition Info",
     "kcalPer100g": "kcal / 100g",
-    "addFirstIngredient": "Add the ingredients you buy, with categories and expiry reminders."
+    "addFirstIngredient": "Add the ingredients you buy, with categories and expiry reminders.",
+    "remindBefore": {
+      "one": "Remind 1 day before",
+      "other": "Remind {{ count }} days before"
+    },
+    "remindRepeat": {
+      "one": "then daily",
+      "other": "then every {{ count }} days"
+    },
+    "seedCategory": {
+      "cat-fridge": "Fridge"
+    },
+    "lookingUp": "Looking up product…",
+    "failedLookup": "Could not look up product",
+    "deleteTitle": "Delete Ingredient"
   },
   "recipes": {
     "title": "Recipes",
@@ -295,7 +359,20 @@
     "noRecipesForSuggestion": "No recipes yet",
     "addRecipesForSuggestions": "Add some recipes to get personalized meal suggestions!",
     "addFirstRecipe": "Add a recipe by hand, or import one from a recipe website.",
-    "noMatchingRecipes": "No recipes match your search."
+    "noMatchingRecipes": "No recipes match your search.",
+    "urlHint": "Paste a link to a recipe from popular cooking websites",
+    "privacyNotice": "When you are signed in, PantryPal fetches the page itself; otherwise, or if that fails, it goes through a third-party proxy. Avoid sharing private or sensitive URLs.",
+    "prepMinutes": "Prep: {{ minutes }} min",
+    "cookMinutes": "Cook: {{ minutes }} min",
+    "sourceFrom": "Source: {{ name }}",
+    "ingredientsCount": "Ingredients ({{ count }})",
+    "matchScore": "{{ score }}% match",
+    "importNoRecipe": "Could not find recipe data on this page",
+    "importRejected": "This URL cannot be imported",
+    "importFailed": "Failed to import recipe. Make sure the URL is accessible and contains a valid recipe.",
+    "importPrivateUrl": "Recipe import does not support local or private network URLs",
+    "deleteTitle": "Delete Recipe",
+    "noInstructions": "No instructions available"
   },
   "mealPlan": {
     "previousMonth": "Previous month",
@@ -309,13 +386,6 @@
     "today": "Today",
     "shoppingList": "Shopping List",
     "addMeal": "Add Meal",
-    "sun": "Sun",
-    "mon": "Mon",
-    "tue": "Tue",
-    "wed": "Wed",
-    "thu": "Thu",
-    "fri": "Fri",
-    "sat": "Sat",
     "markIncomplete": "Mark Incomplete",
     "markComplete": "Mark Complete",
     "clickEmptySlots": "Click empty slots to add meals",
@@ -352,9 +422,26 @@
     "deductSkip": "Skip",
     "markedComplete": "Marked as complete",
     "markedIncomplete": "Marked as incomplete",
-    "deductedN": "Marked as complete — deducted {{count}} ingredient(s)",
     "deductedPartial": "Marked as complete — deducted {{deducted}}, skipped {{skipped}} (unit mismatch or low stock)",
-    "noIngredientsToDeduct": "Marked as complete (no ingredients to deduct)"
+    "noIngredientsToDeduct": "Marked as complete (no ingredients to deduct)",
+    "addSlot": "Add {{ type }}",
+    "noMealsIn": "No meals planned for {{ month }}",
+    "addFirstMeal": "Add your first meal",
+    "unknownRecipe": "Unknown",
+    "servingsCount": {
+      "one": "{{count}} serving",
+      "other": "{{count}} servings"
+    },
+    "mealAdded": "Meal added to plan!",
+    "mealUpdated": "Meal updated!",
+    "mealRemoved": "Meal removed from plan",
+    "deducted": {
+      "one": "Marked as complete — deducted 1 ingredient",
+      "other": "Marked as complete — deducted {{count}} ingredients"
+    },
+    "failedDeduct": "Failed to deduct ingredients",
+    "removeTitle": "Remove Meal",
+    "removeMessage": "Remove {{name}} from your meal plan?"
   },
   "nutrition": {
     "dashboard": "Nutrition Dashboard",
@@ -416,7 +503,23 @@
     "addToMealPlan": "Add to Meal Plan",
     "noGoalsSet": "Set nutrition goals to get personalized diet advice",
     "insights": "Insights",
-    "per100g": "per 100g"
+    "tips": {
+      "caloriesOver": "You've exceeded your calorie goal by {{kcal}} kcal.",
+      "caloriesLeft": "You still have {{kcal}} kcal left for today.",
+      "caloriesOnTrack": "You're right on track with your calorie goal!",
+      "proteinLow": "You're {{grams}} g short on protein. Consider eggs, chicken or legumes.",
+      "proteinMet": "Great job hitting your protein goal!",
+      "carbsHigh": "Your carb intake is high today. Try lower-carb options for your next meal.",
+      "fiberLow": "Fiber intake is low. Add vegetables, fruit or whole grains.",
+      "balanced": "Keep up the good work! Your nutrition is well balanced today."
+    },
+    "per100g": "per 100g",
+    "manual": "Manual",
+    "macroSummary": "{{ kcal }} kcal · {{ protein }}g protein · {{ carbs }}g carbs · {{ fat }}g fat",
+    "inPantry": "{{ percent }}% in pantry",
+    "proteinShort": "P",
+    "carbsShort": "C",
+    "fatShort": "F"
   },
   "cart": {
     "title": "Cart",
@@ -473,8 +576,16 @@
     "failed": "Sync failed",
     "syncNow": "Sync now",
     "lastSyncedAgo": "Last synced {{ago}}",
-    "unsyncedOne": "1 unsynced change. Click to sync.",
-    "unsyncedMany": "{{count}} unsynced changes. Click to sync."
+    "unsynced": {
+      "one": "1 unsynced change. Click to sync.",
+      "other": "{{count}} unsynced changes. Click to sync."
+    },
+    "migrating": "Migrating your local data to your account...",
+    "migrated": {
+      "one": "1 item migrated to your account!",
+      "other": "{{ count }} items migrated to your account!"
+    },
+    "migrationFailed": "Failed to migrate local data. Please contact support."
   },
   "voice": {
     "voiceCommands": "Voice commands",
@@ -482,13 +593,34 @@
     "trySaying": "Try saying:",
     "stopListening": "Stop listening",
     "showAllCommands": "Show all commands",
-    "recognitionError": "Voice recognition error:",
     "couldNotUnderstand": "Could not understand command. Try again.",
     "failedProcess": "Failed to process voice command",
     "goToRecipes": "Go to recipes",
     "addIngredient": "Add ingredient",
     "searchForMilk": "Search for milk",
-    "showInventory": "Show inventory"
+    "showInventory": "Show inventory",
+    "help": "Help",
+    "commandsLogged": "Voice commands list logged to console",
+    "notSupported": "Voice commands are not supported in this browser",
+    "failedStart": "Failed to start voice control",
+    "unknownCommand": "Unknown command: {{ action }}",
+    "failedExecute": "Failed to execute voice command",
+    "navigatedTo": "Navigated to {{ target }}",
+    "unknownTarget": "Unknown navigation target: {{ target }}",
+    "openingAdd": "Opening add {{ target }} dialog...",
+    "searchingFor": "Searching for \"{{ query }}\" in {{ target }}",
+    "noSearchQuery": "No search query provided",
+    "helpLogged": "Voice commands available. Check console for details.",
+    "errors": {
+      "no-speech": "No speech was detected",
+      "not-allowed": "Microphone access was denied",
+      "service-not-allowed": "Microphone access was denied",
+      "audio-capture": "No microphone was found",
+      "network": "Speech recognition needs a network connection",
+      "aborted": "Listening was stopped",
+      "start-failed": "Failed to start voice recognition"
+    },
+    "recognitionFailed": "Voice recognition error: {{ detail }}"
   },
   "conflict": {
     "detected": "Sync Conflict Detected",
@@ -497,7 +629,31 @@
     "modified": "Modified:",
     "chooseVersion": "Choose which version to keep. The other version will be discarded.",
     "keepCloud": "Keep Cloud Version",
-    "keepMine": "Keep My Changes"
+    "keepMine": "Keep My Changes",
+    "description": "The same {{ entity }} was modified on this device and another device. Please choose which version to keep:",
+    "entity": {
+      "ingredients": "ingredient",
+      "inventory": "inventory item",
+      "recipes": "recipe",
+      "recipe_ingredients": "recipe ingredient",
+      "other": "item"
+    },
+    "field": {
+      "name": "Name",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "minRestock": "Min Restock",
+      "expiry": "Expiry Date",
+      "location": "Location",
+      "barcode": "Barcode",
+      "categoryId": "Category",
+      "ingredientId": "Ingredient",
+      "recipeId": "Recipe",
+      "steps": "Steps",
+      "defaultShelfLifeDays": "Shelf Life (days)",
+      "notifyStartDays": "Notify Start (days)",
+      "notifyRepeatDays": "Notify Repeat (days)"
+    }
   },
   "shoppingList": {
     "backToCalendar": "Back to Calendar",
@@ -530,7 +686,11 @@
     "csvDownloaded": "CSV downloaded successfully!",
     "copiedToClipboard": "Shopping list copied to clipboard!",
     "failedCopy": "Failed to copy to clipboard",
-    "clearedChecked": "Cleared all checked items"
+    "clearedChecked": "Cleared all checked items",
+    "needQuantity": "Need: {{ quantity }}",
+    "exportTitle": "Shopping List - {{ range }}",
+    "dateRange": "{{ start }} to {{ end }}",
+    "customRange": "Custom Range"
   },
   "units": {
     "g": "grams (g)",
@@ -542,12 +702,162 @@
     "tsp": "teaspoon",
     "pcs": "pieces",
     "oz": "ounces (oz)",
-    "lb": "pounds (lb)"
+    "lb": "pounds (lb)",
+    "short": {
+      "g": "g",
+      "kg": "kg",
+      "ml": "ml",
+      "l": "l",
+      "oz": "oz",
+      "lb": "lb",
+      "pcs": {
+        "one": "pcs",
+        "other": "pcs"
+      },
+      "tbsp": {
+        "one": "tbsp",
+        "other": "tbsp"
+      },
+      "tsp": {
+        "one": "tsp",
+        "other": "tsp"
+      },
+      "cup": {
+        "one": "cup",
+        "other": "cup"
+      }
+    }
   },
   "errors": {
     "generic": "Something went wrong",
     "tryAgain": "Please try again.",
     "offline": "Check your connection and try again.",
-    "sessionExpired": "Your session has expired. Sign in again."
+    "sessionExpired": "Your session has expired. Sign in again.",
+    "server": {
+      "invalidEmail": "Enter a valid email address",
+      "householdNameLength": "Household name must be 1-100 characters",
+      "invitationNotFound": "Invitation not found or already used",
+      "leaveHouseholdFirst": "Leave your current household before joining another",
+      "ownerOnly": "Only the household owner can remove other members",
+      "alreadyMember": "That person is already a member",
+      "notMember": "That person is not a member",
+      "alreadyInHousehold": "You already belong to a household",
+      "notInHousehold": "You are not in a household"
+    },
+    "sharedRowReadOnly": "This item belongs to another household member, so only they can change it."
+  },
+  "export": {
+    "shoppingList": "Shopping List",
+    "item": "Item",
+    "quantity": "Quantity",
+    "inStock": "In Stock",
+    "forRecipes": "For Recipes",
+    "totalQuantity": "Total Quantity",
+    "unit": "Unit",
+    "needToBuy": "Need to Buy",
+    "page": "Page {{ page }} of {{ count }}",
+    "summary": "Summary",
+    "totalItems": "Total items:",
+    "needToBuyLabel": "Need to buy:",
+    "alreadyInStock": "Already in stock:",
+    "generated": "Generated: {{ date }}",
+    "print": "Print",
+    "allowPopups": "Please allow popups to print the shopping list",
+    "mealPlan": "Meal Plan",
+    "dateRange": "{{ start }} to {{ end }}",
+    "date": "Date",
+    "meal": "Meal",
+    "recipe": "Recipe",
+    "servings": "Servings"
+  },
+  "imageRecognition": {
+    "title": "Recognize Food Item",
+    "useCamera": "Use Camera",
+    "uploadImage": "Upload Image",
+    "takePhoto": "Take photo",
+    "stopCamera": "Stop camera",
+    "capturedImage": "Captured image",
+    "analyzing": "Analyzing image...",
+    "detectedItems": "Detected Items:",
+    "confidence": "{{ percent }}% confidence",
+    "notFood": "These items don't seem to be food-related. You can still add them manually.",
+    "noFood": "Could not recognize any food items in this image.",
+    "noFoodHint": "Try taking a clearer photo or upload a different image.",
+    "tryAgain": "Try Again",
+    "useItem": "Use \"{{ name }}\"",
+    "cameraFailed": "Failed to access camera. Please check permissions.",
+    "noneDetected": "No food items detected in image",
+    "detected": {
+      "one": "Detected 1 possible item",
+      "other": "Detected {{count}} possible items"
+    },
+    "analyzeFailed": "Failed to analyze image"
+  },
+  "mealOfDay": {
+    "score": "Score: {{ score }}/100",
+    "available": "{{ available }}/{{ total }} ingredients available",
+    "allAvailable": "All ingredients available! Ready to cook.",
+    "missing": {
+      "one": "Missing 1 ingredient",
+      "other": "Missing {{count}} ingredients"
+    },
+    "missingIngredients": "Missing Ingredients:",
+    "usesExpiring": {
+      "one": "Uses 1 ingredient expiring soon",
+      "other": "Uses {{count}} ingredients expiring soon"
+    },
+    "another": "Get Another Suggestion",
+    "addRecipesHint": "Add some recipes to get personalized meal suggestions!"
+  },
+  "household": {
+    "removeMember": "Remove {{ email }}",
+    "invitations": "Invitations",
+    "invitationsHint": "Join a household to share its pantry",
+    "decline": "Decline",
+    "join": "Join",
+    "createHint": "Share your pantry with family members by creating a household.",
+    "created": "Household created!",
+    "invitationCreated": "Invitation created for {{ email }}. They can accept it in Settings → Household after signing in with that email.",
+    "joined": "Joined household!",
+    "invitationDeclined": "Invitation declined",
+    "left": "You left the household",
+    "memberRemoved": "Member removed",
+    "migrationMissing": "This feature needs a database update. Ask the app administrator to apply migration 004.",
+    "failedLoad": "Failed to load household",
+    "failedJoin": "Failed to join household",
+    "failedDecline": "Failed to decline invitation",
+    "failedRemove": "Failed to remove member",
+    "failedCreate": "Failed to create household",
+    "failedInvite": "Failed to send invitation",
+    "failedLeave": "Failed to leave household",
+    "invalidEmail": "Please enter a valid email address"
+  },
+  "notifications": {
+    "expiringSoon": "Expiring soon",
+    "expiresOn": "{{ name }} expires on {{ date }}"
+  },
+  "titles": {
+    "signIn": "Sign In",
+    "signUp": "Sign Up",
+    "resetPassword": "Reset Password",
+    "chooseNewPassword": "Choose a New Password",
+    "profile": "Profile"
+  },
+  "datepicker": {
+    "calendar": "Calendar",
+    "openCalendar": "Open calendar",
+    "closeCalendar": "Close calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "prevMultiYear": "Previous 24 years",
+    "nextMultiYear": "Next 24 years",
+    "switchToMonthView": "Choose date",
+    "switchToMultiYearView": "Choose month and year",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "comparisonDate": "Comparison range",
+    "yearRange": "{{start}} to {{end}}"
   }
 }

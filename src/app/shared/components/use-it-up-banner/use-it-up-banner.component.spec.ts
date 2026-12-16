@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { UseItUpBannerComponent } from './use-it-up-banner.component';
 import { DietAdviceService } from '../../../core/services/diet-advice.service';
+import { translocoTesting } from '../../../../testing/transloco-testing';
 
 describe('UseItUpBannerComponent', () => {
   let fixture: ComponentFixture<UseItUpBannerComponent>;
@@ -15,7 +15,7 @@ describe('UseItUpBannerComponent', () => {
       imports: [
         UseItUpBannerComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: { inventory: { expired: 'Expired', expiresToday: 'Today', expiresInOneDay: '1 day', expiresInDays: '{{days}} days' } } }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [provideRouter([]), { provide: DietAdviceService, useValue: dietAdviceSpy }],
     }).compileComponents();

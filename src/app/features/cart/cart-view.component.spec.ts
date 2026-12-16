@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
 import { provideRouter } from '@angular/router';
 import { toLocalDateString } from '../../core/utils/expiry';
 import { CartViewComponent } from './cart-view.component';
 import { DbService } from '../../core/services/db.service';
 import { DataEventsService } from '../../core/services/data-events.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('CartViewComponent', () => {
   let fixture: ComponentFixture<CartViewComponent>;
@@ -28,7 +28,7 @@ describe('CartViewComponent', () => {
       imports: [
         CartViewComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         provideRouter([]),
@@ -83,7 +83,7 @@ describe('CartViewComponent', () => {
 
       expect(component.pantryEmpty()).toBe(true);
       const empty: HTMLElement = fixture.nativeElement.querySelector('pp-empty-state');
-      expect(empty.querySelector('h3')?.textContent).toContain('cart.pantryEmpty');
+      expect(empty.querySelector('h3')?.textContent).toContain('Your pantry is empty');
       expect(empty.querySelector('a')?.getAttribute('href')).toBe('/home/inventory');
     });
 
@@ -93,7 +93,7 @@ describe('CartViewComponent', () => {
       fixture.detectChanges();
 
       expect(component.pantryEmpty()).toBe(false);
-      expect(fixture.nativeElement.querySelector('pp-empty-state h3')?.textContent).toContain('cart.nothingToBuy');
+      expect(fixture.nativeElement.querySelector('pp-empty-state h3')?.textContent).toContain('Nothing to buy');
       expect(fixture.nativeElement.querySelector('pp-empty-state a')).toBeNull();
     });
   });

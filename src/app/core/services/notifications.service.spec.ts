@@ -1,7 +1,11 @@
 import { NotificationsService } from './notifications.service';
+import { fakeTransloco } from '../../../testing/transloco-testing';
+import { resolveDateLocale } from './locale-date-adapter';
 
 function bare(): NotificationsService & Record<string, any> {
-  return Object.create(NotificationsService.prototype) as NotificationsService & Record<string, any>;
+  const service = Object.create(NotificationsService.prototype) as NotificationsService & Record<string, any>;
+  service.transloco = fakeTransloco();
+  return service;
 }
 
 describe('NotificationsService', () => {
@@ -82,7 +86,7 @@ describe('NotificationsService', () => {
       await service.checkAndNotify();
 
       expect(showNotification).toHaveBeenCalledWith('Expiring soon', {
-        body: 'Milk expires on 2026-01-10',
+        body: `Milk expires on ${new Date(2026, 0, 10).toLocaleDateString(resolveDateLocale('en'))}`,
       });
       expect(localStorage.getItem('notified:inv-1')).toBeTruthy();
     });

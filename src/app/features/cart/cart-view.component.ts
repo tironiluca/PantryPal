@@ -16,6 +16,8 @@ import { daysUntilExpiry } from '../../core/utils/expiry';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
+import { UnitPipe } from '../../shared/pipes/unit.pipe';
 interface CartItem {
   ingredientName: string;
   ingredientId: string;
@@ -28,6 +30,8 @@ interface CartItem {
   standalone: true,
   selector: 'pp-cart-view',
   imports: [
+    UnitPipe,
+    PluralPipe,
     PageHeaderComponent,
     EmptyStateComponent,
     RouterLink,

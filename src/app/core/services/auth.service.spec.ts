@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { fakeTransloco } from '../../../testing/transloco-testing';
 
 function bare(): AuthService & Record<string, any> {
   const service = Object.create(AuthService.prototype) as AuthService & Record<string, any>;
@@ -9,6 +10,7 @@ function bare(): AuthService & Record<string, any> {
   service.initialized = false;
   service.snackbar = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
   service.errorHandler = { handle: vi.fn() };
+  service.transloco = fakeTransloco();
   service.router = { navigate: vi.fn(async () => true) };
   return service;
 }

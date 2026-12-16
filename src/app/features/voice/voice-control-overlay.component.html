@@ -1,6 +1,6 @@
 
 @if (isListening()) {
-  <div class="voice-overlay" (click)="onOverlayClick()">
+  <div class="voice-overlay" (click)="onOverlayClick()" *transloco="let t">
     <div class="voice-container" (click)="$event.stopPropagation()">
       <!-- Microphone Icon with Animation -->
       <div class="mic-container">
@@ -17,7 +17,7 @@
             {{ currentTranscript() }}
           </div>
         } @else {
-          <div class="listening-text">Listening...</div>
+          <div class="listening-text">{{ t('voice.listening') }}</div>
         }
 
         @if (lastCommand(); as cmd) {
@@ -30,7 +30,7 @@
 
       <!-- Suggestions -->
       <div class="suggestions">
-        <div class="suggestions-title">Try saying:</div>
+        <div class="suggestions-title">{{ t('voice.trySaying') }}</div>
         <div class="suggestions-list">
           @for (suggestion of suggestions; track $index) {
             <mat-chip>{{ suggestion }}</mat-chip>
@@ -43,7 +43,8 @@
         <button
           mat-icon-button
           (click)="stopListening()"
-          matTooltip="Stop listening"
+          [matTooltip]="t('voice.stopListening')"
+          [attr.aria-label]="t('voice.stopListening')"
           color="warn"
         >
           <mat-icon>stop</mat-icon>
@@ -51,10 +52,10 @@
         <button
           mat-button
           (click)="showHelp()"
-          matTooltip="Show all commands"
+          [matTooltip]="t('voice.showAllCommands')"
         >
           <mat-icon>help</mat-icon>
-          Help
+          {{ t('voice.help') }}
         </button>
       </div>
     </div>

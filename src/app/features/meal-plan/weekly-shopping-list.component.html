@@ -4,24 +4,24 @@
         <mat-card-header>
           <mat-card-title>
             <div class="title-with-nav">
-              <button mat-icon-button routerLink="/home/meal-plan" matTooltip="Back to Calendar">
+              <button mat-icon-button routerLink="/home/meal-plan" [matTooltip]="t('shoppingList.backToCalendar')" [attr.aria-label]="t('shoppingList.backToCalendar')">
                 <mat-icon>arrow_back</mat-icon>
               </button>
               <div class="title-content">
                 <mat-icon>shopping_basket</mat-icon>
-                Shopping List from Meal Plan
+                {{ t('shoppingList.title') }}
               </div>
             </div>
           </mat-card-title>
           <mat-card-subtitle>
-            Generate a shopping list based on your planned meals
+            {{ t('shoppingList.description') }}
           </mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>
           <form [formGroup]="dateForm" class="date-range-form">
             <mat-form-field appearance="outline">
-              <mat-label>Start Date</mat-label>
+              <mat-label>{{ t('shoppingList.startDate') }}</mat-label>
               <input
                 matInput
                 [matDatepicker]="startPicker"
@@ -33,7 +33,7 @@
             </mat-form-field>
 
             <mat-form-field appearance="outline">
-              <mat-label>End Date</mat-label>
+              <mat-label>{{ t('shoppingList.endDate') }}</mat-label>
               <input
                 matInput
                 [matDatepicker]="endPicker"
@@ -45,9 +45,9 @@
             </mat-form-field>
 
             <div class="quick-select">
-              <button mat-button (click)="selectThisWeek()">This Week</button>
-              <button mat-button (click)="selectNextWeek()">Next Week</button>
-              <button mat-button (click)="selectThisMonth()">This Month</button>
+              <button mat-button (click)="selectThisWeek()">{{ t('shoppingList.thisWeek') }}</button>
+              <button mat-button (click)="selectNextWeek()">{{ t('shoppingList.nextWeek') }}</button>
+              <button mat-button (click)="selectThisMonth()">{{ t('shoppingList.thisMonth') }}</button>
             </div>
           </form>
         </mat-card-content>
@@ -70,28 +70,28 @@
                 <mat-icon>shopping_cart</mat-icon>
                 <div>
                   <span class="stat-value">{{ totalItems() }}</span>
-                  <span class="stat-label">Total Items</span>
+                  <span class="stat-label">{{ t('shoppingList.totalItems') }}</span>
                 </div>
               </div>
               <div class="stat">
                 <mat-icon>inventory_2</mat-icon>
                 <div>
                   <span class="stat-value">{{ itemsInStock() }}</span>
-                  <span class="stat-label">In Stock</span>
+                  <span class="stat-label">{{ t('shoppingList.inStock') }}</span>
                 </div>
               </div>
               <div class="stat">
                 <mat-icon>add_shopping_cart</mat-icon>
                 <div>
                   <span class="stat-value">{{ itemsNeeded() }}</span>
-                  <span class="stat-label">Need to Buy</span>
+                  <span class="stat-label">{{ t('shoppingList.needToBuy') }}</span>
                 </div>
               </div>
               <div class="stat">
                 <mat-icon>check_circle</mat-icon>
                 <div>
                   <span class="stat-value">{{ checkedItems() }}/{{ totalItems() }}</span>
-                  <span class="stat-label">Checked Off</span>
+                  <span class="stat-label">{{ t('shoppingList.checkedOff') }}</span>
                 </div>
               </div>
             </div>
@@ -100,34 +100,34 @@
 
         <mat-card class="list-card">
           <mat-card-header>
-            <mat-card-title>Shopping List</mat-card-title>
+            <mat-card-title>{{ t('mealPlan.shoppingList') }}</mat-card-title>
             <div class="actions">
               <button mat-button (click)="clearChecked()">
                 <mat-icon>clear_all</mat-icon>
-                Clear Checked
+                {{ t('shoppingList.clearChecked') }}
               </button>
               <button mat-raised-button color="primary" [matMenuTriggerFor]="exportMenu">
                 <mat-icon>download</mat-icon>
-                Export
+                {{ t('common.export') }}
                 <mat-icon>arrow_drop_down</mat-icon>
               </button>
               <mat-menu #exportMenu="matMenu">
                 <button mat-menu-item (click)="exportToPdf()">
                   <mat-icon>picture_as_pdf</mat-icon>
-                  <span>Export as PDF</span>
+                  <span>{{ t('shoppingList.exportAsPdf') }}</span>
                 </button>
                 <button mat-menu-item (click)="exportToCsv()">
                   <mat-icon>table_chart</mat-icon>
-                  <span>Export as CSV</span>
+                  <span>{{ t('shoppingList.exportAsCsv') }}</span>
                 </button>
                 <button mat-menu-item (click)="print()">
                   <mat-icon>print</mat-icon>
-                  <span>Print</span>
+                  <span>{{ t('shoppingList.print') }}</span>
                 </button>
                 <mat-divider></mat-divider>
                 <button mat-menu-item (click)="copyToClipboard()">
                   <mat-icon>content_copy</mat-icon>
-                  <span>Copy to Clipboard</span>
+                  <span>{{ t('shoppingList.copyToClipboard') }}</span>
                 </button>
               </mat-menu>
             </div>
@@ -152,23 +152,23 @@
                       <span class="item-name">{{ item.ingredientName }}</span>
                       @if (item.needed > 0) {
                         <mat-chip class="need-chip" color="warn">
-                          Need: {{ formatQuantity(item.needed, item.unit) }}
+                          {{ t('shoppingList.needQuantity', { quantity: formatQuantity(item.needed, item.unit) }) }}
                         </mat-chip>
                       } @else {
                         <mat-chip class="stock-chip" color="primary">
-                          In Stock
+                          {{ t('shoppingList.inStock') }}
                         </mat-chip>
                       }
                     </div>
 
                     <div class="item-details" matListItemLine>
                       <div class="quantity-info">
-                        <span class="label">Total needed:</span>
+                        <span class="label">{{ t('shoppingList.totalNeeded') }}</span>
                         <span class="value">{{ formatQuantity(item.totalQuantity, item.unit) }}</span>
                       </div>
                       @if (item.inventoryQuantity > 0) {
                         <div class="quantity-info">
-                          <span class="label">In inventory:</span>
+                          <span class="label">{{ t('shoppingList.inInventory') }}</span>
                           <span class="value">{{ formatQuantity(item.inventoryQuantity, item.unit) }}</span>
                         </div>
                       }

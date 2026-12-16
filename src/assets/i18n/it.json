@@ -1,6 +1,13 @@
 {
   "app": {
-    "title": "PantryPal"
+    "title": "PantryPal",
+    "toggleTheme": "Cambia tema",
+    "userMenu": "Menu utente",
+    "storageUnavailable": "Archivio locale non disponibile",
+    "storageUnavailableHint": "PantryPal non è riuscito ad avviare il database sul dispositivo in questo browser, quindi nulla di ciò che inserisci può essere salvato. Prova una versione aggiornata di Chrome, Edge, Firefox o Safari fuori dalla navigazione privata, poi ricarica.",
+    "persistenceUnavailable": "Al momento questo dispositivo non riesce a salvare le modifiche. Andranno perse alla chiusura di PantryPal.",
+    "notPersisted": "Le modifiche non vengono salvate su questo dispositivo",
+    "notPersistedHint": "L'archiviazione del browser è bloccata, quindi i dati restano solo finché questa scheda è aperta. I dati dell'account continuano a sincronizzarsi con il cloud."
   },
   "common": {
     "dateExample": "es. {{ example }}",
@@ -31,8 +38,11 @@
     "retry": "Riprova",
     "filters": "Filtri",
     "done": "Fatto",
-    "itemCountOne": "1 articolo",
-    "itemCountMany": "{{count}} articoli"
+    "itemCount": {
+      "one": "1 articolo",
+      "other": "{{count}} articoli"
+    },
+    "typeToConfirm": "Scrivi {{ text }} per confermare"
   },
   "home": {
     "inventory": "Inventario",
@@ -106,7 +116,45 @@
     "typeDeleteToConfirm": "Digita \"ELIMINA\" per confermare l'eliminazione dell'account:",
     "accountDeletionCancelled": "Eliminazione account annullata",
     "profileLoadFailed": "Impossibile caricare il profilo",
-    "profileLoadFailedHint": "Controlla la connessione e riprova. Puoi comunque uscire."
+    "profileLoadFailedHint": "Controlla la connessione e riprova. Puoi comunque uscire.",
+    "chooseNewPassword": "Scegli una nuova password",
+    "checkingResetLink": "Verifica del link di reimpostazione…",
+    "resetLinkInvalid": "Questo link per reimpostare la password non è valido o è scaduto. Richiedine uno nuovo per continuare.",
+    "requestNewLink": "Richiedi un nuovo link",
+    "newPassword": "Nuova password",
+    "showPassword": "Mostra password",
+    "hidePassword": "Nascondi password",
+    "atLeastChars": "Almeno {{ count }} caratteri",
+    "confirmNewPassword": "Conferma la nuova password",
+    "updatePassword": "Aggiorna password",
+    "signedIn": "Accesso effettuato",
+    "signedOut": "Disconnessione effettuata",
+    "profileUpdated": "Profilo aggiornato",
+    "failedInit": "Impossibile inizializzare l'autenticazione",
+    "accountCreatedCheckEmail": "Account creato! Controlla la tua email per confermarlo.",
+    "failedSignOut": "Disconnessione non riuscita",
+    "resetEmailSentShort": "Email per reimpostare la password inviata. Controlla la tua casella di posta.",
+    "passwordUpdated": "Password aggiornata con successo",
+    "errors": {
+      "unavailable": "Il servizio di accesso non è disponibile. Controlla la connessione e riprova più tardi.",
+      "invalidCredentials": "Email o password non validi",
+      "emailNotConfirmed": "Conferma il tuo indirizzo email prima di accedere",
+      "alreadyRegistered": "Esiste già un account con questa email",
+      "passwordTooShort": "La password deve contenere almeno 6 caratteri",
+      "generic": "Si è verificato un errore di autenticazione"
+    },
+    "removeAvatar": "Rimuovi Avatar",
+    "deleteConfirmWord": "ELIMINA",
+    "avatarNotImage": "Seleziona un file immagine",
+    "avatarTooLarge": "L'immagine deve essere inferiore a 2 MB",
+    "profileSaved": "Profilo aggiornato con successo",
+    "avatarRemoved": "Avatar rimosso",
+    "accountDeleted": "Account eliminato con successo",
+    "failedLoadProfile": "Caricamento del profilo non riuscito",
+    "failedUpdateProfile": "Aggiornamento del profilo non riuscito",
+    "failedUploadAvatar": "Caricamento dell'avatar non riuscito",
+    "failedDeleteAvatar": "Eliminazione dell'avatar non riuscita",
+    "failedDeleteAccount": "Eliminazione dell'account non riuscita"
   },
   "inventory": {
     "title": "Inventario",
@@ -184,7 +232,12 @@
     "sortLocation": "Posizione",
     "sortAscending": "Ordine crescente",
     "sortDescending": "Ordine decrescente",
-    "expiringSoonCount": "{{count}} in scadenza"
+    "expiringSoonCount": "{{count}} in scadenza",
+    "noDateFound": "Nessuna data trovata: inseriscila a mano",
+    "failedLoad": "Caricamento dell'inventario non riuscito",
+    "deleteTitle": "Elimina Articolo",
+    "cameraFailed": "Impossibile accedere alla fotocamera. Controlla i permessi della fotocamera.",
+    "scannerFailed": "Impossibile avviare lo scanner di codici a barre"
   },
   "ingredients": {
     "title": "Ingredienti",
@@ -192,9 +245,6 @@
     "name": "Nome",
     "category": "Categoria",
     "notify": "Notifica",
-    "start": "inizio:",
-    "repeat": "ripeti:",
-    "days": "g",
     "noIngredientsYet": "Nessun ingrediente.",
     "noMatchingIngredients": "Nessun ingrediente corrisponde alla ricerca.",
     "confirmDelete": "Sei sicuro di voler eliminare \"{{name}}\"?",
@@ -218,7 +268,21 @@
     "editNutritionInfo": "Modifica Info Nutrizionali",
     "addNutritionInfo": "Aggiungi Info Nutrizionali",
     "kcalPer100g": "kcal / 100g",
-    "addFirstIngredient": "Aggiungi gli ingredienti che compri, con categorie e promemoria di scadenza."
+    "addFirstIngredient": "Aggiungi gli ingredienti che compri, con categorie e promemoria di scadenza.",
+    "remindBefore": {
+      "one": "Avvisa 1 giorno prima",
+      "other": "Avvisa {{ count }} giorni prima"
+    },
+    "remindRepeat": {
+      "one": "poi ogni giorno",
+      "other": "poi ogni {{ count }} giorni"
+    },
+    "seedCategory": {
+      "cat-fridge": "Frigo"
+    },
+    "lookingUp": "Ricerca del prodotto…",
+    "failedLookup": "Impossibile cercare il prodotto",
+    "deleteTitle": "Elimina Ingrediente"
   },
   "recipes": {
     "title": "Ricette",
@@ -295,7 +359,20 @@
     "noRecipesForSuggestion": "Nessuna ricetta",
     "addRecipesForSuggestions": "Aggiungi alcune ricette per ricevere suggerimenti personalizzati!",
     "addFirstRecipe": "Aggiungi una ricetta a mano o importala da un sito di ricette.",
-    "noMatchingRecipes": "Nessuna ricetta corrisponde alla ricerca."
+    "noMatchingRecipes": "Nessuna ricetta corrisponde alla ricerca.",
+    "urlHint": "Incolla il link di una ricetta dai siti di cucina più diffusi",
+    "privacyNotice": "Se hai effettuato l'accesso, PantryPal scarica la pagina da solo; altrimenti, o se non ci riesce, passa da un proxy di terze parti. Evita di condividere URL privati o sensibili.",
+    "prepMinutes": "Preparazione: {{ minutes }} min",
+    "cookMinutes": "Cottura: {{ minutes }} min",
+    "sourceFrom": "Fonte: {{ name }}",
+    "ingredientsCount": "Ingredienti ({{ count }})",
+    "matchScore": "corrispondenza {{ score }}%",
+    "importNoRecipe": "Nessuna ricetta trovata in questa pagina",
+    "importRejected": "Questo URL non può essere importato",
+    "importFailed": "Importazione della ricetta non riuscita. Verifica che l'URL sia raggiungibile e contenga una ricetta valida.",
+    "importPrivateUrl": "L'importazione non supporta URL locali o di reti private",
+    "deleteTitle": "Elimina Ricetta",
+    "noInstructions": "Nessuna istruzione disponibile"
   },
   "mealPlan": {
     "previousMonth": "Mese precedente",
@@ -309,13 +386,6 @@
     "today": "Oggi",
     "shoppingList": "Lista della Spesa",
     "addMeal": "Aggiungi Pasto",
-    "sun": "Dom",
-    "mon": "Lun",
-    "tue": "Mar",
-    "wed": "Mer",
-    "thu": "Gio",
-    "fri": "Ven",
-    "sat": "Sab",
     "markIncomplete": "Segna come Incompleto",
     "markComplete": "Segna come Completo",
     "clickEmptySlots": "Clicca sugli slot vuoti per aggiungere pasti",
@@ -352,9 +422,26 @@
     "deductSkip": "Salta",
     "markedComplete": "Segnato come completato",
     "markedIncomplete": "Segnato come incompleto",
-    "deductedN": "Completato — dedotti {{count}} ingrediente/i",
     "deductedPartial": "Completato — dedotti {{deducted}}, saltati {{skipped}} (unità incompatibili o scorta insufficiente)",
-    "noIngredientsToDeduct": "Completato (nessun ingrediente da dedurre)"
+    "noIngredientsToDeduct": "Completato (nessun ingrediente da dedurre)",
+    "addSlot": "Aggiungi {{ type }}",
+    "noMealsIn": "Nessun pasto pianificato per {{ month }}",
+    "addFirstMeal": "Aggiungi il primo pasto",
+    "unknownRecipe": "Sconosciuta",
+    "servingsCount": {
+      "one": "{{count}} porzione",
+      "other": "{{count}} porzioni"
+    },
+    "mealAdded": "Pasto aggiunto al piano!",
+    "mealUpdated": "Pasto aggiornato!",
+    "mealRemoved": "Pasto rimosso dal piano",
+    "deducted": {
+      "one": "Completato — dedotto 1 ingrediente",
+      "other": "Completato — dedotti {{count}} ingredienti"
+    },
+    "failedDeduct": "Impossibile dedurre gli ingredienti",
+    "removeTitle": "Rimuovi pasto",
+    "removeMessage": "Rimuovere {{name}} dal piano pasti?"
   },
   "nutrition": {
     "dashboard": "Dashboard Nutrizionale",
@@ -416,7 +503,23 @@
     "addToMealPlan": "Aggiungi al Piano Pasti",
     "noGoalsSet": "Imposta obiettivi nutrizionali per ricevere consigli dietetici personalizzati",
     "insights": "Approfondimenti",
-    "per100g": "per 100g"
+    "tips": {
+      "caloriesOver": "Hai superato il tuo obiettivo calorico di {{kcal}} kcal.",
+      "caloriesLeft": "Ti restano ancora {{kcal}} kcal per oggi.",
+      "caloriesOnTrack": "Sei perfettamente in linea con il tuo obiettivo calorico!",
+      "proteinLow": "Ti mancano {{grams}} g di proteine. Prova uova, pollo o legumi.",
+      "proteinMet": "Ottimo, hai raggiunto il tuo obiettivo di proteine!",
+      "carbsHigh": "Oggi hai assunto molti carboidrati. Per il prossimo pasto scegli opzioni con meno carboidrati.",
+      "fiberLow": "Stai assumendo poche fibre. Aggiungi verdura, frutta o cereali integrali.",
+      "balanced": "Continua così! Oggi la tua alimentazione è ben bilanciata."
+    },
+    "per100g": "per 100g",
+    "manual": "Manuale",
+    "macroSummary": "{{ kcal }} kcal · {{ protein }} g proteine · {{ carbs }} g carboidrati · {{ fat }} g grassi",
+    "inPantry": "{{ percent }}% in dispensa",
+    "proteinShort": "P",
+    "carbsShort": "C",
+    "fatShort": "G"
   },
   "cart": {
     "title": "Carrello",
@@ -473,22 +576,51 @@
     "failed": "Sincronizzazione non riuscita",
     "syncNow": "Sincronizza ora",
     "lastSyncedAgo": "Ultima sincronizzazione {{ago}}",
-    "unsyncedOne": "1 modifica non sincronizzata. Clicca per sincronizzare.",
-    "unsyncedMany": "{{count}} modifiche non sincronizzate. Clicca per sincronizzare."
+    "unsynced": {
+      "one": "1 modifica non sincronizzata. Clicca per sincronizzare.",
+      "other": "{{count}} modifiche non sincronizzate. Clicca per sincronizzare."
+    },
+    "migrating": "Trasferimento dei dati locali sul tuo account...",
+    "migrated": {
+      "one": "1 elemento trasferito sul tuo account!",
+      "other": "{{ count }} elementi trasferiti sul tuo account!"
+    },
+    "migrationFailed": "Trasferimento dei dati locali non riuscito. Contatta l'assistenza."
   },
   "voice": {
     "voiceCommands": "Comandi vocali",
     "listening": "In ascolto...",
-    "trySaying": "Prova a dire:",
+    "trySaying": "Prova a dire (in inglese):",
     "stopListening": "Smetti di ascoltare",
     "showAllCommands": "Mostra tutti i comandi",
-    "recognitionError": "Errore riconoscimento vocale:",
     "couldNotUnderstand": "Comando non compreso. Riprova.",
     "failedProcess": "Elaborazione comando vocale fallita",
     "goToRecipes": "Vai alle ricette",
     "addIngredient": "Aggiungi ingrediente",
     "searchForMilk": "Cerca latte",
-    "showInventory": "Mostra inventario"
+    "showInventory": "Mostra inventario",
+    "help": "Aiuto",
+    "commandsLogged": "Elenco dei comandi vocali scritto nella console",
+    "notSupported": "I comandi vocali non sono supportati da questo browser",
+    "failedStart": "Impossibile avviare i comandi vocali",
+    "unknownCommand": "Comando sconosciuto: {{ action }}",
+    "failedExecute": "Impossibile eseguire il comando vocale",
+    "navigatedTo": "Aperta la sezione {{ target }}",
+    "unknownTarget": "Destinazione sconosciuta: {{ target }}",
+    "openingAdd": "Apertura dell'aggiunta in {{ target }}...",
+    "searchingFor": "Ricerca di \"{{ query }}\" in {{ target }}",
+    "noSearchQuery": "Nessun testo da cercare",
+    "helpLogged": "Comandi vocali disponibili. Controlla la console per i dettagli.",
+    "errors": {
+      "no-speech": "Nessuna voce rilevata",
+      "not-allowed": "Accesso al microfono negato",
+      "service-not-allowed": "Accesso al microfono negato",
+      "audio-capture": "Nessun microfono trovato",
+      "network": "Il riconoscimento vocale richiede una connessione di rete",
+      "aborted": "Ascolto interrotto",
+      "start-failed": "Impossibile avviare il riconoscimento vocale"
+    },
+    "recognitionFailed": "Errore di riconoscimento vocale: {{ detail }}"
   },
   "conflict": {
     "detected": "Conflitto di Sincronizzazione Rilevato",
@@ -497,7 +629,31 @@
     "modified": "Modificato:",
     "chooseVersion": "Scegli quale versione mantenere. L'altra versione verrà eliminata.",
     "keepCloud": "Mantieni Versione Cloud",
-    "keepMine": "Mantieni le Mie Modifiche"
+    "keepMine": "Mantieni le Mie Modifiche",
+    "description": "Sono state fatte modifiche a {{ entity }} su questo dispositivo e su un altro. Scegli quale versione mantenere:",
+    "entity": {
+      "ingredients": "questo ingrediente",
+      "inventory": "questo articolo della dispensa",
+      "recipes": "questa ricetta",
+      "recipe_ingredients": "questo ingrediente della ricetta",
+      "other": "questo elemento"
+    },
+    "field": {
+      "name": "Nome",
+      "quantity": "Quantità",
+      "unit": "Unità",
+      "minRestock": "Scorta minima",
+      "expiry": "Data di scadenza",
+      "location": "Posizione",
+      "barcode": "Codice a barre",
+      "categoryId": "Categoria",
+      "ingredientId": "Ingrediente",
+      "recipeId": "Ricetta",
+      "steps": "Passaggi",
+      "defaultShelfLifeDays": "Conservazione (giorni)",
+      "notifyStartDays": "Avviso iniziale (giorni)",
+      "notifyRepeatDays": "Ripeti avviso (giorni)"
+    }
   },
   "shoppingList": {
     "backToCalendar": "Torna al Calendario",
@@ -530,7 +686,11 @@
     "csvDownloaded": "CSV scaricato con successo!",
     "copiedToClipboard": "Lista della spesa copiata negli appunti!",
     "failedCopy": "Copia negli appunti fallita",
-    "clearedChecked": "Articoli spuntati cancellati"
+    "clearedChecked": "Articoli spuntati cancellati",
+    "needQuantity": "Serve: {{ quantity }}",
+    "exportTitle": "Lista della spesa - {{ range }}",
+    "dateRange": "dal {{ start }} al {{ end }}",
+    "customRange": "Intervallo personalizzato"
   },
   "units": {
     "g": "grammi (g)",
@@ -542,12 +702,162 @@
     "tsp": "cucchiaino",
     "pcs": "pezzi",
     "oz": "once (oz)",
-    "lb": "libbre (lb)"
+    "lb": "libbre (lb)",
+    "short": {
+      "g": "g",
+      "kg": "kg",
+      "ml": "ml",
+      "l": "l",
+      "oz": "oz",
+      "lb": "lb",
+      "pcs": {
+        "one": "pz",
+        "other": "pz"
+      },
+      "tbsp": {
+        "one": "cucchiaio",
+        "other": "cucchiai"
+      },
+      "tsp": {
+        "one": "cucchiaino",
+        "other": "cucchiaini"
+      },
+      "cup": {
+        "one": "tazza",
+        "other": "tazze"
+      }
+    }
   },
   "errors": {
     "generic": "Qualcosa è andato storto",
     "tryAgain": "Riprova.",
     "offline": "Controlla la connessione e riprova.",
-    "sessionExpired": "La sessione è scaduta. Accedi di nuovo."
+    "sessionExpired": "La sessione è scaduta. Accedi di nuovo.",
+    "server": {
+      "invalidEmail": "Inserisci un indirizzo email valido",
+      "householdNameLength": "Il nome del nucleo familiare deve avere da 1 a 100 caratteri",
+      "invitationNotFound": "Invito non trovato o già usato",
+      "leaveHouseholdFirst": "Lascia il nucleo familiare attuale prima di unirti a un altro",
+      "ownerOnly": "Solo il proprietario del nucleo familiare può rimuovere altri membri",
+      "alreadyMember": "Questa persona è già un membro",
+      "notMember": "Questa persona non è un membro",
+      "alreadyInHousehold": "Fai già parte di un nucleo familiare",
+      "notInHousehold": "Non fai parte di un nucleo familiare"
+    },
+    "sharedRowReadOnly": "Questo elemento appartiene a un altro membro del nucleo familiare: solo quella persona può modificarlo."
+  },
+  "export": {
+    "shoppingList": "Lista della spesa",
+    "item": "Articolo",
+    "quantity": "Quantità",
+    "inStock": "Disponibile",
+    "forRecipes": "Per le ricette",
+    "totalQuantity": "Quantità totale",
+    "unit": "Unità",
+    "needToBuy": "Da comprare",
+    "page": "Pagina {{ page }} di {{ count }}",
+    "summary": "Riepilogo",
+    "totalItems": "Articoli totali:",
+    "needToBuyLabel": "Da comprare:",
+    "alreadyInStock": "Già disponibili:",
+    "generated": "Generato il {{ date }}",
+    "print": "Stampa",
+    "allowPopups": "Consenti i popup per stampare la lista della spesa",
+    "mealPlan": "Piano pasti",
+    "dateRange": "dal {{ start }} al {{ end }}",
+    "date": "Data",
+    "meal": "Pasto",
+    "recipe": "Ricetta",
+    "servings": "Porzioni"
+  },
+  "imageRecognition": {
+    "title": "Riconosci alimento",
+    "useCamera": "Usa la fotocamera",
+    "uploadImage": "Carica immagine",
+    "takePhoto": "Scatta foto",
+    "stopCamera": "Chiudi fotocamera",
+    "capturedImage": "Immagine acquisita",
+    "analyzing": "Analisi dell'immagine...",
+    "detectedItems": "Elementi rilevati:",
+    "confidence": "affidabilità {{ percent }}%",
+    "notFood": "Questi elementi non sembrano alimenti. Puoi comunque aggiungerli a mano.",
+    "noFood": "Nessun alimento riconosciuto in questa immagine.",
+    "noFoodHint": "Prova con una foto più nitida o carica un'altra immagine.",
+    "tryAgain": "Riprova",
+    "useItem": "Usa \"{{ name }}\"",
+    "cameraFailed": "Impossibile accedere alla fotocamera. Controlla i permessi.",
+    "noneDetected": "Nessun alimento rilevato nell'immagine",
+    "detected": {
+      "one": "Rilevato 1 possibile elemento",
+      "other": "Rilevati {{count}} possibili elementi"
+    },
+    "analyzeFailed": "Analisi dell'immagine non riuscita"
+  },
+  "mealOfDay": {
+    "score": "Punteggio: {{ score }}/100",
+    "available": "{{ available }}/{{ total }} ingredienti disponibili",
+    "allAvailable": "Tutti gli ingredienti disponibili! Pronto da cucinare.",
+    "missing": {
+      "one": "Manca 1 ingrediente",
+      "other": "Mancano {{count}} ingredienti"
+    },
+    "missingIngredients": "Ingredienti mancanti:",
+    "usesExpiring": {
+      "one": "Usa 1 ingrediente in scadenza",
+      "other": "Usa {{count}} ingredienti in scadenza"
+    },
+    "another": "Un altro suggerimento",
+    "addRecipesHint": "Aggiungi qualche ricetta per ricevere suggerimenti personalizzati!"
+  },
+  "household": {
+    "removeMember": "Rimuovi {{ email }}",
+    "invitations": "Inviti",
+    "invitationsHint": "Unisciti a un nucleo familiare per condividerne la dispensa",
+    "decline": "Rifiuta",
+    "join": "Unisciti",
+    "createHint": "Condividi la dispensa con la tua famiglia creando un nucleo familiare.",
+    "created": "Nucleo familiare creato!",
+    "invitationCreated": "Invito creato per {{ email }}. Potrà accettarlo in Impostazioni → Nucleo familiare dopo aver effettuato l'accesso con quell'email.",
+    "joined": "Ora fai parte del nucleo familiare!",
+    "invitationDeclined": "Invito rifiutato",
+    "left": "Hai lasciato il nucleo familiare",
+    "memberRemoved": "Membro rimosso",
+    "migrationMissing": "Questa funzione richiede un aggiornamento del database. Chiedi all'amministratore dell'app di applicare la migrazione 004.",
+    "failedLoad": "Caricamento del nucleo familiare non riuscito",
+    "failedJoin": "Impossibile unirsi al nucleo familiare",
+    "failedDecline": "Impossibile rifiutare l'invito",
+    "failedRemove": "Impossibile rimuovere il membro",
+    "failedCreate": "Impossibile creare il nucleo familiare",
+    "failedInvite": "Impossibile inviare l'invito",
+    "failedLeave": "Impossibile lasciare il nucleo familiare",
+    "invalidEmail": "Inserisci un indirizzo email valido"
+  },
+  "notifications": {
+    "expiringSoon": "In scadenza",
+    "expiresOn": "{{ name }} scade il {{ date }}"
+  },
+  "titles": {
+    "signIn": "Accedi",
+    "signUp": "Registrati",
+    "resetPassword": "Reimposta Password",
+    "chooseNewPassword": "Scegli una nuova password",
+    "profile": "Profilo"
+  },
+  "datepicker": {
+    "calendar": "Calendario",
+    "openCalendar": "Apri calendario",
+    "closeCalendar": "Chiudi calendario",
+    "prevMonth": "Mese precedente",
+    "nextMonth": "Mese successivo",
+    "prevYear": "Anno precedente",
+    "nextYear": "Anno successivo",
+    "prevMultiYear": "24 anni precedenti",
+    "nextMultiYear": "24 anni successivi",
+    "switchToMonthView": "Scegli la data",
+    "switchToMultiYearView": "Scegli mese e anno",
+    "startDate": "Data di inizio",
+    "endDate": "Data di fine",
+    "comparisonDate": "Intervallo di confronto",
+    "yearRange": "da {{start}} a {{end}}"
   }
 }

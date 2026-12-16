@@ -1,7 +1,8 @@
 
+<ng-container *transloco="let t">
 <h2 mat-dialog-title>
   <mat-icon>photo_camera</mat-icon>
-  Recognize Food Item
+  {{ t('imageRecognition.title') }}
 </h2>
 
 <mat-dialog-content>
@@ -16,7 +17,7 @@
           class="option-button"
         >
           <mat-icon>photo_camera</mat-icon>
-          Use Camera
+          {{ t('imageRecognition.useCamera') }}
         </button>
 
         <button
@@ -26,7 +27,7 @@
           class="option-button"
         >
           <mat-icon>upload_file</mat-icon>
-          Upload Image
+          {{ t('imageRecognition.uploadImage') }}
         </button>
 
         <input
@@ -55,12 +56,14 @@
             color="primary"
             (click)="captureImage()"
             [disabled]="recognizing()"
+            [attr.aria-label]="t('imageRecognition.takePhoto')"
           >
             <mat-icon>camera</mat-icon>
           </button>
           <button
             mat-icon-button
             (click)="stopCamera()"
+            [attr.aria-label]="t('imageRecognition.stopCamera')"
           >
             <mat-icon>close</mat-icon>
           </button>
@@ -71,7 +74,7 @@
     <!-- Image Preview -->
     @if (imageSource() && !cameraActive()) {
       <div class="image-preview">
-        <img [src]="imageSource()" alt="Captured image" />
+        <img [src]="imageSource()" [alt]="t('imageRecognition.capturedImage')" />
       </div>
     }
 
@@ -79,14 +82,14 @@
     @if (recognizing()) {
       <div class="recognition-status">
         <mat-spinner diameter="40"></mat-spinner>
-        <p>Analyzing image...</p>
+        <p>{{ t('imageRecognition.analyzing') }}</p>
       </div>
     }
 
     <!-- Predictions -->
     @if (predictions().length > 0 && !recognizing()) {
       <div class="predictions-container">
-        <h3>Detected Items:</h3>
+        <h3>{{ t('imageRecognition.detectedItems') }}</h3>
 
         <mat-list>
           @for (pred of predictions(); track $index) {
@@ -102,7 +105,7 @@
                 {{ pred.className }}
               </div>
               <div matListItemLine class="prediction-confidence">
-                {{ (pred.probability * 100).toFixed(1) }}% confidence
+                {{ t('imageRecognition.confidence', { percent: (pred.probability * 100).toFixed(1) }) }}
               </div>
             </mat-list-item>
           }
@@ -111,7 +114,7 @@
         @if (predictions().length > 0 && !isFoodRelated()) {
           <div class="warning-message">
             <mat-icon>warning</mat-icon>
-            <span>These items don't seem to be food-related. You can still add them manually.</span>
+            <span>{{ t('imageRecognition.notFood') }}</span>
           </div>
         }
       </div>
@@ -121,8 +124,8 @@
     @if (!recognizing() && imageSource() && predictions().length === 0 && recognitionAttempted()) {
       <div class="no-results">
         <mat-icon>search_off</mat-icon>
-        <p>Could not recognize any food items in this image.</p>
-        <p class="hint">Try taking a clearer photo or upload a different image.</p>
+        <p>{{ t('imageRecognition.noFood') }}</p>
+        <p class="hint">{{ t('imageRecognition.noFoodHint') }}</p>
       </div>
     }
   </div>
@@ -131,7 +134,7 @@
 <mat-dialog-actions align="end">
   <button mat-button (click)="onCancel()">
     <mat-icon>close</mat-icon>
-    Cancel
+    {{ t('common.cancel') }}
   </button>
 
   @if (imageSource() && !cameraActive()) {
@@ -140,7 +143,7 @@
       (click)="resetCapture()"
     >
       <mat-icon>refresh</mat-icon>
-      Try Again
+      {{ t('imageRecognition.tryAgain') }}
     </button>
   }
 
@@ -151,7 +154,8 @@
       (click)="onConfirm()"
     >
       <mat-icon>check</mat-icon>
-      Use "{{ selectedPrediction() }}"
+      {{ t('imageRecognition.useItem', { name: selectedPrediction() }) }}
     </button>
   }
 </mat-dialog-actions>
+</ng-container>

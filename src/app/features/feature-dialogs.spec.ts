@@ -8,6 +8,7 @@ import { BarcodeScannerDialog } from './inventory/barcode-scanner.dialog';
 import { ImageRecognitionDialog } from './inventory/image-recognition.dialog';
 import { HouseholdSettingsComponent } from './settings/household-settings.component';
 import { SettingsComponent } from './settings/settings.component';
+import { fakeTransloco } from '../../testing/transloco-testing';
 
 function bare<T>(type: new (...args: any[]) => T): T {
   return Object.create(type.prototype) as T;
@@ -76,6 +77,7 @@ describe('feature dialog behavior', () => {
     component.inviteEmail = 'invalid';
     component.householdService = { inviteMember: vi.fn() };
     component.errorHandler = { handle: vi.fn(), handleWithMessage: vi.fn() };
+    component.transloco = fakeTransloco();
     await component.invite();
     expect(component.householdService.inviteMember).not.toHaveBeenCalled();
     expect(component.errorHandler.handleWithMessage).toHaveBeenCalledWith(expect.any(Error), 'Please enter a valid email address', 'Invite member');

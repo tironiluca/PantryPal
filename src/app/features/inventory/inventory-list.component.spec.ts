@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
 import { InventoryListComponent } from './inventory-list.component';
 import { DbService } from '../../core/services/db.service';
@@ -11,6 +10,7 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { KeyboardService } from '../../core/services/keyboard.service';
 import { DietAdviceService } from '../../core/services/diet-advice.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 function daysFromNow(days: number): string {
   const d = new Date();
@@ -38,7 +38,7 @@ describe('InventoryListComponent', () => {
       imports: [
         InventoryListComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         { provide: DbService, useValue: dbSpy },
@@ -394,7 +394,7 @@ describe('InventoryListComponent', () => {
 
       await component.onOcrFile(fileEvent(file));
 
-      expect(snackbarSpy.info).toHaveBeenCalledWith('Extracting expiry date…');
+      expect(snackbarSpy.info).toHaveBeenCalledWith('Extracting expiry date from image...');
       expect(dialogSpy.open).toHaveBeenCalledWith(expect.anything(), { data: { expiry: '2026-05-01' } });
       expect(refreshSpy).toHaveBeenCalled();
     });
@@ -418,7 +418,7 @@ describe('InventoryListComponent', () => {
 
       await component.onOcrFile(fileEvent(file));
 
-      expect(errorHandlerSpy.handle).toHaveBeenCalledWith(expect.any(Error), 'OCR failed');
+      expect(errorHandlerSpy.handle).toHaveBeenCalledWith(expect.any(Error), 'Failed to extract expiry date from image');
     });
   });
 

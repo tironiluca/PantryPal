@@ -3,6 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { IngredientMatchingService } from './ingredient-matching.service';
 import { AuthService } from './auth.service';
+import { UserFacingError } from './error-handler.service';
+import { TranslocoService } from '@jsverse/transloco';
 
 export interface ImportedRecipe {
   name: string;
@@ -35,6 +37,7 @@ export class RecipeImportService {
   private http = inject(HttpClient);
   private ingredientMatcher = inject(IngredientMatchingService);
   private auth = inject(AuthService, { optional: true });
+  private transloco = inject(TranslocoService);
 
   /**
    * Import recipe from URL
@@ -48,16 +51,20 @@ export class RecipeImportService {
       const recipe = this.parseRecipeFromHtml(html, url);
 
       if (!recipe) {
-        throw new Error('Could not find recipe data on this page');
+        throw new UserFacingError('Could not find recipe data on this page', 'recipes.importNoRecipe');
       }
 
       return recipe;
     } catch (error) {
       console.error('Failed to import recipe:', error);
+      if (error instanceof UserFacingError) throw error;
       if (error instanceof RecipeUrlRejectedError) {
-        throw new Error(`Failed to import recipe: ${error.message}`);
+        throw new UserFacingError(`Failed to import recipe: ${error.message}`, 'recipes.importRejected');
       }
-      throw new Error('Failed to import recipe. Make sure the URL is accessible and contains a valid recipe.');
+      throw new UserFacingError(
+        'Failed to import recipe. Make sure the URL is accessible and contains a valid recipe.',
+        'recipes.importFailed'
+      );
     }
   }
 
@@ -180,7 +187,7 @@ export class RecipeImportService {
     return {
       name,
       ingredients,
-      instructions: instructions || 'No instructions available',
+      instructions: instructions || this.transloco.translate('recipes.noInstructions'),
       sourceUrl,
       sourceName: this.extractDomain(sourceUrl),
     };
@@ -232,7 +239,7 @@ export class RecipeImportService {
       return this.stripHtml(instructions.text);
     }
 
-    return 'No instructions available';
+    return this.transloco.translate('recipes.noInstructions');
   }
 
   /**
@@ -372,7 +379,7 @@ export class RecipeImportService {
   private async fetchWithFallback(url: string): Promise<string> {
     // Block requests to private/local networks (SEC-09 SSRF protection)
     if (this.isSsrfTarget(url)) {
-      throw new Error('Recipe import does not support local or private network URLs');
+      throw new UserFacingError('Recipe import does not support local or private network URLs', 'recipes.importPrivateUrl');
     }
 
     // Prefer PantryPal's own fetcher, which keeps the URL away from third parties.

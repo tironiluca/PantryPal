@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { signal } from '@angular/core';
 import { of, Subject } from 'rxjs';
 import { AppComponent } from './app.component';
@@ -13,6 +12,7 @@ import { VoiceCommandService } from './core/services/voice-command.service';
 import { SnackbarService } from './core/services/snackbar.service';
 import { SyncService } from './core/services/sync.service';
 import { DbService } from './core/services/db.service';
+import { translocoTesting } from '../testing/transloco-testing';
 
 describe('AppComponent', () => {
   let fixture: ComponentFixture<AppComponent>;
@@ -52,7 +52,7 @@ describe('AppComponent', () => {
       imports: [
         AppComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         provideRouter([]),

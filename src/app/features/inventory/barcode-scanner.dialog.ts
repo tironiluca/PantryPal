@@ -3,8 +3,9 @@ import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { BarcodeService } from '../../core/services/barcode.service';
+import { ErrorHandlerService, UserFacingError } from '../../core/services/error-handler.service';
 
 @Component({
   standalone: true,
@@ -17,6 +18,8 @@ export class BarcodeScannerDialog implements AfterViewInit, OnDestroy {
   @ViewChild('videoEl') videoRef!: ElementRef<HTMLVideoElement>;
 
   private barcode = inject(BarcodeService);
+  private errorHandler = inject(ErrorHandlerService);
+  private transloco = inject(TranslocoService);
   private dialogRef = inject(MatDialogRef<BarcodeScannerDialog>);
   private stream: MediaStream | null = null;
 
@@ -29,9 +32,14 @@ export class BarcodeScannerDialog implements AfterViewInit, OnDestroy {
       const code = await this.barcode.scan(video);
       this.stream = video.srcObject as MediaStream;
       this.dialogRef.close(code);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      console.error('Barcode scanner failed', err);
       this.scanning = false;
-      this.error = err?.message || 'Failed to access camera';
+      // BarcodeService says what failed; anything else is the browser refusing the camera.
+      this.error =
+        err instanceof UserFacingError
+          ? this.errorHandler.detail(err)
+          : this.transloco.translate('inventory.cameraFailed');
     }
   }
 

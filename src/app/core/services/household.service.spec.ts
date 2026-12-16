@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
 import { HOUSEHOLD_MIGRATION_MISSING_MESSAGE, HouseholdService, toUserError } from './household.service';
+import { ErrorHandlerService } from './error-handler.service';
+import { fakeTransloco } from '../../../testing/transloco-testing';
 
 function chainable(result: { data?: any; error?: any } = { data: null, error: null }) {
   const obj: any = {
@@ -20,6 +22,11 @@ function bare(): HouseholdService & Record<string, any> {
   service.loading = signal(false);
   service.loadError = signal(null);
   service.snackbar = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
+  service.transloco = fakeTransloco();
+  service.errorHandler = Object.assign(Object.create(ErrorHandlerService.prototype), {
+    transloco: service.transloco,
+    snackbar: service.snackbar,
+  });
   service.auth = { getCurrentUserId: () => 'u1' };
   service.db = { setHouseholdMembers: vi.fn() };
   service.supabase = { from: vi.fn(() => chainable()), rpc: vi.fn(async () => ({ data: null, error: null })) };
@@ -108,7 +115,7 @@ describe('HouseholdService', () => {
       expect(service.loadError()).toBeNull();
     });
 
-    it('surfaces a query error instead of presenting "no household"', async () => {
+    it('surfaces a query error instead of presenting "no household", without the raw server text', async () => {
       const service = bare();
       service.supabase.from = vi.fn(() =>
         chainable({ error: { code: '42P17', message: 'infinite recursion detected in policy for relation "household_members"' } })
@@ -116,7 +123,8 @@ describe('HouseholdService', () => {
 
       await service.loadHousehold();
 
-      expect(service.loadError()).toContain('infinite recursion');
+      expect(service.loadError()).toBe('Failed to load household. Please try again.');
+      expect(console.error).toHaveBeenCalledWith('Failed to load household:', expect.anything());
       expect(service.loading()).toBe(false);
     });
 
@@ -126,7 +134,7 @@ describe('HouseholdService', () => {
 
       await service.loadHousehold();
 
-      expect(service.loadError()).toBe(HOUSEHOLD_MIGRATION_MISSING_MESSAGE);
+      expect(service.loadError()).toBe(`Failed to load household. ${HOUSEHOLD_MIGRATION_MISSING_MESSAGE}`);
     });
   });
 

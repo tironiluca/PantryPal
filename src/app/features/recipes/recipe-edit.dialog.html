@@ -72,7 +72,9 @@
                     @for (ing of availableIngredients(); track ing.id) {
                       <mat-option [value]="ing.id">
                         {{ ing.name }}
-                        <span class="category-badge">{{ ing.category }}</span>
+                        @if (ing.category) {
+                          <span class="category-badge">{{ ing.category }}</span>
+                        }
                       </mat-option>
                     }
                   </mat-select>

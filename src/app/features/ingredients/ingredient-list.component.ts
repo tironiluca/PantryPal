@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { DbService, SHARED_ROW_READ_ONLY_MESSAGE } from '../../core/services/db.service';
+import { DbService } from '../../core/services/db.service';
 import { Ingredient } from '../../core/models/ingredient.model';
 import { IngredientEditDialog } from './ingredient-edit/ingredient-edit.dialog';
 import { BarcodeScannerDialog } from '../inventory/barcode-scanner.dialog';
@@ -18,7 +18,7 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { DataEventsService } from '../../core/services/data-events.service';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { KeyboardService } from '../../core/services/keyboard.service';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
@@ -27,10 +27,12 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 import { FabMenuComponent } from '../../shared/components/fab-menu/fab-menu.component';
 
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
 @Component({
   standalone: true,
   selector: 'pp-ingredient-list',
   imports: [
+    PluralPipe,
     PageHeaderComponent,
     FilterBarComponent,
     FabMenuComponent,
@@ -55,6 +57,7 @@ export class IngredientListComponent {
   private products = inject(ProductsService);
   private errorHandler = inject(ErrorHandlerService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
   private dataEvents = inject(DataEventsService);
   private keyboard = inject(KeyboardService);
@@ -96,7 +99,7 @@ export class IngredientListComponent {
       this.loadCategoryNames();
       this.applyFilters();
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to load ingredients');
+      this.errorHandler.handle(error, this.transloco.translate('ingredients.failedLoad'));
       this.rows = [];
       this.filteredRows = [];
     } finally {
@@ -117,7 +120,12 @@ export class IngredientListComponent {
 
   getCategoryName(id?: string): string {
     if (!id) return '';
-    return this.categoryNames.get(id) ?? id;
+    const name = this.categoryNames.get(id);
+    if (name) return name;
+    // The demo row's category has no table row; name it rather than show the id.
+    const seedKey = `ingredients.seedCategory.${id}`;
+    const seed = this.transloco.translate(seedKey);
+    return seed === seedKey ? id : seed;
   }
 
   applyFilters() {
@@ -162,13 +170,13 @@ export class IngredientListComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(code => {
         if (!code) return;
-        this.snackbar.info('Looking up product…');
+        this.snackbar.info(this.transloco.translate('ingredients.lookingUp'));
         this.products
           .byBarcode(code)
           .pipe(
             takeUntilDestroyed(this.destroyRef),
             catchError(error => {
-              this.errorHandler.handleWithMessage(error, 'Could not look up product', 'Product lookup');
+              this.errorHandler.handleWithMessage(error, this.transloco.translate('ingredients.failedLookup'), 'Product lookup');
               return of(null);
             })
           )
@@ -188,7 +196,7 @@ export class IngredientListComponent {
 
   edit(row: Ingredient) {
     if (!this.db.canModify(row)) {
-      this.snackbar.info(SHARED_ROW_READ_ONLY_MESSAGE);
+      this.snackbar.info(this.transloco.translate('errors.sharedRowReadOnly'));
       return;
     }
     this.dialog
@@ -200,14 +208,14 @@ export class IngredientListComponent {
 
   remove(row: any) {
     if (!this.db.canModify(row)) {
-      this.snackbar.info(SHARED_ROW_READ_ONLY_MESSAGE);
+      this.snackbar.info(this.transloco.translate('errors.sharedRowReadOnly'));
       return;
     }
     this.dialog
       .open(ConfirmDialog, {
         data: {
-          title: 'Delete Ingredient',
-          message: `Delete "${row.name}"?`,
+          title: this.transloco.translate('ingredients.deleteTitle'),
+          message: this.transloco.translate('ingredients.confirmDelete', { name: row.name }),
           confirmColor: 'warn',
           icon: 'delete',
         },
@@ -219,10 +227,10 @@ export class IngredientListComponent {
         try {
           this.db.softDelete('ingredients', row.id);
           this.dataEvents.emit('ingredients', 'delete', row.id);
-          this.snackbar.success('Ingredient deleted successfully');
+          this.snackbar.success(this.transloco.translate('ingredients.deleted'));
           this.refresh();
         } catch (error) {
-          this.errorHandler.handle(error, 'Failed to delete ingredient');
+          this.errorHandler.handle(error, this.transloco.translate('ingredients.failedDelete'));
         }
       });
   }

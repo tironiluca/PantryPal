@@ -4,6 +4,7 @@ import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { ImageRecognitionDialog } from './image-recognition.dialog';
 import { ImageRecognitionService } from '../../core/services/image-recognition.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 class FakeImage {
   onload: (() => void) | null = null;
@@ -43,7 +44,7 @@ describe('ImageRecognitionDialog', () => {
     dialogRefSpy = { close: vi.fn() };
 
     await TestBed.configureTestingModule({
-      imports: [ImageRecognitionDialog, MatIconTestingModule],
+      imports: [translocoTesting(), ImageRecognitionDialog, MatIconTestingModule],
       providers: [
         { provide: ImageRecognitionService, useValue: recognitionSpy },
         { provide: SnackbarService, useValue: snackbarSpy },
@@ -185,7 +186,7 @@ describe('ImageRecognitionDialog', () => {
       await component.recognizeImage();
 
       expect(component.selectedPrediction()).toBe('apple');
-      expect(snackbarSpy.success).toHaveBeenCalledWith('Detected 1 possible items');
+      expect(snackbarSpy.success).toHaveBeenCalledWith('Detected 1 possible item');
       expect(component.recognizing()).toBe(false);
     });
 

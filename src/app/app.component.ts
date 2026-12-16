@@ -14,7 +14,7 @@ import { VoiceService } from './core/services/voice.service';
 import { SnackbarService } from './core/services/snackbar.service';
 import { SyncStatusComponent } from './shared/components/sync-status/sync-status.component';
 import { VoiceControlOverlayComponent } from './features/voice/voice-control-overlay.component';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 
 @Component({
   selector: 'pp-root',
@@ -41,6 +41,7 @@ export class AppComponent {
   private migration = inject(MigrationService);
   private voiceService = inject(VoiceService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
 
   voiceSupported = this.voiceService.isSupported();
 
@@ -68,7 +69,7 @@ export class AppComponent {
 
   toggleVoiceControl(): void {
     if (!this.voiceSupported) {
-      this.snackbar.warning('Voice commands are not supported in this browser');
+      this.snackbar.warning(this.transloco.translate('voice.notSupported'));
       return;
     }
 
@@ -76,7 +77,7 @@ export class AppComponent {
       this.voiceService.toggleListening();
     } catch (error) {
       console.error('Failed to toggle voice control:', error);
-      this.snackbar.error('Failed to start voice control');
+      this.snackbar.error(this.transloco.translate('voice.failedStart'));
     }
   }
 

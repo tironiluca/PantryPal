@@ -11,7 +11,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { NutritionService, DailyNutritionSummary } from '../../core/services/nutrition.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { NutritionReportsComponent } from './nutrition-reports.component';
@@ -43,6 +43,7 @@ import { NutritionGoalsDialog } from './nutrition-goals.dialog';
 export class NutritionDashboardComponent implements OnInit {
   private nutritionService = inject(NutritionService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
   private dialog = inject(MatDialog);
   private destroyRef = inject(DestroyRef);
 
@@ -73,7 +74,7 @@ export class NutritionDashboardComponent implements OnInit {
       if (result) {
         this.nutritionService.setGoals(result);
         this.loadTodayNutrition();
-        this.snackbar.success('Nutrition goals saved!');
+        this.snackbar.success(this.transloco.translate('nutrition.goalsSaved'));
       }
     });
   }

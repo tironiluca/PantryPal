@@ -1,4 +1,5 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { Router } from '@angular/router';
 import { createClient, SupabaseClient, User, Session, AuthError } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
@@ -22,6 +23,7 @@ export class AuthService {
   private router = inject(Router);
   private snackbar = inject(SnackbarService);
   private errorHandler = inject(ErrorHandlerService);
+  private transloco = inject(TranslocoService);
 
   private supabase: SupabaseClient;
   private initialized = false;
@@ -88,23 +90,23 @@ export class AuthService {
         // Handle auth events only after initialization
         switch (event) {
           case 'SIGNED_IN':
-            this.snackbar.success('Signed in successfully');
+            this.snackbar.success(this.transloco.translate('auth.signedIn'));
             // Navigation is handled by the calling component (LoginComponent, OAuth redirect)
             break;
           case 'SIGNED_OUT':
-            this.snackbar.info('Signed out');
+            this.snackbar.info(this.transloco.translate('auth.signedOut'));
             await this.router.navigate(['/auth/login']);
             break;
           case 'TOKEN_REFRESHED':
             console.log('Token refreshed');
             break;
           case 'USER_UPDATED':
-            this.snackbar.info('Profile updated');
+            this.snackbar.info(this.transloco.translate('auth.profileUpdated'));
             break;
         }
       });
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to initialize authentication');
+      this.errorHandler.handle(error, this.transloco.translate('auth.failedInit'));
     } finally {
       this.loadingSignal.set(false);
       this.initialized = true;
@@ -134,7 +136,7 @@ export class AuthService {
         // Create user profile in public.users table
         await this.createUserProfile(data.user, displayName);
 
-        this.snackbar.success('Account created! Please check your email to verify.');
+        this.snackbar.success(this.transloco.translate('auth.accountCreatedCheckEmail'));
         return { success: true };
       }
 
@@ -209,7 +211,7 @@ export class AuthService {
       this.currentUserSignal.set(null);
       this.currentSessionSignal.set(null);
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to sign out');
+      this.errorHandler.handle(error, this.transloco.translate('auth.failedSignOut'));
     }
   }
 
@@ -226,7 +228,7 @@ export class AuthService {
         throw error;
       }
 
-      this.snackbar.success('Password reset email sent. Please check your inbox.');
+      this.snackbar.success(this.transloco.translate('auth.resetEmailSentShort'));
       return { success: true };
     } catch (error) {
       const message = this.getAuthErrorMessage(error);
@@ -248,7 +250,7 @@ export class AuthService {
         throw error;
       }
 
-      this.snackbar.success('Password updated successfully');
+      this.snackbar.success(this.transloco.translate('auth.passwordUpdated'));
       return { success: true };
     } catch (error) {
       const message = this.getAuthErrorMessage(error);
@@ -347,21 +349,21 @@ export class AuthService {
       authError?.name === 'AuthRetryableFetchError' ||
       (typeof authError?.status === 'number' && authError.status >= 500)
     ) {
-      return 'The sign-in service is unavailable. Check your connection and try again later.';
+      return this.transloco.translate('auth.errors.unavailable');
     }
 
     // Common Supabase auth error messages
     switch (authError.message) {
       case 'Invalid login credentials':
-        return 'Invalid email or password';
+        return this.transloco.translate('auth.errors.invalidCredentials');
       case 'Email not confirmed':
-        return 'Please verify your email address before signing in';
+        return this.transloco.translate('auth.errors.emailNotConfirmed');
       case 'User already registered':
-        return 'An account with this email already exists';
+        return this.transloco.translate('auth.errors.alreadyRegistered');
       case 'Password should be at least 6 characters':
-        return 'Password must be at least 6 characters long';
+        return this.transloco.translate('auth.errors.passwordTooShort');
       default:
-        return authError.message || 'An authentication error occurred';
+        return authError.message || this.transloco.translate('auth.errors.generic');
     }
   }
 }

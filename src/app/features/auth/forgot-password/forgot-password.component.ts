@@ -10,10 +10,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth.service';
 
+import { TranslocoModule } from '@jsverse/transloco';
 @Component({
   selector: 'pp-forgot-password',
   standalone: true,
   imports: [
+    TranslocoModule,
     FormsModule,
     RouterLink,
     MatCardModule,

@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { NutritionReportsComponent } from './nutrition-reports.component';
 import { NutritionService, WeeklyNutritionReport } from '../../core/services/nutrition.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 function makeReport(overrides: Partial<WeeklyNutritionReport> = {}): WeeklyNutritionReport {
   return {
@@ -31,7 +31,7 @@ describe('NutritionReportsComponent', () => {
       imports: [
         NutritionReportsComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [{ provide: NutritionService, useValue: nutritionSpy }],
     }).compileComponents();

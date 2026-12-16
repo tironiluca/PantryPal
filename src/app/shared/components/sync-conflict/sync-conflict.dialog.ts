@@ -6,6 +6,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatChipsModule } from '@angular/material/chips';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { resolveDateLocale } from '../../../core/services/locale-date-adapter';
 
 export interface ConflictData {
   table: string;
@@ -27,51 +29,37 @@ export type ConflictResolution = 'keep-local' | 'keep-remote' | 'merge';
     MatCardModule,
     MatDividerModule,
     MatChipsModule,
+    TranslocoModule,
   ],
   templateUrl: './sync-conflict.dialog.html',
   styleUrls: ['./sync-conflict.dialog.scss'],
 })
 export class SyncConflictDialog {
+  private transloco = inject(TranslocoService);
+
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: ConflictData,
     private dialogRef: MatDialogRef<SyncConflictDialog>
   ) {}
 
   getEntityName(): string {
-    const names: Record<string, string> = {
-      ingredients: 'ingredient',
-      inventory: 'inventory item',
-      recipes: 'recipe',
-      recipe_ingredients: 'recipe ingredient',
-    };
-    return names[this.data.table] || 'item';
+    const known = ['ingredients', 'inventory', 'recipes', 'recipe_ingredients'];
+    const table = known.includes(this.data.table) ? this.data.table : 'other';
+    return this.transloco.translate(`conflict.entity.${table}`);
   }
 
   getDisplayFields(record: any): Array<{ key: string; label: string; value: any }> {
     const excludeFields = ['id', 'userId', 'syncedAt', 'version', 'isDeleted', 'createdAt', 'updatedAt', 'user_id', 'created_at', 'updated_at', 'synced_at'];
 
-    const fieldLabels: Record<string, string> = {
-      name: 'Name',
-      quantity: 'Quantity',
-      unit: 'Unit',
-      minRestock: 'Min Restock',
-      expiry: 'Expiry Date',
-      location: 'Location',
-      barcode: 'Barcode',
-      categoryId: 'Category',
-      ingredientId: 'Ingredient',
-      recipeId: 'Recipe',
-      steps: 'Steps',
-      defaultShelfLifeDays: 'Shelf Life (days)',
-      notifyStartDays: 'Notify Start (days)',
-      notifyRepeatDays: 'Notify Repeat (days)',
-    };
+    const translation = this.transloco.getTranslation(this.transloco.getActiveLang());
 
     return Object.keys(record)
       .filter(key => !excludeFields.includes(key))
       .map(key => ({
         key,
-        label: fieldLabels[key] || this.formatLabel(key),
+        label: `conflict.field.${key}` in translation
+          ? this.transloco.translate(`conflict.field.${key}`)
+          : this.formatLabel(key),
         value: this.formatValue(record[key]),
       }));
   }
@@ -89,7 +77,7 @@ export class SyncConflictDialog {
     }
 
     if (typeof value === 'boolean') {
-      return value ? 'Yes' : 'No';
+      return this.transloco.translate(value ? 'common.yes' : 'common.no');
     }
 
     if (typeof value === 'number') {
@@ -115,7 +103,7 @@ export class SyncConflictDialog {
 
     try {
       const date = new Date(dateString);
-      return date.toLocaleString();
+      return date.toLocaleString(resolveDateLocale(this.transloco.getActiveLang()));
     } catch {
       return dateString;
     }

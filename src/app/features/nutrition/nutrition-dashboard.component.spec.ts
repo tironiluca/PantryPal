@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { NutritionDashboardComponent } from './nutrition-dashboard.component';
+import { fakeTransloco } from '../../../testing/transloco-testing';
 
 function bare(): NutritionDashboardComponent & Record<string, any> {
   const component = Object.create(NutritionDashboardComponent.prototype) as NutritionDashboardComponent & Record<string, any>;
@@ -13,6 +14,7 @@ function bare(): NutritionDashboardComponent & Record<string, any> {
     setGoals: vi.fn(),
   };
   component.snackbar = { success: vi.fn() };
+  component.transloco = fakeTransloco();
   component.dialog = { open: vi.fn(() => ({ afterClosed: () => of(null) })) };
   component.destroyRef = { onDestroy: vi.fn(() => () => {}) };
   return component;

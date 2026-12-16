@@ -3,12 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserProfileService } from '../../../core/services/user-profile.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { of } from 'rxjs';
 import { ProfileComponent } from './profile.component';
+import { fakeTransloco, translocoTesting } from '../../../../testing/transloco-testing';
 
 function bare(): ProfileComponent & Record<string, any> {
   const component = Object.create(ProfileComponent.prototype) as ProfileComponent & Record<string, any>;
@@ -28,7 +28,7 @@ function bare(): ProfileComponent & Record<string, any> {
   };
   component.router = { navigate: vi.fn().mockResolvedValue(true) };
   component.snackbar = { error: vi.fn(), info: vi.fn() };
-  component.transloco = { translate: (key: string) => key };
+  component.transloco = fakeTransloco();
   component.dialog = { open: vi.fn(() => ({ afterClosed: () => of(true) })) };
   return component;
 }
@@ -188,7 +188,7 @@ describe('ProfileComponent', () => {
       await component.deleteAccount();
 
       expect(component.profileService.deleteAccount).not.toHaveBeenCalled();
-      expect(component.snackbar.info).toHaveBeenCalledWith('auth.accountDeletionCancelled');
+      expect(component.snackbar.info).toHaveBeenCalledWith('Account deletion cancelled');
     });
 
     it('deletes the account and returns to login after confirmation', async () => {
@@ -232,10 +232,7 @@ describe('ProfileComponent', () => {
         imports: [
           ProfileComponent,
           MatIconTestingModule,
-          TranslocoTestingModule.forRoot({
-            langs: { en: { common: { retry: 'Try again' }, auth: { signOut: 'Sign Out', profileLoadFailed: "We couldn't load your profile" } } },
-            translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-          }),
+          translocoTesting(),
         ],
         providers: [
           provideRouter([]),

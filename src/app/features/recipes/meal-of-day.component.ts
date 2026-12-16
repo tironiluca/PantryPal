@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { daysUntilExpiry } from '../../core/utils/expiry';
 
 import { MatCardModule } from '@angular/material/card';
@@ -9,6 +10,7 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { PluralPipe } from '../../shared/pipes/plural.pipe';
 import { DbService } from '../../core/services/db.service';
 import { UnitConverterService, Unit } from '../../core/services/unit-converter.service';
+import { DataEventsService } from '../../core/services/data-events.service';
 
 interface ScoredRecipe {
   recipe: any;
@@ -16,6 +18,8 @@ interface ScoredRecipe {
   missing: string[];
   availableCount: number;
   totalCount: number;
+  /** Raw points taken off because the recipe was suggested recently. */
+  penalty: number;
 }
 
 @Component({
@@ -36,9 +40,20 @@ export class MealOfDayComponent {
   totalCount = 0;
   expiringIngredients: string[] = [];
   private excludedRecipeIds: Set<string> = new Set();
+  /** The recently-suggested penalty the recipe on screen was scored with. */
+  private shownPenalty = 0;
 
   constructor() {
     this.selectBestRecipe();
+    const changeDetector = inject(ChangeDetectorRef);
+    inject(DataEventsService)
+      .on('recipes', 'recipe_ingredients', 'ingredients', 'inventory')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.reload();
+        // Plain fields under the OnPush home shell: a change outside a user action is not rendered unless marked.
+        changeDetector.markForCheck();
+      });
   }
 
   refreshSuggestion(): void {
@@ -48,9 +63,26 @@ export class MealOfDayComponent {
     this.selectBestRecipe();
   }
 
+  /**
+   * After a sync or an edit elsewhere: the same suggestion with fresh data, not a new one,
+   * which only "Get another suggestion" asks for. A new one is picked if its recipe is gone.
+   */
+  private reload(): void {
+    const current = this.recipe && this.db.queryByUser<{ id: string }>('recipes').find(r => r.id === this.recipe.id);
+    if (current) {
+      // Its own penalty again: being on screen marked it as suggested just now.
+      this.show(this.scoreRecipe(current, this.shownPenalty));
+    } else {
+      this.selectBestRecipe();
+    }
+  }
+
   private selectBestRecipe(): void {
     const recipes = this.db.queryByUser<any>('recipes');
-    if (recipes.length === 0) return;
+    if (recipes.length === 0) {
+      this.recipe = null;
+      return;
+    }
 
     // Score all recipes
     const scoredRecipes = recipes
@@ -69,20 +101,25 @@ export class MealOfDayComponent {
 
     // Select best match
     const best = scoredRecipes[0];
-    this.recipe = best.recipe;
-    this.missing = best.missing;
-    this.score = Math.round(best.score);
-    this.availableCount = best.availableCount;
-    this.totalCount = best.totalCount;
+    this.show(best);
 
     // Track as suggested
-    this.markAsSuggested(this.recipe.id);
-
-    // Find expiring ingredients used in this recipe
-    this.findExpiringIngredients(this.recipe.id);
+    this.markAsSuggested(best.recipe.id);
   }
 
-  private scoreRecipe(recipe: any): ScoredRecipe {
+  private show(scored: ScoredRecipe): void {
+    this.recipe = scored.recipe;
+    this.missing = scored.missing;
+    this.score = Math.round(scored.score);
+    this.availableCount = scored.availableCount;
+    this.totalCount = scored.totalCount;
+    this.shownPenalty = scored.penalty;
+
+    // Find expiring ingredients used in this recipe
+    this.findExpiringIngredients(scored.recipe.id);
+  }
+
+  private scoreRecipe(recipe: any, penalty = this.recentPenalty(recipe.id)): ScoredRecipe {
     let score = 0;
     const missing: string[] = [];
     const expiringUsed: string[] = [];
@@ -130,13 +167,7 @@ export class MealOfDayComponent {
     }
 
     // Penalty for recently suggested recipes
-    const lastSuggested = localStorage.getItem(`recipe-suggested-${recipe.id}`);
-    if (lastSuggested) {
-      const daysSince = (Date.now() - Number(lastSuggested)) / 86400000;
-      if (daysSince < 7) {
-        score -= 10 * (7 - daysSince);
-      }
-    }
+    score -= penalty;
 
     // Normalize score to 0-100 range
     const maxScore = totalCount * 15; // 10 points + 5 bonus per ingredient
@@ -148,7 +179,16 @@ export class MealOfDayComponent {
       missing,
       availableCount,
       totalCount,
+      penalty,
     };
+  }
+
+  /** Raw points off for a recipe suggested in the last 7 days, fading as days pass. */
+  private recentPenalty(recipeId: string): number {
+    const lastSuggested = localStorage.getItem(`recipe-suggested-${recipeId}`);
+    if (!lastSuggested) return 0;
+    const daysSince = (Date.now() - Number(lastSuggested)) / 86400000;
+    return daysSince < 7 ? 10 * (7 - daysSince) : 0;
   }
 
   private getDaysUntil(dateStr: string): number {

@@ -5,6 +5,7 @@ import { UserProfileService } from './user-profile.service';
 import { SnackbarService } from './snackbar.service';
 import { ErrorHandlerService } from './error-handler.service';
 import { HouseholdService } from './household.service';
+import { DataEventsService, DataTable } from './data-events.service';
 import { TranslocoService } from '@jsverse/transloco';
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'offline';
@@ -28,6 +29,7 @@ export class SyncService {
   private errorHandler = inject(ErrorHandlerService);
   private householdService = inject(HouseholdService);
   private transloco = inject(TranslocoService);
+  private dataEvents = inject(DataEventsService);
 
   private supabase = this.auth.getSupabaseClient();
 
@@ -42,7 +44,7 @@ export class SyncService {
   isSyncing = this.isSyncingSignal.asReadonly();
 
   // Tables to sync (in order of dependencies)
-  private readonly SYNC_TABLES = [
+  private readonly SYNC_TABLES: readonly DataTable[] = [
     'ingredient_categories',
     'ingredients',
     'inventory',
@@ -406,6 +408,10 @@ export class SyncService {
       ).map(r => r.id);
     };
 
+    // Tables whose local rows this pull changed. Open lists are told once every table is in, so a
+    // list that joins several tables (inventory and ingredients) never re-reads a half-pulled set.
+    const changedTables: DataTable[] = [];
+
     for (const table of this.SYNC_TABLES) {
       try {
         const isChild = this.CHILD_TABLES.has(table);
@@ -504,6 +510,7 @@ export class SyncService {
         // One transaction and one persist per table
         if (statements.length > 0) {
           await this.db.execBatch(statements);
+          changedTables.push(table);
         }
         this.db.setSyncCursor(userId, table, nextCursor);
 
@@ -519,6 +526,9 @@ export class SyncService {
         this.db.logSync(table, 'pull', '', false, errorMsg);
       }
     }
+
+    // Also when a later table failed: what was applied is on this device either way.
+    changedTables.forEach(table => this.dataEvents.emit(table, 'sync'));
 
     if (backfillIds.length > 0 && errors.length === 0) {
       this.db.clearHouseholdBackfill(userId, backfillIds);

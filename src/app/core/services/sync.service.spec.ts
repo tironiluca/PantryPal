@@ -68,6 +68,7 @@ function bare(): SyncService & Record<string, any> {
     getHouseholdUserIds: vi.fn().mockResolvedValue(['u1']),
   };
   service.db = makeDb();
+  service.dataEvents = { emit: vi.fn() };
   service.supabase = { from: vi.fn(() => supabaseTable()) };
   return service;
 }
@@ -614,6 +615,68 @@ describe('SyncService', () => {
       await service.syncNow();
 
       expect(service.isSyncing()).toBe(false);
+    });
+  });
+
+  describe('change events', () => {
+    const row = (id: string) => ({ id, user_id: 'u1', updated_at: '2026-02-01T00:00:00Z', version: 1 });
+
+    it('tells open lists which tables a pull changed, after every table is in', async () => {
+      const service = bare();
+      service.auth = { getCurrentUserId: () => 'u1' };
+      routeTables(service, {
+        ingredients: supabaseTable({ pages: [[row('i1')]] }),
+        inventory: supabaseTable({ pages: [[row('v1')]] }),
+      });
+
+      await service.syncNow();
+
+      expect(service.dataEvents.emit.mock.calls).toEqual([['ingredients', 'sync'], ['inventory', 'sync']]);
+      // Not between tables: a list joining inventory and ingredients would read a half-pulled set.
+      const lastBatch = Math.max(...service.db.execBatch.mock.invocationCallOrder);
+      expect(Math.min(...service.dataEvents.emit.mock.invocationCallOrder)).toBeGreaterThan(lastBatch);
+    });
+
+    it('tells no list when the pull changed nothing locally', async () => {
+      const service = bare();
+      service.auth = { getCurrentUserId: () => 'u1' };
+      // Rows that are already applied, and a row whose unpushed local edit wins.
+      service.db = makeDb({
+        query: vi.fn((_sql: string, [id]: string[]) => [id === 'i1'
+          ? { id, updatedAt: '2026-02-01T00:00:00.000Z', syncedAt: '2026-02-01T00:00:05.000Z', version: 1 }
+          : { id, updatedAt: '2026-03-01T00:00:00Z', syncedAt: '2026-01-01T00:00:00Z', version: 2 }]),
+      });
+      routeTables(service, { ingredients: supabaseTable({ pages: [[row('i1')]] }), inventory: supabaseTable({ pages: [[row('v1')]] }) });
+
+      const result = await service.syncNow();
+
+      expect(result.conflictCount).toBe(1);
+      expect(service.dataEvents.emit).not.toHaveBeenCalled();
+    });
+
+    it('still tells lists about tables applied before a later table failed', async () => {
+      const service = bare();
+      service.auth = { getCurrentUserId: () => 'u1' };
+      routeTables(service, {
+        ingredients: supabaseTable({ pages: [[row('i1')]] }),
+        inventory: supabaseTable({ error: { message: 'network down' } }),
+      });
+
+      const result = await service.syncNow();
+
+      expect(result.success).toBe(false);
+      expect(service.dataEvents.emit.mock.calls).toEqual([['ingredients', 'sync']]);
+    });
+
+    it('does not tell lists about a table whose rows could not be applied', async () => {
+      const service = bare();
+      service.auth = { getCurrentUserId: () => 'u1' };
+      service.db = makeDb({ execBatch: vi.fn().mockRejectedValue(new Error('disk full')) });
+      routeTables(service, { ingredients: supabaseTable({ pages: [[row('i1')]] }) });
+
+      await service.syncNow();
+
+      expect(service.dataEvents.emit).not.toHaveBeenCalled();
     });
   });
 

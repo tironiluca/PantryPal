@@ -11,7 +11,8 @@ export type DataTable =
   | 'nutrition_logs'
   | 'nutrition_goals';
 
-export type DataOperation = 'create' | 'update' | 'delete';
+/** `sync`: rows of the table were pulled from, or removed to match, the cloud; no single id. */
+export type DataOperation = 'create' | 'update' | 'delete' | 'sync';
 
 export interface DataEvent {
   table: DataTable;
@@ -21,14 +22,14 @@ export interface DataEvent {
 
 /**
  * Lightweight event bus for data changes.
- * Components emit after any CRUD operation; list components
- * subscribe to relevant tables and reload their data automatically.
+ * Components emit after any CRUD operation, and sync after it changes local rows;
+ * list components subscribe to relevant tables and reload their data automatically.
  */
 @Injectable({ providedIn: 'root' })
 export class DataEventsService {
   private events$ = new Subject<DataEvent>();
 
-  /** Emit after a successful CRUD operation */
+  /** Emit after a successful CRUD operation, or a sync that changed the table's rows */
   emit(table: DataTable, operation: DataOperation, id?: string): void {
     this.events$.next({ table, operation, id });
   }

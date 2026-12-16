@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { WeeklyShoppingListComponent } from './weekly-shopping-list.component';
 import { ShoppingListItem } from '../../core/services/meal-plan.service';
 import { fakePlural, fakeTransloco } from '../../../testing/transloco-testing';
+import { DataEventsService } from '../../core/services/data-events.service';
 
 function fakeFormGroup(initial: { startDate: Date | null; endDate: Date | null }) {
   const group: any = {
@@ -69,6 +70,26 @@ describe('WeeklyShoppingListComponent', () => {
       );
       expect(component.shoppingList()).toBe(list);
     });
+  });
+
+  it('reloads when the data behind it changes, e.g. after a sync, keeping ticked items', () => {
+    const component = bare();
+    const events = new DataEventsService();
+    component.dataEvents = events;
+    component.destroyRef = { onDestroy: () => () => undefined };
+    component.fb = { group: (config: any) => fakeFormGroup({ startDate: config.startDate[0], endDate: config.endDate[0] }) };
+    component.ngOnInit();
+    component.checkedItemIds.set(new Set(['milk']));
+    component.mealPlanService.getShoppingListForPeriod.mockReturnValue([item()]);
+
+    events.emit('inventory', 'sync');
+
+    expect(component.shoppingList()).toEqual([item()]);
+    expect(component.checkedItemIds()).toEqual(new Set(['milk']));
+
+    const loads = component.mealPlanService.getShoppingListForPeriod.mock.calls.length;
+    events.emit('nutrition_logs', 'update');
+    expect(component.mealPlanService.getShoppingListForPeriod).toHaveBeenCalledTimes(loads);
   });
 
   it('onDateChange reloads the shopping list', () => {

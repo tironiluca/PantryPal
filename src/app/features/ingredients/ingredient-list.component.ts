@@ -75,8 +75,9 @@ export class IngredientListComponent {
 
   constructor() {
     this.refresh();
+    // Categories too: each card shows its category's name.
     this.dataEvents
-      .on('ingredients')
+      .on('ingredients', 'ingredient_categories')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refresh());
 

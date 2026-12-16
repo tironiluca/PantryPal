@@ -25,12 +25,23 @@
       margin-top: 1.5rem;
     }
 
+    // A native button (role="checkbox"): reset the browser's button look.
     .cart-card {
+      font: inherit;
+      color: inherit;
+      text-align: start;
+      width: 100%;
       display: flex;
       align-items: flex-start;
       gap: 12px;
       cursor: pointer;
       user-select: none;
+
+      .cart-card__check,
+      .cart-card__body,
+      .list-card__title {
+        display: block;
+      }
 
       .cart-card__check {
         flex-shrink: 0;
@@ -55,11 +66,11 @@
         transform: scale(1.15);
       }
 
+      // Bought items are struck through and muted by colour, not opacity: faded text fails contrast.
       &.checked {
-        opacity: 0.5;
-
         .list-card__title {
           text-decoration: line-through;
+          color: var(--mat-sys-on-surface-variant);
         }
 
         .cart-card__check mat-icon {

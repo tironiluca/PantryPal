@@ -177,6 +177,18 @@ describe('MealPlanCalendarComponent', () => {
       expect(days[2].meals.lunch).toHaveLength(1);
       expect(days[0].meals.lunch).toHaveLength(0);
     });
+
+    it('names each day in full for screen readers, in the app language (U8)', () => {
+      const { component, transloco } = create();
+      const monday = () => component.calendarDays().find((d: any) => d.dateString === '2026-06-15');
+
+      expect(monday().label).toBe('Monday, June 15');
+      expect(transloco.translate('mealPlan.addSlotOn', { type: 'Lunch', date: monday().label }))
+        .toBe('Add Lunch on Monday, June 15');
+
+      transloco.setActiveLang('it');
+      expect(monday().label).toBe('lunedì 15 giugno');
+    });
   });
 
   describe('loadMealPlans / navigation', () => {

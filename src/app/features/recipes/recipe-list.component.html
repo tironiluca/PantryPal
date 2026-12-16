@@ -18,12 +18,15 @@
   } @else if (filteredRows.length > 0) {
     <div class="list-card-grid">
       @for (r of filteredRows; track r.id) {
-        <div class="list-card animate-in" (click)="edit(r)">
+        <div class="list-card animate-in">
           @if (r.imageUrl) {
-            <img class="recipe-image" [src]="r.imageUrl" [alt]="r.name" loading="lazy">
+            <!-- Decorative: the title below names the recipe. -->
+            <img class="recipe-image" [src]="r.imageUrl" alt="" loading="lazy">
           }
 
-          <div class="list-card__title">{{ r.name }}</div>
+          <div class="list-card__title">
+            <button type="button" class="list-card__open" (click)="edit(r)">{{ r.name }}</button>
+          </div>
 
           <div class="list-card__meta">
             <mat-chip-set>
@@ -46,11 +49,13 @@
             </mat-chip-set>
           </div>
 
-          <div class="list-card__actions" (click)="$event.stopPropagation()">
-            <button mat-icon-button (click)="edit(r)" [matTooltip]="t('common.edit')">
+          <div class="list-card__actions">
+            <button mat-icon-button (click)="edit(r)" [matTooltip]="t('common.edit')"
+                    [attr.aria-label]="t('common.editItem', { name: r.name })">
               <mat-icon>edit</mat-icon>
             </button>
-            <button mat-icon-button color="warn" (click)="remove(r)" [matTooltip]="t('common.delete')">
+            <button mat-icon-button color="warn" (click)="remove(r)" [matTooltip]="t('common.delete')"
+                    [attr.aria-label]="t('common.deleteItem', { name: r.name })">
               <mat-icon>delete</mat-icon>
             </button>
           </div>

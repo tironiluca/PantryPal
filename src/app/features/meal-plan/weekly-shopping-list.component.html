@@ -143,6 +143,7 @@
                 >
                   <mat-checkbox
                     matListItemMeta
+                    [aria-label]="item.ingredientName"
                     [checked]="isChecked(item.ingredientId)"
                     (change)="toggleCheck(item.ingredientId)"
                   ></mat-checkbox>

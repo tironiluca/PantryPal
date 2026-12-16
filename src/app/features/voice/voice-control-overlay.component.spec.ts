@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { signal } from '@angular/core';
+import { InteractivityChecker } from '@angular/cdk/a11y';
 import { Subject } from 'rxjs';
 import { VoiceControlOverlayComponent } from './voice-control-overlay.component';
 import { VoiceService, VoiceTranscript } from '../../core/services/voice.service';
@@ -40,6 +41,11 @@ describe('VoiceControlOverlayComponent', () => {
         { provide: VoiceService, useValue: voiceSpy },
         { provide: VoiceCommandService, useValue: commandSpy },
         { provide: SnackbarService, useValue: snackbarSpy },
+        // jsdom has no layout, so the focus trap would find nothing visible to focus.
+        {
+          provide: InteractivityChecker,
+          useValue: { isFocusable: () => true, isTabbable: () => true, isVisible: () => true, isDisabled: () => false },
+        },
       ],
     }).compileComponents();
 
@@ -155,6 +161,56 @@ describe('VoiceControlOverlayComponent', () => {
     it('stops listening', () => {
       component.onOverlayClick();
       expect(voiceSpy.stopListening).toHaveBeenCalled();
+    });
+  });
+
+  describe('keyboard and screen readers (U8)', () => {
+    it('is a labelled modal dialog', () => {
+      const dialog = fixture.nativeElement.querySelector('.voice-container');
+      expect(dialog.getAttribute('role')).toBe('dialog');
+      expect(dialog.getAttribute('aria-modal')).toBe('true');
+      expect(dialog.getAttribute('aria-label')).toBe('Listening...');
+    });
+
+    it('closes on Escape', () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(voiceSpy.stopListening).toHaveBeenCalled();
+    });
+
+    it('ignores Escape while closed', () => {
+      voiceSpy.listening.set(false);
+      fixture.detectChanges();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(voiceSpy.stopListening).not.toHaveBeenCalled();
+    });
+
+    it('a click inside the panel does not close it; a click on the backdrop does', () => {
+      fixture.nativeElement.querySelector('.listening-text').click();
+      expect(voiceSpy.stopListening).not.toHaveBeenCalled();
+      fixture.nativeElement.querySelector('.voice-overlay').click();
+      expect(voiceSpy.stopListening).toHaveBeenCalled();
+    });
+
+    it('moves focus to the stop button on open and back to the trigger on close', async () => {
+      voiceSpy.listening.set(false);
+      fixture.detectChanges();
+      const trigger = document.createElement('button');
+      document.body.append(trigger, fixture.nativeElement);
+      trigger.focus();
+
+      // TestBed.tick() runs change detection and the after-render hooks, like the app does.
+      voiceSpy.listening.set(true);
+      TestBed.tick();
+      await fixture.whenStable();
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Stop listening');
+
+      voiceSpy.listening.set(false);
+      TestBed.tick();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(trigger);
+
+      trigger.remove();
+      fixture.nativeElement.remove();
     });
   });
 

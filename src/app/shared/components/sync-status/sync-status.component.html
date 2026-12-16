@@ -13,7 +13,8 @@
       [class.offline]="syncService.syncStatus() === 'offline'"
     >
       @if (syncService.isSyncing()) {
-        <mat-spinner diameter="24"></mat-spinner>
+        <!-- An icon, not a spinner: a progressbar inside a button is a nested control, and the button's label says "Syncing". -->
+        <mat-icon aria-hidden="true" class="sync-spin">sync</mat-icon>
       } @else {
         <mat-icon
           aria-hidden="true"

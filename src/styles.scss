@@ -331,6 +331,7 @@ button, a, [role="button"] {
 }
 
 .list-card {
+  position: relative;
   background: var(--pp-surface);
   border-radius: var(--border-radius-lg);
   padding: var(--spacing-md);
@@ -352,6 +353,51 @@ button, a, [role="button"] {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  // The card's button: a real <button> for keyboard and screen reader users,
+  // whose ::after covers the card so a click anywhere on it still opens it.
+  // The layer sits above the chips (Material positions them), and the card's
+  // own controls sit above the layer: `.list-card__actions`, and on devices
+  // that can hover, `.list-card__raised` chips, so their tooltips show. On a
+  // touch screen a tap on those chips opens the card like any other.
+  .list-card__open {
+    all: unset;
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--pp-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .list-card__actions {
+    position: relative;
+    z-index: 3;
+  }
+
+  @media (hover: hover) {
+    .list-card__raised {
+      position: relative;
+      z-index: 3;
+    }
   }
 
   .list-card__meta {

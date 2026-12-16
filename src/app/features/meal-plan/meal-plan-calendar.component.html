@@ -76,17 +76,15 @@
                   <div class="meal-slot" [attr.data-meal-type]="mealType">
                     @if (day.meals[mealType].length > 0) {
                       @for (meal of day.meals[mealType]; track meal.id) {
-                        <div
-                          class="meal-item"
-                          [class.completed]="meal.completed"
-                          [matTooltip]="getMealTooltip(meal)"
-                          (click)="editMeal(meal)"
-                        >
+                        <!-- The name is the meal's button; its hit area covers the whole item. -->
+                        <div class="meal-item" [class.completed]="meal.completed">
                           <div class="meal-icon">
-                            <mat-icon>{{ getMealIcon(mealType) }}</mat-icon>
+                            <mat-icon aria-hidden="true">{{ meal.completed ? 'check_circle' : getMealIcon(mealType) }}</mat-icon>
                           </div>
                           <div class="meal-content">
-                            <span class="meal-name">{{ meal.recipeName || t('mealPlan.unknownRecipe') }}</span>
+                            <button type="button" class="meal-name" [matTooltip]="getMealTooltip(meal)" (click)="editMeal(meal)">
+                              {{ meal.recipeName || t('mealPlan.unknownRecipe') }}
+                            </button>
                             @if (meal.servings > 1) {
                               <span class="servings">×{{ meal.servings }}</span>
                             }
@@ -95,7 +93,7 @@
                             mat-icon-button
                             class="meal-menu-btn"
                             [matMenuTriggerFor]="mealMenu"
-                            (click)="$event.stopPropagation()"
+                            [attr.aria-label]="t('mealPlan.mealActions', { meal: meal.recipeName || t('mealPlan.unknownRecipe') })"
                           >
                             <mat-icon>more_vert</mat-icon>
                           </button>
@@ -117,10 +115,13 @@
                         </div>
                       }
                     } @else {
-                      <div class="empty-slot" (click)="addMealToSlot(day.dateString, mealType)">
-                        <mat-icon>{{ getMealIcon(mealType) }}</mat-icon>
+                      <!-- Out of the Tab order: the grid has up to 168 of these. Keyboard users add a meal with
+                           the header's "Add Meal", which asks for the day; screen readers can still press it. -->
+                      <button type="button" class="empty-slot" tabindex="-1" (click)="addMealToSlot(day.dateString, mealType)"
+                              [attr.aria-label]="t('mealPlan.addSlotOn', { type: t('mealPlan.' + mealType), date: day.label })">
+                        <mat-icon aria-hidden="true">{{ getMealIcon(mealType) }}</mat-icon>
                         <span class="add-hint">{{ t('mealPlan.addSlot', { type: t('mealPlan.' + mealType) }) }}</span>
-                      </div>
+                      </button>
                     }
                   </div>
                 }

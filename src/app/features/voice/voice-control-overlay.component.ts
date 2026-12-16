@@ -1,5 +1,6 @@
 import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +16,7 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
   selector: 'pp-voice-control-overlay',
   standalone: true,
   imports: [
+    CdkTrapFocus,
     TranslocoModule,
     MatIconModule,
     MatButtonModule,
@@ -24,6 +26,7 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
   ],
   templateUrl: './voice-control-overlay.component.html',
   styleUrls: ['./voice-control-overlay.component.scss'],
+  host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class VoiceControlOverlayComponent implements OnInit {
   private voiceService = inject(VoiceService);
@@ -101,6 +104,10 @@ export class VoiceControlOverlayComponent implements OnInit {
 
   onOverlayClick(): void {
     this.stopListening();
+  }
+
+  onEscape(): void {
+    if (this.isListening()) this.stopListening();
   }
 
   showHelp(): void {

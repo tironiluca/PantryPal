@@ -31,17 +31,18 @@
           </div>
           <div class="list-card-grid">
             @for (item of uncheckedMinRestock(); track item.ingredientId) {
-              <div class="list-card cart-card" (click)="toggleChecked(item.ingredientId)">
-                <div class="cart-card__check">
-                  <mat-icon>radio_button_unchecked</mat-icon>
-                </div>
-                <div class="cart-card__body">
-                  <div class="list-card__title">{{ item.ingredientName }}</div>
+              <button type="button" class="list-card cart-card" role="checkbox" [attr.aria-checked]="false"
+                      [attr.data-cart-item]="item.ingredientId" (click)="toggleChecked(item.ingredientId, $event)">
+                <span class="cart-card__check">
+                  <mat-icon aria-hidden="true">radio_button_unchecked</mat-icon>
+                </span>
+                <span class="cart-card__body">
+                  <span class="list-card__title">{{ item.ingredientName }}</span>
                   <mat-chip-set>
                     <mat-chip>{{ item.suggestedQty | number:'1.0-2' }} {{ item.unit | ppUnit: item.suggestedQty }}</mat-chip>
                   </mat-chip-set>
-                </div>
-              </div>
+                </span>
+              </button>
             }
           </div>
         }
@@ -53,17 +54,18 @@
           </div>
           <div class="list-card-grid">
             @for (item of uncheckedExpired(); track item.ingredientId) {
-              <div class="list-card cart-card" (click)="toggleChecked(item.ingredientId)">
-                <div class="cart-card__check">
-                  <mat-icon>radio_button_unchecked</mat-icon>
-                </div>
-                <div class="cart-card__body">
-                  <div class="list-card__title">{{ item.ingredientName }}</div>
+              <button type="button" class="list-card cart-card" role="checkbox" [attr.aria-checked]="false"
+                      [attr.data-cart-item]="item.ingredientId" (click)="toggleChecked(item.ingredientId, $event)">
+                <span class="cart-card__check">
+                  <mat-icon aria-hidden="true">radio_button_unchecked</mat-icon>
+                </span>
+                <span class="cart-card__body">
+                  <span class="list-card__title">{{ item.ingredientName }}</span>
                   <mat-chip-set>
                     <mat-chip class="expiry-expired">{{ t('inventory.expired') }}</mat-chip>
                   </mat-chip-set>
-                </div>
-              </div>
+                </span>
+              </button>
             }
           </div>
         }
@@ -76,12 +78,13 @@
           </div>
           <div class="list-card-grid">
             @for (item of checkedItems(); track item.ingredientId) {
-              <div class="list-card cart-card checked" (click)="toggleChecked(item.ingredientId)">
-                <div class="cart-card__check">
-                  <mat-icon>check_circle</mat-icon>
-                </div>
-                <div class="cart-card__body">
-                  <div class="list-card__title">{{ item.ingredientName }}</div>
+              <button type="button" class="list-card cart-card checked" role="checkbox" [attr.aria-checked]="true"
+                      [attr.data-cart-item]="item.ingredientId" (click)="toggleChecked(item.ingredientId, $event)">
+                <span class="cart-card__check">
+                  <mat-icon aria-hidden="true">check_circle</mat-icon>
+                </span>
+                <span class="cart-card__body">
+                  <span class="list-card__title">{{ item.ingredientName }}</span>
                   <mat-chip-set>
                     <mat-chip>
                       {{ item.reason === 'min-restock'
@@ -89,8 +92,8 @@
                           : t('inventory.expired') }}
                     </mat-chip>
                   </mat-chip-set>
-                </div>
-              </div>
+                </span>
+              </button>
             }
           </div>
         }

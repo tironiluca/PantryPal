@@ -33,11 +33,8 @@ module.exports = tseslint.config(
   },
   {
     files: ['src/**/*.html'],
+    // The accessibility set errors on clickable elements that a keyboard cannot reach or
+    // trigger (U8). Use a <button>, or a card's `.list-card__open` button, instead.
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
-    rules: {
-      // Clickable cards without keyboard support; tracked for the accessibility pass (plan F9).
-      '@angular-eslint/template/click-events-have-key-events': 'warn',
-      '@angular-eslint/template/interactive-supports-focus': 'warn',
-    },
   },
 );

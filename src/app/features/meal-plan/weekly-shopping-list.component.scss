@@ -121,11 +121,11 @@
           background-color: var(--hover-color);
         }
 
+        // Muted by colour, not opacity: faded text fails contrast.
         &.checked {
-          opacity: 0.6;
-
           .item-name {
             text-decoration: line-through;
+            color: var(--mat-sys-on-surface-variant);
           }
         }
 

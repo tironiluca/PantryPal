@@ -67,7 +67,7 @@ These cannot be done from the repository. Until they are, the related features s
 | B7 Storage fallback | **Done, verified** | Data stays readable when saving fails; a blocking alert when SQLite cannot start |
 | B8 Schema source | **Done** | Migrations are the only schema; 001 no longer drops tables; 003 marked superseded |
 | B9 Hygiene | **Mostly done** | Logs untracked, README rewritten, ESLint added. Service messages are still English-only |
-| A1 Sync redesign | Partly done (B3, server timestamps in 004) | Version-checked upserts and nutrition sync wait for the live schema |
+| A1 Sync redesign | Partly done (B3, server timestamps in 004) | Open screens refresh after a pull (2026-12-16). Version-checked upserts and nutrition sync wait for the live schema |
 | A2 Household ownership | Read-only sharing done locally | Members' rows (including recipe ingredients) are visible and read-only; a new member's existing rows are back-filled. Shared editing needs `household_id`, which waits for the live schema |
 | A3 Supabase as code | Partly done | Migration tests in CI with an auth shim. Generated types and a local Supabase stack need the live schema |
 | A4 Edge Functions | `recipe-proxy` written, **not deployed** | `delete-account` is not needed (it is a database function); `send-invitation` is not started |
@@ -389,6 +389,14 @@ Replace timestamp-diff sync with an explicit protocol:
 - **One documented conflict policy.** For example, last-writer-wins per row for most tables, with `SyncConflictDialog` reserved for inventory quantity. Wire the dialog or delete it.
 - **Efficient apply.** Paginate pulls (`range()`), apply each page in one `execBatch()`, and persist once per sync.
 - **Error handling.** Partial failure is reported as an error with a retry, and the cursor never advances past a failed table.
+- **Open screens show what a pull changed.** Done 2026-12-16 (found in U8).
+  - After a pull, the sync emits a `sync` data event for each table whose local rows changed. It emits once every table is in, so a screen that joins tables never reads a half-pulled set. Tables applied before a later table failed are included.
+  - Removing a former household member's rows emits the same events.
+  - Screens that did not listen now do: ingredient categories (the ingredient list), the weekly shopping list, Meal of the Day, the use-it-up banner and the Diet advice tab (its suggested recipes). Ticked shopping-list and cart items stay ticked, and a dismissed banner stays dismissed. Lists track rows by id, so a background refresh keeps focus and open menus.
+  - Meal of the Day keeps the recipe it shows and updates its data. It only picks a new one if that recipe is gone; "Get another suggestion" still picks a new one.
+  - `e2e/sync-refresh.spec.ts` opens each list screen first on a new device and expects the pulled rows without navigating. It also changes a row remotely while a screen is open and expects the new value after a manual sync. Every case failed before the fix.
+  - Nutrition logs and goals are not synced yet (see Scope), so screens that read only them need no event.
+  - Known, accepted: a screen that reads several tables reloads once per changed table (the shopping list up to five times in one sync). Each reload is a local query.
 - **Scope.** Add `nutrition_logs`, `nutrition_goals`, and user settings to the synced set.
 - **Later.** Optionally use Supabase Realtime for live household updates once the above is correct.
 
@@ -915,7 +923,7 @@ These appeared in English in the Italian session, as did the household descripti
 - **Auth screens.** Login, register and password reset are outside `/home` and are not scanned.
 - **Duplicate tab stops.** A card's title button and its edit button do the same thing, so keyboard users pass two stops per card. The edit button stays, for pointer users who look for it.
 - **Month grid by keyboard.** A keyboard user cannot pick a day in the grid itself; "Add Meal" asks for the day instead. Arrow keys between days (a roving tabindex) would make the grid navigable with one Tab stop.
-- **Found, not fixed: lists do not refresh after a sync.** The seeding spike showed it. After the first sync pulled a row, the header said "Last synced just now", but the open list still showed the old rows until the next navigation. List screens read the database when they open, and a pull does not notify them. On a new device the first screen looks empty until you move away and back. The sync should emit a data event for each table it changes. This belongs with A1 (sync), not U8.
+- **Found here, fixed after U8: lists did not refresh after a sync.** The seeding spike showed it. After the first sync pulled a row, the header said "Last synced just now", but the open list still showed the old rows until the next navigation. On a new device the first screen looked empty until you moved away and back. Fixed under A1: the sync now emits a data event for each table it changes.
 
 ### U9. Colour palette and tokens - P1, Local
 

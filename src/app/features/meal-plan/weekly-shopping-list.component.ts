@@ -1,4 +1,5 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -24,6 +25,7 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { addDays, startOfWeek } from '../../core/utils/week';
 import { toLocalDateString } from '../../core/utils/expiry';
 import { PluralService } from '../../core/services/plural.service';
+import { DataEventsService } from '../../core/services/data-events.service';
 
 @Component({
   selector: 'pp-weekly-shopping-list',
@@ -61,6 +63,8 @@ export class WeeklyShoppingListComponent implements OnInit {
   private dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private transloco = inject(TranslocoService);
   private plural = inject(PluralService);
+  private dataEvents = inject(DataEventsService);
+  private destroyRef = inject(DestroyRef);
 
   private t(key: string, params?: Record<string, unknown>): string {
     return this.transloco.translate(`shoppingList.${key}`, params);
@@ -83,6 +87,11 @@ export class WeeklyShoppingListComponent implements OnInit {
     });
 
     this.loadShoppingList();
+    // After the form exists: loadShoppingList reads its dates. Ticked items are kept.
+    this.dataEvents
+      .on('meal_plans', 'recipes', 'recipe_ingredients', 'ingredients', 'inventory')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadShoppingList());
   }
 
   loadShoppingList(): void {

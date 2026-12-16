@@ -4,6 +4,7 @@ import { MealOfDayComponent } from './meal-of-day.component';
 import { DbService } from '../../core/services/db.service';
 import { UnitConverterService } from '../../core/services/unit-converter.service';
 import { translocoTesting } from '../../../testing/transloco-testing';
+import { DataEventsService } from '../../core/services/data-events.service';
 
 interface RecipeIngredient { ingredientId: string; quantity: number; unit: string }
 
@@ -139,6 +140,67 @@ describe('MealOfDayComponent', () => {
     await setup();
 
     expect(component.score).toBe(0);
+  });
+
+  describe('after a sync or an edit elsewhere', () => {
+    const pancakes = { id: 'r1', name: 'Pancakes' };
+    const toast = { id: 'r2', name: 'Toast' };
+
+    async function setupTwoRecipes() {
+      dbSpy = makeDb({
+        recipes: [pancakes, toast],
+        ingredientsByRecipe: { r1: [{ ingredientId: 'flour', quantity: 2, unit: 'cup' }], r2: [{ ingredientId: 'bread', quantity: 1, unit: 'pcs' }] },
+        inventoryByIngredient: { flour: { name: 'Flour', inventory: [{ quantity: 3, unit: 'cup' }] }, bread: { name: 'Bread', inventory: [] } },
+      });
+      unitConverterSpy = { sumQuantities: vi.fn((items: unknown[]) => (items.length > 0 ? 3 : 0)) };
+      await setup();
+      expect(component.recipe.id).toBe('r1');
+      expect(component.score).toBe(67);
+    }
+
+    const emit = () => TestBed.inject(DataEventsService).emit('inventory', 'sync');
+
+    it('keeps the suggestion and its score: being shown does not count against it', async () => {
+      await setupTwoRecipes();
+
+      emit();
+
+      expect(component.recipe.id).toBe('r1');
+      expect(component.score).toBe(67);
+    });
+
+    it('shows the suggestion\'s fresh data', async () => {
+      await setupTwoRecipes();
+      dbSpy.queryByUser.mockReturnValue([{ ...pancakes, name: 'Crêpes' }, toast]);
+      dbSpy.getIngredientInventory.mockReturnValue({ name: 'Flour', inventory: [] });
+
+      emit();
+
+      expect(component.recipe.name).toBe('Crêpes');
+      expect(component.score).toBe(0);
+      expect(component.missing).toEqual(['Flour']);
+    });
+
+    it('picks a new suggestion when its recipe is gone, and clears it when none is left', async () => {
+      await setupTwoRecipes();
+      dbSpy.queryByUser.mockReturnValue([toast]);
+
+      emit();
+      expect(component.recipe.id).toBe('r2');
+
+      dbSpy.queryByUser.mockReturnValue([]);
+      emit();
+      expect(component.recipe).toBeNull();
+    });
+
+    it('ignores tables it does not read', async () => {
+      await setupTwoRecipes();
+      dbSpy.queryByUser.mockClear();
+
+      TestBed.inject(DataEventsService).emit('meal_plans', 'sync');
+
+      expect(dbSpy.queryByUser).not.toHaveBeenCalled();
+    });
   });
 
   describe('refreshSuggestion', () => {

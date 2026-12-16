@@ -72,12 +72,18 @@ function seedRows(): Record<string, object[]> {
   };
 }
 
+/** Remote rows by table name (snake_case, as Supabase returns them). */
+export type SeedRows = Record<string, Array<Record<string, unknown>>>;
+
 /**
  * Serves the seed rows from the mocked REST API. Call before the first
  * navigation; routes added here take precedence over the fixture's empty `[]`.
+ * Returns the served rows: change one (and bump its `updated_at` and `version`)
+ * to make the next sync pull it as a remote edit. Cursor filters are ignored,
+ * so every pull re-reads every row and the app skips the unchanged ones.
  */
-export async function seedRemote(page: Page): Promise<void> {
-  const rows = seedRows();
+export async function seedRemote(page: Page): Promise<SeedRows> {
+  const rows = seedRows() as SeedRows;
   await page.route(/\/rest\/v1\/(\w+)\?/, async route => {
     const table = /\/rest\/v1\/(\w+)\?/.exec(route.request().url())?.[1] ?? '';
     if (route.request().method() !== 'GET' || !(table in rows)) {
@@ -86,15 +92,17 @@ export async function seedRemote(page: Page): Promise<void> {
     }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows[table]) });
   });
+  return rows;
 }
 
 /**
  * Opens the app once so the sign-in sync pulls the seed rows into the local
  * database. Screens opened afterwards read them from there.
  */
-export async function openSeeded(page: Page, path = '/home/settings'): Promise<void> {
-  await seedRemote(page);
+export async function openSeeded(page: Page, path = '/home/settings'): Promise<SeedRows> {
+  const rows = await seedRemote(page);
   await page.goto(path);
   await expect(page).not.toHaveURL(/\/auth\/login/);
   await expect(page.getByRole('button', { name: /last synced/i })).toBeVisible({ timeout: 15_000 });
+  return rows;
 }

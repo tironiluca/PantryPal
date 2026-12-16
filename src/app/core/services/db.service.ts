@@ -5,6 +5,7 @@ import { openDB } from 'idb';
 import { AuthService } from './auth.service';
 import { SnackbarService } from './snackbar.service';
 import { TranslocoService } from '@jsverse/transloco';
+import { DataEventsService, DataTable } from './data-events.service';
 
 const DB_FILE = 'pantrypal.db';
 const DB_FALLBACK = 'pantrypal-storage';
@@ -124,6 +125,7 @@ export class DbService {
   private auth = inject(AuthService);
   private snackbar = inject(SnackbarService, { optional: true });
   private injector = inject(Injector);
+  private dataEvents = inject(DataEventsService);
 
   private SQL!: any;
   private db!: any;
@@ -1094,6 +1096,11 @@ export class DbService {
     statements.push(this.writeStateList(userId, HOUSEHOLD_BACKFILL_KEY, backfill));
     statements.push(this.writeStateList(userId, HOUSEHOLD_STATE_KEY, others));
     this.execBatch(statements).catch(error => console.error('Failed to update household membership locally', error));
+    // The statements ran in that call (only saving to disk is deferred), so open lists can drop
+    // former members' rows now. A member who joins needs no event: their rows arrive by sync.
+    if (removed.length > 0) {
+      HOUSEHOLD_SHARED_TABLES.forEach(table => this.dataEvents.emit(table as DataTable, 'sync'));
+    }
   }
 
   /** Household members whose rows still need a full pull (joined since the last complete sync). */

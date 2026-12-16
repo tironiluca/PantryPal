@@ -16,11 +16,13 @@ describe('IngredientListComponent', () => {
   let dialogSpy: { open: ReturnType<typeof vi.fn> };
   let productsSpy: { byBarcode: ReturnType<typeof vi.fn> };
   let errorHandlerSpy: { handleWithMessage: ReturnType<typeof vi.fn> };
+  let dbSpy: { queryByUser: ReturnType<typeof vi.fn>; query: ReturnType<typeof vi.fn>; canModify: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     dialogSpy = { open: vi.fn() };
     productsSpy = { byBarcode: vi.fn() };
     errorHandlerSpy = { handleWithMessage: vi.fn() };
+    dbSpy = { queryByUser: vi.fn(() => []), query: vi.fn(() => []), canModify: vi.fn(() => true) };
     dialogSpy.open
       .mockReturnValueOnce({ afterClosed: () => of('0123456789012') })
       .mockReturnValueOnce({ afterClosed: () => of(false) });
@@ -34,8 +36,7 @@ describe('IngredientListComponent', () => {
       providers: [
         { provide: ProductsService, useValue: productsSpy },
         { provide: ErrorHandlerService, useValue: errorHandlerSpy },
-        { provide: DbService, useValue: { queryByUser: vi.fn(() => []), query: vi.fn(() => []), canModify: vi.fn(() => true) } },
-        { provide: DataEventsService, useValue: { on: vi.fn(() => of()) } },
+        { provide: DbService, useValue: dbSpy },
         {
           provide: KeyboardService,
           useValue: { addNew$: of(), focusSearch$: of(), escape$: of() },
@@ -61,5 +62,15 @@ describe('IngredientListComponent', () => {
       'Product lookup',
     );
     expect(dialogSpy.open).toHaveBeenCalledTimes(2);
+  });
+
+  it('reloads category names when categories change, e.g. after a sync', () => {
+    dbSpy.queryByUser.mockReturnValue([{ id: 'ing-1', name: 'Milk', categoryId: 'cat-1' }]);
+    dbSpy.query.mockReturnValue([{ id: 'cat-1', name: 'Dairy' }]);
+
+    TestBed.inject(DataEventsService).emit('ingredient_categories', 'sync');
+
+    expect(component.categoryNames.get('cat-1')).toBe('Dairy');
+    expect(component.rows.map(r => r.name)).toEqual(['Milk']);
   });
 });

@@ -6,6 +6,7 @@ import initSqlJs from 'sql.js/dist/sql-wasm.js';
 import { AuthService } from './auth.service';
 import { DATABASE_UNAVAILABLE_MESSAGE, DB_TABLE_COLUMNS, DbService } from './db.service';
 import { SnackbarService } from './snackbar.service';
+import { DataEventsService } from './data-events.service';
 
 const storage = vi.hoisted(() => new Map<string, Uint8Array>());
 const openDbMock = vi.hoisted(() => vi.fn(async () => ({
@@ -724,6 +725,23 @@ describe('DbService household sharing on this device (real SQLite schema)', () =
     expect(all).toEqual(['mine', 'stranger']);
     expect(ids('ingredients')).toEqual(['mine']);
     expect(service.getHouseholdBackfill('me')).toEqual([]);
+  });
+
+  it('tells open lists about the removed rows once they are gone, and not when a member joins', async () => {
+    const seen: string[] = [];
+    TestBed.inject(DataEventsService).on('ingredients', 'inventory', 'nutrition_logs').subscribe(e =>
+      // What a list re-reading on the event would see.
+      seen.push(`${e.table} ${e.operation} ${(service as any).query('SELECT id FROM ingredients ORDER BY id').map((r: any) => r.id)}`)
+    );
+
+    service.setHouseholdMembers(['me', 'partner']);
+    await flush();
+    expect(seen).toEqual([]);
+
+    service.setHouseholdMembers(['me']);
+    await flush();
+
+    expect(seen).toEqual(['ingredients sync mine,stranger', 'inventory sync mine,stranger']);
   });
 
   it('keeps a former member\'s unsynced edits on a shared device, and resets their cursors', async () => {

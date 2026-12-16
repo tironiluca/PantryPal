@@ -4,6 +4,7 @@ import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { UseItUpBannerComponent } from './use-it-up-banner.component';
 import { DietAdviceService } from '../../../core/services/diet-advice.service';
 import { translocoTesting } from '../../../../testing/transloco-testing';
+import { DataEventsService } from '../../../core/services/data-events.service';
 
 describe('UseItUpBannerComponent', () => {
   let fixture: ComponentFixture<UseItUpBannerComponent>;
@@ -55,6 +56,40 @@ describe('UseItUpBannerComponent', () => {
     await setup();
     expect(() => fixture.detectChanges()).not.toThrow();
     expect(component.suggestion()).toBeNull();
+  });
+
+  describe('after a sync or an edit elsewhere', () => {
+    const milk = { expiringItems: [{ id: 'i1', name: 'Milk', expiry: '2026-01-01', daysLeft: 1 }], matchedRecipes: [] };
+    const none = { expiringItems: [], matchedRecipes: [] };
+    const emit = () => TestBed.inject(DataEventsService).emit('inventory', 'sync');
+
+    it('shows newly expiring items, then hides when none are left', async () => {
+      dietAdviceSpy = { getUseItUpSuggestions: vi.fn().mockReturnValue(none) };
+      await setup();
+      fixture.detectChanges();
+
+      dietAdviceSpy.getUseItUpSuggestions.mockReturnValue(milk);
+      emit();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Milk');
+
+      dietAdviceSpy.getUseItUpSuggestions.mockReturnValue(none);
+      emit();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.use-it-up-banner')).toBeNull();
+    });
+
+    it('stays dismissed', async () => {
+      dietAdviceSpy = { getUseItUpSuggestions: vi.fn().mockReturnValue(milk) };
+      await setup();
+      fixture.detectChanges();
+      component.dismiss();
+
+      emit();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.use-it-up-banner')).toBeNull();
+    });
   });
 
   it('dismisses the banner and hides it', async () => {

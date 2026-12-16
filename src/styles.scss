@@ -357,8 +357,10 @@ button, a, [role="button"] {
 
   // The card's button: a real <button> for keyboard and screen reader users,
   // whose ::after covers the card so a click anywhere on it still opens it.
-  // Anything else interactive on the card sits above that overlay
-  // (`.list-card__actions`, and `.list-card__raised` for chips with tooltips).
+  // The layer sits above the chips (Material positions them), and the card's
+  // own controls sit above the layer: `.list-card__actions`, and on devices
+  // that can hover, `.list-card__raised` chips, so their tooltips show. On a
+  // touch screen a tap on those chips opens the card like any other.
   .list-card__open {
     all: unset;
     display: block;
@@ -372,6 +374,7 @@ button, a, [role="button"] {
       content: '';
       position: absolute;
       inset: 0;
+      z-index: 2;
       border-radius: inherit;
     }
 
@@ -385,10 +388,16 @@ button, a, [role="button"] {
     }
   }
 
-  .list-card__actions,
-  .list-card__raised {
+  .list-card__actions {
     position: relative;
-    z-index: 1;
+    z-index: 3;
+  }
+
+  @media (hover: hover) {
+    .list-card__raised {
+      position: relative;
+      z-index: 3;
+    }
   }
 
   .list-card__meta {

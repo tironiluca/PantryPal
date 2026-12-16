@@ -873,17 +873,26 @@ These appeared in English in the Italian session, as did the household descripti
     - text faded with opacity on the meal plan: days outside the month, done meals and their servings, in both themes.
 
     The earlier empty-data probe had found only the faded days.
-- **Cards.** The inventory, ingredient and recipe cards were `div (click)` elements. Each card's title is now a real `<button>` (`.list-card__open`) whose `::after` covers the card, so a click anywhere still opens it. The edit and delete buttons, and the chips with tooltips, sit above that layer.
+- **Cards.** The inventory, ingredient and recipe cards were `div (click)` elements. Each card's title is now a real `<button>` (`.list-card__open`) whose `::after` covers the card, chips included, so a click on a chip or the padding still opens it. The edit and delete buttons sit above that layer.
+  - **Tooltip chips.** On devices that can hover, the expiry and barcode chips also sit above it, so their tooltips show. A click on one of them does not open the card on a desktop. On a touch screen, a tap on them opens the card.
   - **Why not `role="button"` on the card.** The plan's option of a focusable card wrapper would nest the edit and delete buttons inside a button, which axe reports as `nested-interactive` (serious).
   - **Names.** Edit and delete are named after the item ("Edit Tomatoes"; in Italian, "Modifica Tomatoes"). Recipe images are decorative (`alt=""`), since the title names the recipe.
 - **Meal plan.**
   - **Meals.** A planned meal's name is its button, with the same covering layer. Its menu button is named "Actions for <meal>".
   - **Empty slots.** Each one is a `<button>` named with the full date ("Add Breakfast on Wednesday, December 16"), from the locale adapter.
+    - **Not in the Tab order** (`tabindex="-1"`). The month grid has up to 168 of them, which put more than a hundred Tab presses between the toolbar and the navigation.
+    - **Keyboard path.** Keyboard users add a meal with the toolbar's "Add Meal", whose dialog asks for the day. Mouse users and screen readers (browse mode) can still use the slots.
+    - **Week and agenda views.** Each day's "Add meal" button stays in the Tab order: there are seven.
   - **Focus.** Controls that appear on hover also appear on keyboard focus.
   - **Done meals.** They show a check icon.
-- **Cart.** Items are native buttons with `role="checkbox"` and `aria-checked`, so Space and Enter tick them off. Focus follows an item when it moves to "Bought".
+- **Cart.** Items are native buttons with `role="checkbox"` and `aria-checked`, so Space and Enter tick them off.
+  - **Keyboard.** Focus follows an item when it moves to "Bought".
+  - **Click or tap.** Focus does not follow. Focusing the card in "Bought" would scroll the page away from the list.
 - **Shopping list.** The checkboxes are named after the ingredient.
-- **Voice overlay.** It is a labelled modal dialog. Escape closes it. Focus moves to "Stop listening" when it opens and goes back when it closes. A click inside the panel no longer needs `stopPropagation`.
+- **Voice overlay.** It is a labelled modal dialog.
+  - **Focus.** `cdkTrapFocus` keeps Tab inside it, starts focus on "Stop listening" and returns focus on close.
+  - **Escape.** It closes the overlay, after first closing a tooltip that keyboard focus opened.
+  - **Clicks.** Only a click on the backdrop closes it, so the panel no longer needs `stopPropagation`.
 - **Sync button.** While syncing, it spins the sync icon (not with reduced motion) instead of nesting a spinner. Its label already says "Syncing".
 - **Contrast.** Days outside the month, done meals, bought cart items and ticked shopping-list items are muted by colour (`text-muted`), not opacity. The [Verified] contrast items above (the sync icon, the navigation labels, the expiry chips and links) were fixed by U3, U1 and U9; axe found none of them with seeded data.
 - **Lint.** `click-events-have-key-events` and `interactive-supports-focus` are errors again, at their `templateAccessibility` default (they were warnings). Template warnings went from 26 to 0. The voice overlay's backdrop click is the one exception, with an inline disable: Escape covers it.
@@ -892,18 +901,21 @@ These appeared in English in the Italian session, as did the household descripti
     - each list card, then Enter opens its dialog;
     - "Edit Tomatoes", then the next Tab is "Delete Tomatoes";
     - a planned meal (Enter opens it) and its actions button (Enter opens the menu);
-    - an empty slot, which must become visible on focus, then Enter opens the add dialog;
-    - a cart item, then Space ticks it off with focus kept.
-  - **Unit.** The cart's checkbox semantics and focus, the overlay's dialog role, Escape, backdrop click and focus, and the meal plan's day labels in English and Italian.
-  - **Mutation checks.** Removing one `aria-label` from the recipe dialog fails the gate with `button-name`. Removing the cart's focus call fails its unit test.
-  - **Totals.** Unit: 968 tests in 75 files; coverage is statements 84.6%, branches 75.8%, functions 84.51%, lines 85.13%. Playwright: 99 passed, 1 skipped (the 84 before, plus 8 axe and 7 keyboard tests). Lint: 0 errors, 175 warnings (was 201). The production build's initial total is 1.43 MB, as before.
+    - the month grid's "Add Meal" within 30 presses, with the empty slots out of the order (a mouse click on one still opens the add dialog);
+    - a cart item, then Space ticks it off with focus kept;
+    - the voice overlay, using a stand-in for speech recognition: focus starts on "Stop listening", Tab stays inside, and Escape closes it and returns focus to the microphone button.
+  - **Pointer e2e.** `e2e/cards.spec.ts` clicks (desktop) and taps (390 px) a chip and the padding of each kind of card, at a point on screen as a user would, and expects the dialog. It failed before the layer was raised above Material's chips.
+  - **Unit.** The cart's checkbox semantics and focus (keyboard and pointer), the overlay's dialog role, Escape, backdrop click and focus, and the meal plan's day labels in English and Italian.
+  - **Mutation checks.** Removing one `aria-label` from the recipe dialog fails the gate with `button-name`. Removing the cart's focus call fails its unit test. Lowering the card layer under the chips fails the pointer test.
+  - **Totals.** Unit: 969 tests in 75 files; coverage is statements 84.57%, branches 75.8%, functions 84.49%, lines 85.1%. Playwright: 106 passed, 1 skipped (the 84 before, plus 8 axe, 8 keyboard and 6 pointer tests). Lint: 0 errors, 175 warnings (was 201). The production build's initial total is 1.43 MB, as before.
 
 **Not done here:**
 - **A manual screen-reader pass** (F9). axe checks names, roles and contrast. It does not check reading order or announcements.
 - **Headings.** Nutrition, Settings, Meal of the Day and the shopping list have no page heading (`h1`/`h2`), only card titles. axe counts this as best practice, not WCAG, so the gate does not check it.
 - **Auth screens.** Login, register and password reset are outside `/home` and are not scanned.
 - **Duplicate tab stops.** A card's title button and its edit button do the same thing, so keyboard users pass two stops per card. The edit button stays, for pointer users who look for it.
-- **Month grid.** The grid has a button per empty slot, so reaching a day late in the month takes many Tab presses. A roving tabindex (arrow keys between days) would fix it.
+- **Month grid by keyboard.** A keyboard user cannot pick a day in the grid itself; "Add Meal" asks for the day instead. Arrow keys between days (a roving tabindex) would make the grid navigable with one Tab stop.
+- **Found, not fixed: lists do not refresh after a sync.** The seeding spike showed it. After the first sync pulled a row, the header said "Last synced just now", but the open list still showed the old rows until the next navigation. List screens read the database when they open, and a pull does not notify them. On a new device the first screen looks empty until you move away and back. The sync should emit a data event for each table it changes. This belongs with A1 (sync), not U8.
 
 ### U9. Colour palette and tokens - P1, Local
 

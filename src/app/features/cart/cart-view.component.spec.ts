@@ -147,9 +147,21 @@ describe('CartViewComponent', () => {
       expect(card.textContent).toContain('Milk');
     });
 
-    it('ticks an item off and keeps focus on it in the Bought group', async () => {
+    it('leaves focus alone after a click or tap, so the page does not scroll to Bought', async () => {
+      const [card] = cards();
+      card.focus();
+      card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(cards()[0].classList).toContain('checked');
+      expect(document.activeElement).not.toBe(cards()[0]);
+    });
+
+    it('ticks an item off with the keyboard and keeps focus on it in the Bought group', async () => {
       cards()[0].focus();
-      cards()[0].click();
+      // Enter or Space on a button fires a click with detail 0.
+      cards()[0].dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
       fixture.detectChanges();
       await fixture.whenStable();
 

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { signal } from '@angular/core';
+import { InteractivityChecker } from '@angular/cdk/a11y';
 import { Subject } from 'rxjs';
 import { VoiceControlOverlayComponent } from './voice-control-overlay.component';
 import { VoiceService, VoiceTranscript } from '../../core/services/voice.service';
@@ -40,6 +41,11 @@ describe('VoiceControlOverlayComponent', () => {
         { provide: VoiceService, useValue: voiceSpy },
         { provide: VoiceCommandService, useValue: commandSpy },
         { provide: SnackbarService, useValue: snackbarSpy },
+        // jsdom has no layout, so the focus trap would find nothing visible to focus.
+        {
+          provide: InteractivityChecker,
+          useValue: { isFocusable: () => true, isTabbable: () => true, isVisible: () => true, isDisabled: () => false },
+        },
       ],
     }).compileComponents();
 
@@ -185,7 +191,7 @@ describe('VoiceControlOverlayComponent', () => {
       expect(voiceSpy.stopListening).toHaveBeenCalled();
     });
 
-    it('moves focus to the stop button on open and back to the trigger on close', () => {
+    it('moves focus to the stop button on open and back to the trigger on close', async () => {
       voiceSpy.listening.set(false);
       fixture.detectChanges();
       const trigger = document.createElement('button');
@@ -195,10 +201,12 @@ describe('VoiceControlOverlayComponent', () => {
       // TestBed.tick() runs change detection and the after-render hooks, like the app does.
       voiceSpy.listening.set(true);
       TestBed.tick();
+      await fixture.whenStable();
       expect(document.activeElement?.getAttribute('aria-label')).toBe('Stop listening');
 
       voiceSpy.listening.set(false);
       TestBed.tick();
+      await fixture.whenStable();
       expect(document.activeElement).toBe(trigger);
 
       trigger.remove();

@@ -115,7 +115,9 @@
                         </div>
                       }
                     } @else {
-                      <button type="button" class="empty-slot" (click)="addMealToSlot(day.dateString, mealType)"
+                      <!-- Out of the Tab order: the grid has up to 168 of these. Keyboard users add a meal with
+                           the header's "Add Meal", which asks for the day; screen readers can still press it. -->
+                      <button type="button" class="empty-slot" tabindex="-1" (click)="addMealToSlot(day.dateString, mealType)"
                               [attr.aria-label]="t('mealPlan.addSlotOn', { type: t('mealPlan.' + mealType), date: day.label })">
                         <mat-icon aria-hidden="true">{{ getMealIcon(mealType) }}</mat-icon>
                         <span class="add-hint">{{ t('mealPlan.addSlot', { type: t('mealPlan.' + mealType) }) }}</span>

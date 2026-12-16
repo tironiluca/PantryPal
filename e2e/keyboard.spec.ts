@@ -6,11 +6,8 @@ import { openSeeded } from './seed';
 // opened with Enter (or toggled with Space), like with a mouse. axe checks names
 // and contrast; it does not press keys, so this spec does.
 
-/**
- * Presses Tab until `target` has focus, starting from the top of the page. The
- * month grid has a button per empty meal slot, so a day can be far down the order.
- */
-async function tabTo(page: Page, target: Locator, maxTabs = 300): Promise<void> {
+/** Presses Tab until `target` has focus, starting from the top of the page. */
+async function tabTo(page: Page, target: Locator, maxTabs = 60): Promise<void> {
   await page.locator('body').click({ position: { x: 1, y: 1 } });
   for (let i = 0; i < maxTabs; i++) {
     await page.keyboard.press('Tab');
@@ -68,16 +65,22 @@ test.describe('keyboard (desktop)', () => {
     await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
   });
 
-  test('an empty meal slot is a labelled button that opens the add dialog', async ({ authenticatedPage: page }) => {
+  test('the month grid keeps empty slots out of the Tab order; "Add Meal" is the keyboard path', async ({ authenticatedPage: page }) => {
     await openSeeded(page, '/home/meal-plan');
     await page.goto('/home/meal-plan');
     const slot = page.locator('.calendar-day.today').getByRole('button', { name: /^Add Breakfast on / });
+    await expect(slot).toHaveAttribute('tabindex', '-1');
 
-    await tabTo(page, slot);
-    // Empty slots are hidden until hover; keyboard focus shows them too.
-    await expect(slot).toHaveCSS('opacity', '1');
+    // A mouse still uses the slot.
+    await slot.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+
+    // The keyboard reaches "Add Meal" within the toolbar, before the grid.
+    const add = page.getByRole('button', { name: 'Add Meal', exact: true });
+    await tabTo(page, add, 30);
     await page.keyboard.press('Enter');
-
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 
@@ -92,5 +95,41 @@ test.describe('keyboard (desktop)', () => {
 
     await expect(page.locator('.cart-card.checked').filter({ hasText: 'Milk' }).first()).toBeFocused();
     await expect(page.locator('.cart-card.checked').filter({ hasText: 'Milk' }).first()).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
+test.describe('keyboard (voice overlay)', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('the overlay takes focus, keeps Tab inside, and Escape closes it and returns focus', async ({ authenticatedPage: page }) => {
+    // Headless Chromium has no speech recognition: a stand-in that never hears anything.
+    await page.addInitScript(() => {
+      (window as unknown as Record<string, unknown>)['SpeechRecognition'] = class {
+        start() {}
+        stop() {}
+        abort() {}
+      };
+    });
+    await openSeeded(page, '/home/inventory');
+    const mic = page.getByRole('button', { name: 'Voice commands' });
+    await mic.click();
+
+    const overlay = page.getByRole('dialog', { name: 'Listening...' });
+    await expect(overlay).toBeVisible();
+    await expect(overlay.getByRole('button', { name: 'Stop listening' })).toBeFocused();
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab');
+      expect(await overlay.evaluate(el => el.contains(document.activeElement))).toBe(true);
+    }
+
+    // Escape closes the innermost thing first: the tooltip that keyboard focus shows, then the overlay.
+    const tooltips = page.locator('.mat-mdc-tooltip');
+    await expect(tooltips).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(tooltips).toHaveCount(0);
+    await expect(overlay).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(overlay).toBeHidden();
+    await expect(mic).toBeFocused();
   });
 });

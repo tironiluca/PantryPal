@@ -1,5 +1,6 @@
-import { Component, inject, signal, OnInit, DestroyRef, ElementRef, afterRenderEffect, viewChild } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +16,7 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
   selector: 'pp-voice-control-overlay',
   standalone: true,
   imports: [
+    CdkTrapFocus,
     TranslocoModule,
     MatIconModule,
     MatButtonModule,
@@ -39,26 +41,8 @@ export class VoiceControlOverlayComponent implements OnInit {
   isProcessing = signal(false);
   lastCommand = signal<ParsedCommand | null>(null);
 
-  private stopButton = viewChild('stopButton', { read: ElementRef });
-  /** The element that had focus before the overlay opened; it gets focus back on close. */
-  private returnFocusTo: HTMLElement | null = null;
-
   /** Spoken commands are English only (VoiceCommandService), so these stay English in every language. */
   suggestions = ['Go to recipes', 'Add ingredient', 'Search for milk', 'Show inventory'];
-
-  constructor() {
-    // Move focus into the overlay when it opens, and back where it was when it closes.
-    afterRenderEffect(() => {
-      const button = this.stopButton()?.nativeElement;
-      if (button) {
-        this.returnFocusTo ??= document.activeElement as HTMLElement | null;
-        button.focus();
-      } else if (this.returnFocusTo) {
-        this.returnFocusTo.focus();
-        this.returnFocusTo = null;
-      }
-    });
-  }
 
   ngOnInit(): void {
     this.voiceService.transcript$

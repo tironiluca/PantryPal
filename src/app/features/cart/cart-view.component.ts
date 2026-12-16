@@ -81,12 +81,15 @@ export class CartViewComponent implements OnInit {
       .subscribe(() => this.loadItems());
   }
 
-  toggleChecked(ingredientId: string) {
+  toggleChecked(ingredientId: string, event?: MouseEvent) {
     const next = new Set(this.checkedIds());
     if (next.has(ingredientId)) next.delete(ingredientId);
     else next.add(ingredientId);
     this.checkedIds.set(next);
-    // The card moves between groups and is rendered anew; keep keyboard focus on it.
+    // The card moves between groups and is rendered anew. A keyboard user keeps focus on
+    // it (Enter and Space fire a click with `detail` 0); a click or tap does not, because
+    // focusing the card in "Bought" would scroll the page away from the list.
+    if (event && event.detail !== 0) return;
     afterNextRender(
       () => Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-cart-item]'))
         .find(card => card.dataset['cartItem'] === ingredientId)

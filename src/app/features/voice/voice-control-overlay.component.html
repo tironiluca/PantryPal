@@ -3,7 +3,9 @@
   <!-- A click on the backdrop closes the overlay; keyboard users close it with Escape (handled on the host). -->
   <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
   <div class="voice-overlay" (click)="$event.target === $event.currentTarget && onOverlayClick()" *transloco="let t">
-    <div class="voice-container" role="dialog" aria-modal="true" [attr.aria-label]="t('voice.listening')">
+    <!-- A modal: Tab stays inside, focus starts on "Stop listening" and goes back on close. -->
+    <div class="voice-container" role="dialog" aria-modal="true" [attr.aria-label]="t('voice.listening')"
+         cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
       <!-- Microphone Icon with Animation -->
       <div class="mic-container">
         <div class="pulse-ring"></div>
@@ -43,7 +45,7 @@
       <!-- Controls -->
       <div class="controls">
         <button
-          #stopButton
+          cdkFocusInitial
           mat-icon-button
           (click)="stopListening()"
           [matTooltip]="t('voice.stopListening')"

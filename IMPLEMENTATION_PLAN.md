@@ -835,7 +835,7 @@ These appeared in English in the Italian session, as did the household descripti
 - **User data is not translated.** This covers ingredient and recipe names, including the demo "Eggs". An imported recipe without instructions saves "No instructions available" in the language active at import time.
 - **Household load error.** Its text is fixed when the load fails. It changes language on the next retry, not on a language switch.
 - **Limits of the guard.** Dynamic keys (`'mealPlan.' + type`) cannot be checked statically. English built in TypeScript outside the checked calls is not caught: the diet advice was found by a sweep, not by the guard. The seeded walk covers what renders with that data.
-- **Found while testing, not fixed (it predates U7).** A datepicker's calendar does not close on a click outside it; Escape closes it once focus is in the calendar. The same happens on the first U7 commit.
+- **Datepicker outside click (checked 2026-12-16: not a bug).** The U7 testing recorded that a calendar ignores a click outside it. A timed check showed the calendar does close on an outside click and on Escape. Material ignores `close()` only during its 120 ms opening animation, so a click about 50 ms after opening does nothing and the next one closes it. The tests had clicked inside that window. No change was made.
 
 ### U8. Accessibility - P2, Local (the automated part of F9)
 

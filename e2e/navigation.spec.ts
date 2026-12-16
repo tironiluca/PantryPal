@@ -203,3 +203,25 @@ test.describe('navigation rail on a short landscape screen (844x390)', () => {
     await expect(page).toHaveURL(/\/home\/cart$/);
   });
 });
+
+test.describe('navigation rail on a very short touch screen (700x300)', () => {
+  // An Android tablet: Material treats it as a touch platform.
+  test.use({
+    viewport: { width: 700, height: 300 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+  });
+
+  test('the rail scrolls, and a drag that starts on an item can scroll it', async ({ authenticatedPage: page }) => {
+    await openAuthenticated(page, '/home/inventory');
+    const rail = page.locator('nav.rail');
+    await expect(rail.getByRole('link')).toHaveCount(6);
+
+    const scroll = await rail.evaluate(el => ({ overflowing: el.scrollHeight > el.clientHeight, overflowY: getComputedStyle(el).overflowY }));
+    expect(scroll).toEqual({ overflowing: true, overflowY: 'auto' });
+    // A tooltip's touch handling would set touch-action: none, so a drag on an item could not scroll the rail.
+    const touchActions = await rail.getByRole('link').evaluateAll(els => els.map(e => getComputedStyle(e).touchAction));
+    expect(touchActions).not.toContain('none');
+  });
+});

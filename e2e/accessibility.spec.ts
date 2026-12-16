@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { Locator, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { openSeeded } from './seed';
+import { openSeeded, SEEDED_SCREENS } from './seed';
 
 // U8 (IMPLEMENTATION_PLAN.md): axe reports no serious or critical issue on any
 // /home screen, in both themes. Runs on the desktop `chromium` project and the
@@ -10,35 +10,12 @@ import { openSeeded } from './seed';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-interface Screen {
-  path: string;
-  /** Something seeded that must be on screen, so the scan never runs on an empty page. */
-  ready: (page: Page) => Locator;
-  /** Puts the screen in a state worth scanning too, e.g. an item ticked off. */
-  prepare?: (page: Page) => Promise<void>;
-}
-
-const SCREENS: Screen[] = [
-  { path: '/home/inventory', ready: page => page.locator('.list-card').filter({ hasText: 'Tomatoes' }) },
-  { path: '/home/ingredients', ready: page => page.locator('.list-card').filter({ hasText: 'Basil' }) },
-  { path: '/home/recipes', ready: page => page.locator('.list-card').filter({ hasText: 'Tomato pasta' }) },
-  { path: '/home/recipes/meal', ready: page => page.locator('.meal-card').filter({ hasText: /Tomato pasta|Rice pudding/ }) },
-  { path: '/home/meal-plan', ready: page => page.getByText('Tomato pasta').first() },
-  {
-    path: '/home/meal-plan/shopping-list',
-    ready: page => page.getByText('Milk').first(),
-    prepare: page => page.getByRole('checkbox', { name: 'Milk' }).check(),
-  },
-  { path: '/home/nutrition', ready: page => page.getByRole('tab', { name: 'Today' }) },
-  {
-    path: '/home/cart',
-    ready: page => page.getByText('Milk').first(),
-    // Ticked-off items are styled differently: scan both kinds.
-    prepare: page => page.getByRole('checkbox', { name: /Milk/ }).first().click(),
-  },
-  { path: '/home/settings', ready: page => page.getByRole('combobox').first() },
-  { path: '/home/profile', ready: page => page.getByRole('heading', { name: 'Profile' }) },
-];
+/** Puts a screen in a state worth scanning too, e.g. an item ticked off. */
+const PREPARE: Record<string, (page: Page) => Promise<void>> = {
+  '/home/meal-plan/shopping-list': page => page.getByRole('checkbox', { name: 'Milk' }).check(),
+  // Ticked-off items are styled differently: scan both kinds.
+  '/home/cart': page => page.getByRole('checkbox', { name: /Milk/ }).first().click(),
+};
 
 /** Waits until nothing is mid-transition, so colour checks see final colours. Endless loops (spinners) are ignored. */
 async function settle(page: Page): Promise<void> {
@@ -69,10 +46,10 @@ for (const theme of ['dark', 'light'] as const) {
       test.setTimeout(120_000);
       await openSeeded(page);
       const problems: string[] = [];
-      for (const { path, ready, prepare } of SCREENS) {
+      for (const { path, ready } of SEEDED_SCREENS) {
         await page.goto(path);
         await expect(ready(page), `seeded content on ${path}`).toBeVisible();
-        await prepare?.(page);
+        await PREPARE[path]?.(page);
         problems.push(...(await scan(page, path)));
       }
       expect(problems, problems.join('\n')).toEqual([]);

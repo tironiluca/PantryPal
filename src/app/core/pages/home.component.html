@@ -1,5 +1,6 @@
 <section class="home-shell" *transloco="let t">
-  <!-- 600 px and up: a navigation rail on the left (U1). Before the content, so Tab reaches it first. -->
+  <!-- 600 px and up: a navigation rail on the left (U1). Before the content, so Tab reaches it first.
+       The description shows on hover only: on touch, the tooltip would block dragging the rail to scroll it. -->
   <nav class="rail" [attr.aria-label]="t('home.mainNav')">
     @for (tab of wideTabs; track tab.route) {
       <a
@@ -8,7 +9,8 @@
         routerLinkActive="is-active"
         ariaCurrentWhenActive="page"
         [matTooltip]="t(tab.descKey)"
-        matTooltipPosition="right">
+        matTooltipPosition="right"
+        matTooltipTouchGestures="off">
         <mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon>
         <span class="nav-label">{{ t(tab.labelKey) }}</span>
       </a>

@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { translocoTesting } from '../../../../testing/transloco-testing';
 
 describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
@@ -22,7 +22,7 @@ describe('LoginComponent', () => {
       imports: [
         LoginComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         { provide: AuthService, useValue: authSpy },

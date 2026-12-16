@@ -1,7 +1,9 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { AuthService } from './auth.service';
 import { SnackbarService } from './snackbar.service';
 import { DbService } from './db.service';
+import { ErrorHandlerService, UserFacingError } from './error-handler.service';
 
 export interface Household {
   id: string;
@@ -36,7 +38,7 @@ export const HOUSEHOLD_MIGRATION_MISSING_MESSAGE =
 export function toUserError(error: { message?: string; code?: string } | null | undefined): Error {
   const message = error?.message ?? 'Unknown error';
   if (error?.code === 'PGRST202' || /could not find the function/i.test(message)) {
-    return new Error(HOUSEHOLD_MIGRATION_MISSING_MESSAGE);
+    return new UserFacingError(HOUSEHOLD_MIGRATION_MISSING_MESSAGE, 'household.migrationMissing');
   }
   return new Error(message);
 }
@@ -46,6 +48,8 @@ export class HouseholdService {
   private auth = inject(AuthService);
   private snackbar = inject(SnackbarService);
   private db = inject(DbService);
+  private transloco = inject(TranslocoService);
+  private errorHandler = inject(ErrorHandlerService);
   private supabase = this.auth.getSupabaseClient();
 
   household = signal<Household | null>(null);
@@ -108,7 +112,7 @@ export class HouseholdService {
       }
     } catch (err) {
       console.error('Failed to load household:', err);
-      this.loadError.set(err instanceof Error ? err.message : 'Failed to load household');
+      this.loadError.set(`${this.transloco.translate('household.failedLoad')}. ${this.errorHandler.detail(err)}`);
     } finally {
       this.loading.set(false);
     }
@@ -131,7 +135,7 @@ export class HouseholdService {
 
     await this.rpc('create_household', { p_name: name });
     await this.loadHousehold();
-    this.snackbar.success('Household created!');
+    this.snackbar.success(this.transloco.translate('household.created'));
   }
 
   async inviteMember(email: string): Promise<void> {
@@ -139,9 +143,7 @@ export class HouseholdService {
 
     await this.rpc('invite_household_member', { p_email: email });
     // No email is sent yet; the invitee sees the invitation in Settings after signing in.
-    this.snackbar.success(
-      `Invitation created for ${email}. They can accept it in Settings → Household after signing in with that email.`
-    );
+    this.snackbar.success(this.transloco.translate('household.invitationCreated', { email }));
   }
 
   async acceptInvitation(invitationId: string): Promise<void> {
@@ -149,13 +151,13 @@ export class HouseholdService {
 
     await this.rpc('accept_household_invitation', { p_invitation_id: invitationId });
     await this.loadHousehold();
-    this.snackbar.success('Joined household!');
+    this.snackbar.success(this.transloco.translate('household.joined'));
   }
 
   async declineInvitation(invitationId: string): Promise<void> {
     await this.rpc('decline_household_invitation', { p_invitation_id: invitationId });
     this.invitations.update((list) => list.filter((i) => i.id !== invitationId));
-    this.snackbar.info('Invitation declined');
+    this.snackbar.info(this.transloco.translate('household.invitationDeclined'));
   }
 
   async leaveHousehold(): Promise<void> {
@@ -167,7 +169,7 @@ export class HouseholdService {
     this.household.set(null);
     this.members.set([]);
     this.db.setHouseholdMembers([]);
-    this.snackbar.success('You left the household');
+    this.snackbar.success(this.transloco.translate('household.left'));
   }
 
   async removeMember(memberId: string): Promise<void> {
@@ -182,7 +184,7 @@ export class HouseholdService {
 
     await this.rpc('remove_household_member', { p_user_id: memberId });
     await this.loadMembers();
-    this.snackbar.success('Member removed');
+    this.snackbar.success(this.transloco.translate('household.memberRemoved'));
   }
 
   /** Get all Supabase user IDs in the same household (including self) */

@@ -2,11 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { HomeComponent } from './home.component';
 import { SyncService } from '../services/sync.service';
 import { AuthService } from '../services/auth.service';
 import { NAV_TABS, PHONE_MORE_TABS, PHONE_PRIMARY_TABS, WIDE_TABS } from '../nav-tabs';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 @Component({ standalone: true, template: '' })
 class BlankComponent {}
@@ -22,7 +22,7 @@ describe('HomeComponent', () => {
       imports: [
         HomeComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         provideRouter([{ path: 'home/:section', component: BlankComponent }, { path: 'home/:section/:sub', component: BlankComponent }]),

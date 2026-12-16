@@ -9,8 +9,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { RouterModule } from '@angular/router';
-import { TranslocoModule } from '@jsverse/transloco';
-import { DbService, SHARED_ROW_READ_ONLY_MESSAGE } from '../../core/services/db.service';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { DbService } from '../../core/services/db.service';
 import { DietAdviceService } from '../../core/services/diet-advice.service';
 import { RecipeEditDialog } from './recipe-edit.dialog';
 import { RecipeImportDialog } from './recipe-import.dialog';
@@ -55,6 +55,7 @@ export class RecipeListComponent {
   private dialog = inject(MatDialog);
   private errorHandler = inject(ErrorHandlerService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
   private dataEvents = inject(DataEventsService);
   private keyboard = inject(KeyboardService);
@@ -95,7 +96,7 @@ export class RecipeListComponent {
       this.computeCanCook(userId);
       this.applyFilters();
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to load recipes');
+      this.errorHandler.handle(error, this.transloco.translate('recipes.failedLoad'));
       this.rows = [];
       this.filteredRows = [];
     } finally {
@@ -137,7 +138,7 @@ export class RecipeListComponent {
 
   edit(r: any) {
     if (!this.db.canModify(r)) {
-      this.snackbar.info(SHARED_ROW_READ_ONLY_MESSAGE);
+      this.snackbar.info(this.transloco.translate('errors.sharedRowReadOnly'));
       return;
     }
     this.dialog
@@ -149,14 +150,14 @@ export class RecipeListComponent {
 
   remove(r: any) {
     if (!this.db.canModify(r)) {
-      this.snackbar.info(SHARED_ROW_READ_ONLY_MESSAGE);
+      this.snackbar.info(this.transloco.translate('errors.sharedRowReadOnly'));
       return;
     }
     this.dialog
       .open(ConfirmDialog, {
         data: {
-          title: 'Delete Recipe',
-          message: `Delete "${r.name}"?`,
+          title: this.transloco.translate('recipes.deleteTitle'),
+          message: this.transloco.translate('recipes.confirmDelete', { name: r.name }),
           confirmColor: 'warn',
           icon: 'delete',
         },
@@ -169,10 +170,10 @@ export class RecipeListComponent {
           this.db.clearRecipeIngredients(r.id, new Date().toISOString());
           this.db.softDelete('recipes', r.id);
           this.dataEvents.emit('recipes', 'delete', r.id);
-          this.snackbar.success('Recipe deleted successfully');
+          this.snackbar.success(this.transloco.translate('recipes.deleted'));
           this.refresh();
         } catch (error) {
-          this.errorHandler.handle(error, 'Failed to delete recipe');
+          this.errorHandler.handle(error, this.transloco.translate('recipes.failedDelete'));
         }
       });
   }

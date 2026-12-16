@@ -1,4 +1,5 @@
 import { MigrationService } from './migration.service';
+import { fakePlural, fakeTransloco } from '../../../testing/transloco-testing';
 
 const ALL_TABLES = ['ingredient_categories', 'ingredients', 'inventory', 'recipes', 'recipe_ingredients', 'meal_plans'];
 
@@ -16,6 +17,8 @@ function bare(): MigrationService & Record<string, any> {
   const service = Object.create(MigrationService.prototype) as MigrationService & Record<string, any>;
   service.migrationKey = 'pantrypal_migration_status';
   service.snackbar = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
+  service.transloco = fakeTransloco();
+  service.plural = fakePlural();
   return service;
 }
 
@@ -172,7 +175,7 @@ describe('MigrationService', () => {
 
       await service.forceMigration();
 
-      expect(service.snackbar.error).toHaveBeenCalledWith('Please sign in first');
+      expect(service.snackbar.error).toHaveBeenCalledWith('Sign in to sync your data.');
       expect(service.db.migrateLocalDataToUser).not.toHaveBeenCalled();
     });
 

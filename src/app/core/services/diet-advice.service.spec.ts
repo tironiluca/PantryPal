@@ -93,7 +93,7 @@ describe('DietAdviceService', () => {
 
       const advice = service.generateAdvice(summary, goals);
 
-      expect(advice.insights.some(i => i.includes('exceeded your calorie goal'))).toBe(true);
+      expect(advice.insights).toContainEqual({ key: 'nutrition.tips.caloriesOver', params: { kcal: 300 } });
     });
 
     it('flags low protein intake relative to the goal', () => {
@@ -101,7 +101,7 @@ describe('DietAdviceService', () => {
 
       const advice = service.generateAdvice(summary, goals);
 
-      expect(advice.insights.some(i => i.toLowerCase().includes('protein'))).toBe(true);
+      expect(advice.insights).toContainEqual({ key: 'nutrition.tips.proteinLow', params: { grams: 80 } });
     });
 
     it('falls back to an encouraging message when nothing stands out', () => {
@@ -116,9 +116,7 @@ describe('DietAdviceService', () => {
 
       const advice = service.generateAdvice(summary, { ...goals, trackFiber: false });
 
-      expect(advice.insights).toEqual([
-        'Keep up the good work! Your nutrition is well balanced today.',
-      ]);
+      expect(advice.insights).toEqual([{ key: 'nutrition.tips.balanced' }]);
     });
 
     it('recommends a meal type consistent with the current hour', () => {

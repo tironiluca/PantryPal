@@ -1,4 +1,5 @@
 import { UserProfileService } from './user-profile.service';
+import { fakeTransloco } from '../../../testing/transloco-testing';
 
 function chainable(result: { data?: any; error?: any } = { data: null, error: null }) {
   const obj: any = {
@@ -30,6 +31,7 @@ function bare(): UserProfileService & Record<string, any> {
   const service = Object.create(UserProfileService.prototype) as UserProfileService & Record<string, any>;
   service.snackbar = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
   service.errorHandler = { handle: vi.fn() };
+  service.transloco = fakeTransloco();
   return service;
 }
 

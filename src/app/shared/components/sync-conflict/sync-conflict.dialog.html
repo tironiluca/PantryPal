@@ -1,12 +1,12 @@
+<ng-container *transloco="let t">
 <h2 mat-dialog-title>
       <mat-icon class="conflict-icon">warning</mat-icon>
-      Sync Conflict Detected
+      {{ t('conflict.detected') }}
     </h2>
 
     <mat-dialog-content>
       <p class="conflict-description">
-        The same {{ getEntityName() }} was modified on this device and another device.
-        Please choose which version to keep:
+        {{ t('conflict.description', { entity: getEntityName() }) }}
       </p>
 
       <div class="versions-container">
@@ -15,10 +15,10 @@
           <mat-card-header>
             <mat-card-title>
               <mat-icon>devices</mat-icon>
-              Your Changes (This Device)
+              {{ t('conflict.yourChanges') }}
             </mat-card-title>
             <mat-card-subtitle>
-              Modified: {{ formatDate(data.local.updatedAt) }}
+              {{ t('conflict.modified') }} {{ formatDate(data.local.updatedAt) }}
             </mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
@@ -38,10 +38,10 @@
           <mat-card-header>
             <mat-card-title>
               <mat-icon>cloud</mat-icon>
-              Cloud Changes (Other Device)
+              {{ t('conflict.cloudChanges') }}
             </mat-card-title>
             <mat-card-subtitle>
-              Modified: {{ formatDate(data.remote.updatedAt) }}
+              {{ t('conflict.modified') }} {{ formatDate(data.remote.updatedAt) }}
             </mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
@@ -64,21 +64,22 @@
 
       <div class="resolution-hint">
         <mat-icon>info</mat-icon>
-        <p>Choose which version to keep. The other version will be discarded.</p>
+        <p>{{ t('conflict.chooseVersion') }}</p>
       </div>
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
       <button mat-button (click)="onCancel()">
         <mat-icon>close</mat-icon>
-        Cancel
+        {{ t('common.cancel') }}
       </button>
       <button mat-raised-button color="accent" (click)="onResolve('keep-remote')">
         <mat-icon>cloud_download</mat-icon>
-        Keep Cloud Version
+        {{ t('conflict.keepCloud') }}
       </button>
       <button mat-raised-button color="primary" (click)="onResolve('keep-local')">
         <mat-icon>devices</mat-icon>
-        Keep My Changes
+        {{ t('conflict.keepMine') }}
       </button>
     </mat-dialog-actions>
+</ng-container>

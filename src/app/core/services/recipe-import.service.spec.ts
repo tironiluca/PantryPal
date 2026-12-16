@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { RecipeImportService } from './recipe-import.service';
 import { IngredientMatchingService } from './ingredient-matching.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('RecipeImportService', () => {
   let service: RecipeImportService;
@@ -19,6 +20,7 @@ describe('RecipeImportService', () => {
       })),
     };
     TestBed.configureTestingModule({
+      imports: [translocoTesting()],
       providers: [
         RecipeImportService,
         { provide: HttpClient, useValue: http },
@@ -43,9 +45,9 @@ describe('RecipeImportService', () => {
     expect(service.isValidUrl(url)).toBe(expected);
   });
 
-  it('rejects private URLs without making an HTTP request', async () => {
+  it('rejects private URLs without making an HTTP request, and says why', async () => {
     await expect(service.importFromUrl('http://localhost/private')).rejects.toThrow(
-      'Failed to import recipe'
+      'Recipe import does not support local or private network URLs'
     );
     expect(http.get).not.toHaveBeenCalled();
   });

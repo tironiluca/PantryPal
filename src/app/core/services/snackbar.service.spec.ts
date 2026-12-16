@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject } from 'rxjs';
+import { TranslocoService } from '@jsverse/transloco';
 import { SnackbarService } from './snackbar.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('SnackbarService', () => {
   let service: SnackbarService;
@@ -10,6 +12,7 @@ describe('SnackbarService', () => {
   beforeEach(() => {
     snackbar = { open: vi.fn() };
     TestBed.configureTestingModule({
+      imports: [translocoTesting()],
       providers: [SnackbarService, { provide: MatSnackBar, useValue: snackbar }],
     });
     service = TestBed.inject(SnackbarService);
@@ -37,6 +40,22 @@ describe('SnackbarService', () => {
       );
     }
   );
+
+  it('labels the close action in the active language (U7)', () => {
+    TestBed.inject(TranslocoService).setActiveLang('it');
+
+    service.info('Salvato');
+
+    expect(snackbar.open).toHaveBeenCalledWith('Salvato', 'Chiudi', expect.any(Object));
+  });
+
+  it('says "Close" before the translations have loaded', () => {
+    vi.spyOn(TestBed.inject(TranslocoService), 'translate').mockReturnValue('common.close');
+
+    service.error('Startup failed');
+
+    expect(snackbar.open).toHaveBeenCalledWith('Startup failed', 'Close', expect.any(Object));
+  });
 
   describe('toast-open flag (U3)', () => {
     const root = document.documentElement;

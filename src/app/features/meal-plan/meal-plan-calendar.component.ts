@@ -13,7 +13,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDividerModule } from '@angular/material/divider';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { PluralService } from '../../core/services/plural.service';
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
 import { scan } from 'rxjs';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -55,6 +57,7 @@ interface CalendarDay {
     NgTemplateOutlet,
     RouterLink,
     TranslocoModule,
+    PluralPipe,
     MatCardModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -80,6 +83,8 @@ export class MealPlanCalendarComponent implements OnInit {
   private unitConverter = inject(UnitConverterService);
   private errorHandler = inject(ErrorHandlerService);
   private dateAdapter = inject(LocaleDateAdapter);
+  private transloco = inject(TranslocoService);
+  private plural = inject(PluralService);
 
   /**
    * Ticks when the app language changes, so names and the week start follow it.
@@ -244,7 +249,7 @@ export class MealPlanCalendarComponent implements OnInit {
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(result => {
-        if (result) this.snackbar.success('Meal added to plan!');
+        if (result) this.snackbar.success(this.transloco.translate('mealPlan.mealAdded'));
       });
   }
 
@@ -258,7 +263,7 @@ export class MealPlanCalendarComponent implements OnInit {
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(result => {
-        if (result) this.snackbar.success('Meal added to plan!');
+        if (result) this.snackbar.success(this.transloco.translate('mealPlan.mealAdded'));
       });
   }
 
@@ -272,7 +277,7 @@ export class MealPlanCalendarComponent implements OnInit {
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(result => {
-        if (result) this.snackbar.success('Meal updated!');
+        if (result) this.snackbar.success(this.transloco.translate('mealPlan.mealUpdated'));
       });
   }
 
@@ -283,7 +288,7 @@ export class MealPlanCalendarComponent implements OnInit {
     if (!isCompleting) {
       this.mealPlanService.markAsCompleted(meal.id, false);
       this.loadMealPlans();
-      this.snackbar.success('Marked as incomplete');
+      this.snackbar.success(this.transloco.translate('mealPlan.markedIncomplete'));
       return;
     }
 
@@ -291,10 +296,10 @@ export class MealPlanCalendarComponent implements OnInit {
     this.dialog
       .open(ConfirmDialog, {
         data: {
-          title: 'Deduct Ingredients?',
-          message: `Deduct ingredients for "${meal.recipeName}" from your inventory?`,
-          confirmLabel: 'Deduct',
-          cancelLabel: 'Skip',
+          title: this.transloco.translate('mealPlan.deductTitle'),
+          message: this.transloco.translate('mealPlan.deductMessage', { name: meal.recipeName }),
+          confirmLabel: this.transloco.translate('mealPlan.deductConfirm'),
+          cancelLabel: this.transloco.translate('mealPlan.deductSkip'),
           icon: 'remove_shopping_cart',
         },
       })
@@ -306,7 +311,7 @@ export class MealPlanCalendarComponent implements OnInit {
         if (shouldDeduct) {
           this.deductIngredients(meal);
         } else {
-          this.snackbar.success('Marked as complete');
+          this.snackbar.success(this.transloco.translate('mealPlan.markedComplete'));
         }
       });
   }
@@ -316,7 +321,7 @@ export class MealPlanCalendarComponent implements OnInit {
       const recipeIngredients = this.db.getRecipeIngredients(meal.recipeId);
 
       if (recipeIngredients.length === 0) {
-        this.snackbar.success('Marked as complete (no ingredients to deduct)');
+        this.snackbar.success(this.transloco.translate('mealPlan.noIngredientsToDeduct'));
         return;
       }
 
@@ -373,14 +378,12 @@ export class MealPlanCalendarComponent implements OnInit {
       this.dataEvents.emit('inventory', 'update');
 
       if (skipped === 0) {
-        this.snackbar.success(`Marked as complete — deducted ${deducted} ingredient(s)`);
+        this.snackbar.success(this.plural.translate('mealPlan.deducted', deducted));
       } else {
-        this.snackbar.warning(
-          `Marked as complete — deducted ${deducted}, skipped ${skipped} (unit mismatch or low stock)`
-        );
+        this.snackbar.warning(this.transloco.translate('mealPlan.deductedPartial', { deducted, skipped }));
       }
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to deduct ingredients');
+      this.errorHandler.handle(error, this.transloco.translate('mealPlan.failedDeduct'));
     }
   }
 
@@ -388,8 +391,8 @@ export class MealPlanCalendarComponent implements OnInit {
     this.dialog
       .open(ConfirmDialog, {
         data: {
-          title: 'Remove Meal',
-          message: `Remove ${meal.recipeName} from your meal plan?`,
+          title: this.transloco.translate('mealPlan.removeTitle'),
+          message: this.transloco.translate('mealPlan.removeMessage', { name: meal.recipeName }),
           confirmColor: 'warn',
           icon: 'delete',
         },
@@ -401,7 +404,7 @@ export class MealPlanCalendarComponent implements OnInit {
         this.mealPlanService.removeMeal(meal.id);
         this.dataEvents.emit('meal_plans', 'delete', meal.id);
         this.loadMealPlans();
-        this.snackbar.success('Meal removed from plan');
+        this.snackbar.success(this.transloco.translate('mealPlan.mealRemoved'));
       });
   }
 
@@ -416,7 +419,9 @@ export class MealPlanCalendarComponent implements OnInit {
   }
 
   getMealTooltip(meal: MealPlanWithRecipe): string {
-    return `${meal.recipeName}${meal.servings > 1 ? ` (${meal.servings} servings)` : ''}${meal.notes ? `\n${meal.notes}` : ''}`;
+    const name = meal.recipeName || this.transloco.translate('mealPlan.unknownRecipe');
+    const servings = meal.servings > 1 ? ` (${this.plural.translate('mealPlan.servingsCount', meal.servings)})` : '';
+    return `${name}${servings}${meal.notes ? `\n${meal.notes}` : ''}`;
   }
 
   private buildDay(date: Date, month?: number): CalendarDay {

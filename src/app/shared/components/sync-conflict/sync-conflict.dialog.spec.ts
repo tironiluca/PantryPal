@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { ConflictData, SyncConflictDialog } from './sync-conflict.dialog';
+import { translocoTesting } from '../../../../testing/transloco-testing';
 
 describe('SyncConflictDialog', () => {
   let fixture: ComponentFixture<SyncConflictDialog>;
@@ -12,7 +13,7 @@ describe('SyncConflictDialog', () => {
     dialogRefSpy = { close: vi.fn() };
 
     await TestBed.configureTestingModule({
-      imports: [SyncConflictDialog, MatIconTestingModule],
+      imports: [translocoTesting(), SyncConflictDialog, MatIconTestingModule],
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: dialogRefSpy },

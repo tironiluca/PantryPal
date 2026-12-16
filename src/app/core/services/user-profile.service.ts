@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { AuthService, UserProfile } from './auth.service';
 import { SnackbarService } from './snackbar.service';
-import { ErrorHandlerService } from './error-handler.service';
+import { ErrorHandlerService, UserFacingError } from './error-handler.service';
 import { DbService } from './db.service';
 import { toUserError } from './household.service';
 
@@ -12,6 +13,7 @@ export class UserProfileService {
   private auth = inject(AuthService);
   private snackbar = inject(SnackbarService);
   private errorHandler = inject(ErrorHandlerService);
+  private transloco = inject(TranslocoService);
   private db = inject(DbService);
 
   private supabase = this.auth.getSupabaseClient();
@@ -51,7 +53,7 @@ export class UserProfileService {
         lastSyncAt: data.last_sync_at,
       };
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to load profile');
+      this.errorHandler.handle(error, this.transloco.translate('auth.failedLoadProfile'));
       return null;
     }
   }
@@ -92,10 +94,10 @@ export class UserProfileService {
         throw error;
       }
 
-      this.snackbar.success('Profile updated successfully');
+      this.snackbar.success(this.transloco.translate('auth.profileSaved'));
       return true;
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to update profile');
+      this.errorHandler.handle(error, this.transloco.translate('auth.failedUpdateProfile'));
       return false;
     }
   }
@@ -113,12 +115,12 @@ export class UserProfileService {
 
       // Validate file
       if (!file.type.startsWith('image/')) {
-        throw new Error('Please select an image file');
+        throw new UserFacingError('Please select an image file', 'auth.avatarNotImage');
       }
 
       const maxSize = 2 * 1024 * 1024; // 2MB
       if (file.size > maxSize) {
-        throw new Error('Image must be smaller than 2MB');
+        throw new UserFacingError('Image must be smaller than 2MB', 'auth.avatarTooLarge');
       }
 
       // Create unique filename
@@ -148,7 +150,7 @@ export class UserProfileService {
 
       return publicUrl;
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to upload avatar');
+      this.errorHandler.handle(error, this.transloco.translate('auth.failedUploadAvatar'));
       return null;
     }
   }
@@ -190,10 +192,10 @@ export class UserProfileService {
       // Update profile to remove avatar URL
       await this.updateProfile({ avatarUrl: undefined });
 
-      this.snackbar.success('Avatar removed');
+      this.snackbar.success(this.transloco.translate('auth.avatarRemoved'));
       return true;
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to delete avatar');
+      this.errorHandler.handle(error, this.transloco.translate('auth.failedDeleteAvatar'));
       return false;
     }
   }
@@ -242,10 +244,10 @@ export class UserProfileService {
       // The account no longer exists server-side, so only clear the local session.
       await this.auth.signOut('local');
 
-      this.snackbar.success('Account deleted successfully');
+      this.snackbar.success(this.transloco.translate('auth.accountDeleted'));
       return true;
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to delete account');
+      this.errorHandler.handle(error, this.transloco.translate('auth.failedDeleteAccount'));
       return false;
     }
   }

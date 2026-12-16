@@ -8,7 +8,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
+import { provideDatepickerIntl } from '../../core/services/transloco-datepicker-intl';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
@@ -39,10 +40,14 @@ interface Recipe {
     MatSelectModule,
     MatButtonModule,
     MatIconModule,
-    MatDatepickerModule,
+    MatDatepicker,
+    MatDatepickerInput,
+    MatDatepickerToggle,
     MatCheckboxModule,
     TranslocoModule,
   ],
+  // Material's datepicker labels are English-only; these follow the app language.
+  providers: [provideDatepickerIntl()],
   templateUrl: './meal-plan-add.dialog.html',
   styleUrls: ['./meal-plan-add.dialog.scss'],
 })
@@ -140,9 +145,7 @@ export class MealPlanAddDialog implements OnInit {
       this.dialogRef.close(true);
     } catch (error) {
       console.error('Failed to save meal plan:', error);
-      this.snackbar.error(
-        this.transloco.translate('mealPlan.failedSave') || 'Failed to save meal plan'
-      );
+      this.snackbar.error(this.transloco.translate('mealPlan.failedSave'));
     }
   }
 

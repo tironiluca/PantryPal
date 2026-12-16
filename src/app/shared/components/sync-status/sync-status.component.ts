@@ -10,6 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth.service';
 import { SyncService } from '../../../core/services/sync.service';
 import { TranslocoService } from '@jsverse/transloco';
+import { PluralService } from '../../../core/services/plural.service';
 import { DataEventsService } from '../../../core/services/data-events.service';
 
 @Component({
@@ -30,6 +31,7 @@ export class SyncStatusComponent {
   auth = inject(AuthService);
   syncService = inject(SyncService);
   private transloco = inject(TranslocoService);
+  private plural = inject(PluralService);
 
   isAuthenticated = this.auth.isAuthenticated;
 
@@ -92,9 +94,7 @@ export class SyncStatusComponent {
       case 'success':
         return lastSync ? t('lastSyncedAgo', { ago: this.getTimeAgo(lastSync) }) : t('synced');
       default:
-        if (unsynced === 1) return t('unsyncedOne');
-        if (unsynced > 1) return t('unsyncedMany', { count: unsynced });
-        return t('clickToSync');
+        return unsynced > 0 ? this.plural.translate('sync.unsynced', unsynced) : t('clickToSync');
     }
   });
 

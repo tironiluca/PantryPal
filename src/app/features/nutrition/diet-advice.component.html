@@ -48,7 +48,7 @@
                 @for (insight of a.insights; track $index) {
                   <div class="insight-item">
                     <mat-icon>info_outline</mat-icon>
-                    <span>{{ insight }}</span>
+                    <span>{{ t(insight.key, insight.params) }}</span>
                   </div>
                 }
               </div>
@@ -66,13 +66,13 @@
                     </div>
                     <div class="recipe-nutrition">
                       <span>{{ recipe.energyKcal | number:'1.0-0' }} kcal</span>
-                      <span>{{ recipe.proteinG | number:'1.0-1' }}g P</span>
-                      <span>{{ recipe.carbsG | number:'1.0-1' }}g C</span>
-                      <span>{{ recipe.fatG | number:'1.0-1' }}g F</span>
+                      <span>{{ recipe.proteinG | number:'1.0-1' }}g {{ t('nutrition.proteinShort') }}</span>
+                      <span>{{ recipe.carbsG | number:'1.0-1' }}g {{ t('nutrition.carbsShort') }}</span>
+                      <span>{{ recipe.fatG | number:'1.0-1' }}g {{ t('nutrition.fatShort') }}</span>
                     </div>
                     <div class="pantry-row">
                       <mat-progress-bar mode="determinate" [value]="recipe.pantryPercent" [color]="recipe.pantryPercent === 100 ? 'primary' : 'accent'"></mat-progress-bar>
-                      <span class="pantry-label">{{ recipe.pantryPercent }}% in pantry</span>
+                      <span class="pantry-label">{{ t('nutrition.inPantry', { percent: recipe.pantryPercent }) }}</span>
                     </div>
                   </div>
                 }

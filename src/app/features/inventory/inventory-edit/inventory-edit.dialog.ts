@@ -15,7 +15,8 @@ import {
   MatAutocompleteSelectedEvent,
 } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
+import { provideDatepickerIntl } from '../../../core/services/transloco-datepicker-intl';
 import { DateAdapter, MAT_DATE_FORMATS, MatDateFormats } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
@@ -44,11 +45,15 @@ import { BarcodeScannerDialog } from '../barcode-scanner.dialog';
     MatSelectModule,
     MatAutocompleteModule,
     MatButtonModule,
-    MatDatepickerModule,
+    MatDatepicker,
+    MatDatepickerInput,
+    MatDatepickerToggle,
     MatIconModule,
     MatDividerModule,
     TranslocoModule,
   ],
+  // Material's datepicker labels are English-only; these follow the app language.
+  providers: [provideDatepickerIntl()],
   templateUrl: './inventory-edit.dialog.html',
   styleUrls: ['./inventory-edit.dialog.scss'],
 })

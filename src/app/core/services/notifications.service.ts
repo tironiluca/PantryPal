@@ -1,11 +1,15 @@
 import { Injectable, inject, effect } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { DbService } from './db.service';
 import { AuthService } from './auth.service';
+import { resolveDateLocale } from './locale-date-adapter';
+import { expiryDay } from '../utils/expiry';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private db = inject(DbService);
   private auth = inject(AuthService);
+  private transloco = inject(TranslocoService);
 
   private pollHandle: ReturnType<typeof setInterval> | null = null;
 
@@ -38,7 +42,10 @@ export class NotificationsService {
         const should = !last || (Date.now() - +last) > repeatDays * 864e5;
         if (should && 'serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
-          reg?.showNotification('Expiring soon', { body: `${it.name} expires on ${it.expiry}` });
+          const date = expiryDay(it.expiry).toLocaleDateString(resolveDateLocale(this.transloco.getActiveLang()));
+          reg?.showNotification(this.transloco.translate('notifications.expiringSoon'), {
+            body: this.transloco.translate('notifications.expiresOn', { name: it.name, date }),
+          });
           localStorage.setItem(key, String(Date.now()));
         }
       }

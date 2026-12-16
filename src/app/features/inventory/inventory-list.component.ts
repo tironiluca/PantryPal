@@ -10,7 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { DbService, SHARED_ROW_READ_ONLY_MESSAGE } from '../../core/services/db.service';
+import { DbService } from '../../core/services/db.service';
 import { InventoryItem } from '../../core/models/inventory.model';
 import { InventoryEditDialog } from './inventory-edit/inventory-edit.dialog';
 import { BarcodeScannerDialog } from './barcode-scanner.dialog';
@@ -19,7 +19,7 @@ import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DataEventsService } from '../../core/services/data-events.service';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { KeyboardService } from '../../core/services/keyboard.service';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
@@ -29,10 +29,14 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { FilterBarComponent, FilterTemplateDirective } from '../../shared/components/filter-bar/filter-bar.component';
 import { FabMenuComponent } from '../../shared/components/fab-menu/fab-menu.component';
 
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
+import { UnitPipe } from '../../shared/pipes/unit.pipe';
 @Component({
   selector: 'pp-inventory-list',
   standalone: true,
   imports: [
+    UnitPipe,
+    PluralPipe,
     PageHeaderComponent,
     FilterBarComponent,
     FilterTemplateDirective,
@@ -61,6 +65,7 @@ export class InventoryListComponent {
   private ocr = inject(OcrService);
   private errorHandler = inject(ErrorHandlerService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
   private dataEvents = inject(DataEventsService);
   private keyboard = inject(KeyboardService);
@@ -108,7 +113,7 @@ export class InventoryListComponent {
       this.loadIngredientNames();
       this.applyFilters();
     } catch (error) {
-      this.errorHandler.handle(error, 'Failed to load inventory');
+      this.errorHandler.handle(error, this.transloco.translate('inventory.failedLoad'));
       this.rows = [];
       this.filteredRows = [];
     } finally {
@@ -312,23 +317,23 @@ export class InventoryListComponent {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    this.snackbar.info('Extracting expiry date…');
+    this.snackbar.info(this.transloco.translate('inventory.extractingExpiry'));
     try {
       const iso = await this.ocr.extractExpiry(file);
-      if (!iso) this.snackbar.warning('No date found — enter it manually');
+      if (!iso) this.snackbar.warning(this.transloco.translate('inventory.noDateFound'));
       this.dialog
         .open(InventoryEditDialog, { data: { expiry: iso ?? '' } as any })
         .afterClosed()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(ok => ok && this.refresh());
     } catch (err) {
-      this.errorHandler.handle(err, 'OCR failed');
+      this.errorHandler.handle(err, this.transloco.translate('inventory.failedExtractExpiry'));
     }
   }
 
   edit(row: InventoryItem) {
     if (!this.db.canModify(row)) {
-      this.snackbar.info(SHARED_ROW_READ_ONLY_MESSAGE);
+      this.snackbar.info(this.transloco.translate('errors.sharedRowReadOnly'));
       return;
     }
     this.dialog
@@ -340,14 +345,14 @@ export class InventoryListComponent {
 
   remove(row: InventoryItem) {
     if (!this.db.canModify(row)) {
-      this.snackbar.info(SHARED_ROW_READ_ONLY_MESSAGE);
+      this.snackbar.info(this.transloco.translate('errors.sharedRowReadOnly'));
       return;
     }
     this.dialog
       .open(ConfirmDialog, {
         data: {
-          title: 'Delete Item',
-          message: 'Are you sure you want to delete this inventory item?',
+          title: this.transloco.translate('inventory.deleteTitle'),
+          message: this.transloco.translate('inventory.confirmDeleteItem'),
           confirmColor: 'warn',
           icon: 'delete',
         },
@@ -359,10 +364,10 @@ export class InventoryListComponent {
         try {
           this.db.softDelete('inventory', row.id);
           this.dataEvents.emit('inventory', 'delete', row.id);
-          this.snackbar.success('Inventory item deleted successfully');
+          this.snackbar.success(this.transloco.translate('inventory.itemDeleted'));
           this.refresh();
         } catch (error) {
-          this.errorHandler.handle(error, 'Failed to delete inventory item');
+          this.errorHandler.handle(error, this.transloco.translate('inventory.failedDeleteItem'));
         }
       });
   }

@@ -6,6 +6,8 @@ import { RecipeImportService } from '../../core/services/recipe-import.service';
 import { IngredientMatchingService } from '../../core/services/ingredient-matching.service';
 import { DbService } from '../../core/services/db.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
+import { UserFacingError } from '../../core/services/error-handler.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('RecipeImportDialog', () => {
   let fixture: ComponentFixture<RecipeImportDialog>;
@@ -28,7 +30,7 @@ describe('RecipeImportDialog', () => {
     dialogRefSpy = { close: vi.fn() };
 
     await TestBed.configureTestingModule({
-      imports: [RecipeImportDialog, MatIconTestingModule],
+      imports: [translocoTesting(), RecipeImportDialog, MatIconTestingModule],
       providers: [
         { provide: MatDialogRef, useValue: dialogRefSpy },
         { provide: RecipeImportService, useValue: importServiceSpy },
@@ -93,24 +95,35 @@ describe('RecipeImportDialog', () => {
       expect(component.ingredientMappings()[0].selectedIngredientId).toBeNull();
     });
 
-    it('records the error message and shows a failure snackbar when the fetch rejects', async () => {
+    it('shows a translated hint, not the raw error, and a failure snackbar when the fetch rejects', async () => {
       importServiceSpy.importFromUrl.mockRejectedValue(new Error('timed out'));
       component.urlForm.patchValue({ url: 'https://example.com/recipe' });
 
       await component.fetchRecipe();
 
-      expect(component.error()).toBe('timed out');
+      expect(component.error()).toBe('Please try again.');
       expect(snackbarSpy.error).toHaveBeenCalledWith('Failed to fetch recipe');
       expect(component.loading()).toBe(false);
     });
 
-    it('falls back to a generic error message for a non-Error rejection', async () => {
+    it('shows the import service\'s own message when it raises a UserFacingError', async () => {
+      importServiceSpy.importFromUrl.mockRejectedValue(
+        new UserFacingError('Could not find recipe data on this page', 'recipes.importNoRecipe')
+      );
+      component.urlForm.patchValue({ url: 'https://example.com/recipe' });
+
+      await component.fetchRecipe();
+
+      expect(component.error()).toBe('Could not find recipe data on this page');
+    });
+
+    it('falls back to a generic hint for a non-Error rejection', async () => {
       importServiceSpy.importFromUrl.mockRejectedValue('weird failure');
       component.urlForm.patchValue({ url: 'https://example.com/recipe' });
 
       await component.fetchRecipe();
 
-      expect(component.error()).toBe('Failed to fetch recipe');
+      expect(component.error()).toBe('Please try again.');
     });
   });
 

@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
 import { IngredientEditDialog } from './ingredient-edit.dialog';
 import { DbService } from '../../../core/services/db.service';
 import { DataEventsService } from '../../../core/services/data-events.service';
 import { NutritionService } from '../../../core/services/nutrition.service';
+import { translocoTesting } from '../../../../testing/transloco-testing';
 
 describe('IngredientEditDialog', () => {
   let fixture: ComponentFixture<IngredientEditDialog>;
@@ -36,7 +36,7 @@ describe('IngredientEditDialog', () => {
       imports: [
         IngredientEditDialog,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: data },

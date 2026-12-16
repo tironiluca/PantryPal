@@ -1,6 +1,6 @@
 <div class="container" *transloco="let t">
   <pp-page-header [title]="t('ingredients.title')">
-    <span ppStat>{{ rows.length === 1 ? t('common.itemCountOne') : t('common.itemCountMany', { count: rows.length }) }}</span>
+    <span ppStat>{{ 'common.itemCount' | ppPlural: rows.length }}</span>
   </pp-page-header>
 
   <pp-filter-bar [(query)]="searchTerm" (queryChange)="applyFilters()" [placeholder]="t('ingredients.searchPlaceholder')" />
@@ -20,9 +20,8 @@
               }
               <mat-chip class="notify-chip">
                 <mat-icon>notifications</mat-icon>
-                {{ t('ingredients.start') }} {{ r.notifyStartDays ?? 3 }}{{ t('ingredients.days') }}
-                &nbsp;·&nbsp;
-                {{ t('ingredients.repeat') }} {{ r.notifyRepeatDays ?? 1 }}{{ t('ingredients.days') }}
+                {{ 'ingredients.remindBefore' | ppPlural: (r.notifyStartDays ?? 3) }},
+                {{ 'ingredients.remindRepeat' | ppPlural: (r.notifyRepeatDays ?? 1) }}
               </mat-chip>
             </mat-chip-set>
           </div>

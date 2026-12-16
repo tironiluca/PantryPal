@@ -1,8 +1,10 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, Injector, inject, signal } from '@angular/core';
+import { UserFacingError } from './error-handler.service';
 import initSqlJs from 'sql.js/dist/sql-wasm.js';
 import { openDB } from 'idb';
 import { AuthService } from './auth.service';
 import { SnackbarService } from './snackbar.service';
+import { TranslocoService } from '@jsverse/transloco';
 
 const DB_FILE = 'pantrypal.db';
 const DB_FALLBACK = 'pantrypal-storage';
@@ -45,6 +47,10 @@ export const SHARED_ROW_READ_ONLY_MESSAGE =
 /** Pseudo-table names in sync_state that remember the household member set and members to backfill. */
 const HOUSEHOLD_STATE_KEY = '_household_members';
 const HOUSEHOLD_BACKFILL_KEY = '_household_backfill';
+
+/** English fallback for the app.persistenceUnavailable toast, used before translations load. */
+const PERSISTENCE_UNAVAILABLE_MESSAGE =
+  "This device can't save your changes right now. They will be lost when you close PantryPal.";
 
 export const DATABASE_UNAVAILABLE_MESSAGE =
   'Local storage is unavailable in this browser, so changes cannot be saved.';
@@ -117,6 +123,7 @@ export interface ExpiringInventoryRow {
 export class DbService {
   private auth = inject(AuthService);
   private snackbar = inject(SnackbarService, { optional: true });
+  private injector = inject(Injector);
 
   private SQL!: any;
   private db!: any;
@@ -503,7 +510,8 @@ export class DbService {
       .sort((left, right) => left.name.localeCompare(right.name));
   }
 
-  getAvailableIngredients(): Array<{ id: string; name: string; category: string }> {
+  /** Ingredients for pickers. `category` is the category row's name, or null when there is no row: the view names it. */
+  getAvailableIngredients(): Array<{ id: string; name: string; categoryId: string | null; category: string | null }> {
     const categories = new Map(
       this.getIngredientCategories().map(category => [category.id, category.name])
     );
@@ -511,7 +519,8 @@ export class DbService {
       .map(ingredient => ({
         id: ingredient.id,
         name: ingredient.name,
-        category: categories.get(ingredient.categoryId ?? '') ?? 'Other',
+        categoryId: ingredient.categoryId ?? null,
+        category: categories.get(ingredient.categoryId ?? '') ?? null,
       }))
       .sort((left, right) => left.name.localeCompare(right.name));
   }
@@ -992,8 +1001,23 @@ export class DbService {
 
     if (!this.persistenceWarningShown) {
       this.persistenceWarningShown = true;
-      this.snackbar?.warning('Persistence is unavailable. Changes will be lost when this session ends.');
+      this.snackbar?.warning(this.persistenceWarning());
     }
+  }
+
+  /**
+   * The warning in the active language. Transloco is looked up here, not
+   * injected, so building the database never depends on the translation stack.
+   */
+  private persistenceWarning(): string {
+    const key = 'app.persistenceUnavailable';
+    try {
+      const text = this.injector.get(TranslocoService, null)?.translate(key);
+      if (text && text !== key) return text;
+    } catch {
+      // Translations are not available yet: fall back to English.
+    }
+    return PERSISTENCE_UNAVAILABLE_MESSAGE;
   }
 
   // ============ Multi-User & Sync Helper Methods ============
@@ -1023,7 +1047,7 @@ export class DbService {
     if (!this.db || !this.getCurrentUserId()) return;
     for (const row of this.query<{ userId: string | null }>(`SELECT userId FROM ${table} WHERE ${where}`, params)) {
       if (!this.canModify(row)) {
-        throw new Error(SHARED_ROW_READ_ONLY_MESSAGE);
+        throw new UserFacingError(SHARED_ROW_READ_ONLY_MESSAGE, 'errors.sharedRowReadOnly');
       }
     }
   }

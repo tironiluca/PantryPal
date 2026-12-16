@@ -3,7 +3,7 @@
   <pp-use-it-up-banner />
 
   <pp-page-header [title]="t('inventory.title')">
-    <span ppStat>{{ rows.length === 1 ? t('common.itemCountOne') : t('common.itemCountMany', { count: rows.length }) }}</span>
+    <span ppStat>{{ 'common.itemCount' | ppPlural: rows.length }}</span>
     @if (expiringCount > 0) {
       <span ppStat class="is-warning">{{ t('inventory.expiringSoonCount', { count: expiringCount }) }}</span>
     }
@@ -69,10 +69,10 @@
 
           <div class="list-card__meta">
             <mat-chip-set>
-              <mat-chip class="qty-chip">{{ r.quantity }} {{ r.unit }}</mat-chip>
+              <mat-chip class="qty-chip">{{ r.quantity }} {{ r.unit | ppUnit: r.quantity }}</mat-chip>
 
               <mat-chip [class.low-stock-chip]="isLowStock(r)">
-                {{ t('inventory.minRestock') }}: {{ r.minRestock }} {{ r.unit }}
+                {{ t('inventory.minRestock') }}: {{ r.minRestock }} {{ r.unit | ppUnit: r.minRestock }}
               </mat-chip>
 
               @if (r.barcode) {

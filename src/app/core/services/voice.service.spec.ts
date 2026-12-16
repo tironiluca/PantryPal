@@ -147,7 +147,7 @@ describe('VoiceService', () => {
       service.errorSubject.subscribe((e: string) => (emitted = e));
 
       expect(() => service.startListening()).toThrow('mic denied');
-      expect(emitted).toBe('Failed to start voice recognition');
+      expect(emitted).toBe('start-failed');
       expect(service.isListening()).toBe(false);
     });
 

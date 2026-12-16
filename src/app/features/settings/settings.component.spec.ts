@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { signal } from '@angular/core';
 import { SettingsComponent } from './settings.component';
 import { ThemeService } from '../../core/services/theme.service';
 import { LanguageService } from '../../core/services/language.service';
 import { HouseholdService } from '../../core/services/household.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
@@ -26,7 +26,7 @@ describe('SettingsComponent', () => {
       imports: [
         SettingsComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         { provide: ThemeService, useValue: themeSpy },

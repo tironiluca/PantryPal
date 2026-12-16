@@ -10,7 +10,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { HouseholdMember, HouseholdService } from '../../core/services/household.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
@@ -37,6 +37,7 @@ import { ErrorHandlerService } from '../../core/services/error-handler.service';
 export class HouseholdSettingsComponent implements OnInit {
   householdService = inject(HouseholdService);
   private errorHandler = inject(ErrorHandlerService);
+  private transloco = inject(TranslocoService);
   private auth = inject(AuthService);
 
   isOwner = computed(() => this.householdService.household()?.ownerId === this.auth.currentUser()?.id);
@@ -56,7 +57,7 @@ export class HouseholdSettingsComponent implements OnInit {
     try {
       await this.householdService.acceptInvitation(id);
     } catch (err) {
-      this.errorHandler.handle(err, 'Failed to join household');
+      this.errorHandler.handle(err, this.transloco.translate('household.failedJoin'));
     }
   }
 
@@ -64,7 +65,7 @@ export class HouseholdSettingsComponent implements OnInit {
     try {
       await this.householdService.declineInvitation(id);
     } catch (err) {
-      this.errorHandler.handle(err, 'Failed to decline invitation');
+      this.errorHandler.handle(err, this.transloco.translate('household.failedDecline'));
     }
   }
 
@@ -72,7 +73,7 @@ export class HouseholdSettingsComponent implements OnInit {
     try {
       await this.householdService.removeMember(member.userId);
     } catch (err) {
-      this.errorHandler.handle(err, 'Failed to remove member');
+      this.errorHandler.handle(err, this.transloco.translate('household.failedRemove'));
     }
   }
 
@@ -82,7 +83,7 @@ export class HouseholdSettingsComponent implements OnInit {
       await this.householdService.createHousehold(this.householdName.trim());
       this.householdName = '';
     } catch (err) {
-      this.errorHandler.handle(err, 'Failed to create household');
+      this.errorHandler.handle(err, this.transloco.translate('household.failedCreate'));
     }
   }
 
@@ -91,14 +92,14 @@ export class HouseholdSettingsComponent implements OnInit {
     if (!email) return;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      this.errorHandler.handleWithMessage(new Error('Invalid email'), 'Please enter a valid email address', 'Invite member');
+      this.errorHandler.handleWithMessage(new Error('Invalid email'), this.transloco.translate('household.invalidEmail'), 'Invite member');
       return;
     }
     try {
       await this.householdService.inviteMember(email);
       this.inviteEmail = '';
     } catch (err) {
-      this.errorHandler.handle(err, 'Failed to send invitation');
+      this.errorHandler.handle(err, this.transloco.translate('household.failedInvite'));
     }
   }
 
@@ -106,7 +107,7 @@ export class HouseholdSettingsComponent implements OnInit {
     try {
       await this.householdService.leaveHousehold();
     } catch (err) {
-      this.errorHandler.handle(err, 'Failed to leave household');
+      this.errorHandler.handle(err, this.transloco.translate('household.failedLeave'));
     }
   }
 }

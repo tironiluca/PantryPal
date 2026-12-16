@@ -10,10 +10,12 @@ import { VoiceService, VoiceTranscript } from '../../core/services/voice.service
 import { VoiceCommandService, ParsedCommand } from '../../core/services/voice-command.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 @Component({
   selector: 'pp-voice-control-overlay',
   standalone: true,
   imports: [
+    TranslocoModule,
     MatIconModule,
     MatButtonModule,
     MatTooltipModule,
@@ -27,6 +29,7 @@ export class VoiceControlOverlayComponent implements OnInit {
   private voiceService = inject(VoiceService);
   private commandService = inject(VoiceCommandService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
 
   isListening = this.voiceService.listening;
@@ -35,6 +38,7 @@ export class VoiceControlOverlayComponent implements OnInit {
   isProcessing = signal(false);
   lastCommand = signal<ParsedCommand | null>(null);
 
+  /** Spoken commands are English only (VoiceCommandService), so these stay English in every language. */
   suggestions = ['Go to recipes', 'Add ingredient', 'Search for milk', 'Show inventory'];
 
   ngOnInit(): void {
@@ -54,7 +58,9 @@ export class VoiceControlOverlayComponent implements OnInit {
     this.voiceService.error$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((error: string) => {
-        this.snackbar.error(`Voice recognition error: ${error}`);
+        const key = `voice.errors.${error}`;
+        const detail = this.transloco.translate(key);
+        this.snackbar.error(this.transloco.translate('voice.recognitionFailed', { detail: detail === key ? error : detail }));
       });
   }
 
@@ -76,12 +82,12 @@ export class VoiceControlOverlayComponent implements OnInit {
           }, 1500);
         }
       } else {
-        this.snackbar.warning('Could not understand command. Try again.');
+        this.snackbar.warning(this.transloco.translate('voice.couldNotUnderstand'));
         this.voiceService.logCommand(transcript, null, false);
       }
     } catch (error) {
       console.error('Failed to process transcript:', error);
-      this.snackbar.error('Failed to process voice command');
+      this.snackbar.error(this.transloco.translate('voice.failedProcess'));
     } finally {
       this.isProcessing.set(false);
     }
@@ -105,7 +111,7 @@ export class VoiceControlOverlayComponent implements OnInit {
       console.log('Examples:');
       cmd.examples.forEach(ex => console.log(`  - "${ex}"`));
     });
-    this.snackbar.info('Voice commands list logged to console');
+    this.snackbar.info(this.transloco.translate('voice.commandsLogged'));
   }
 
   getCommandIcon(action: string): string {

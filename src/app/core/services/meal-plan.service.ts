@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { DbService, SHARED_ROW_READ_ONLY_MESSAGE } from './db.service';
+import { UserFacingError } from './error-handler.service';
 import { AuthService } from './auth.service';
 
 export interface MealPlan {
@@ -157,7 +158,7 @@ export class MealPlanService {
       throw new Error(`Meal plan ${id} not found`);
     }
     if (!this.db.canModify(existing)) {
-      throw new Error(SHARED_ROW_READ_ONLY_MESSAGE);
+      throw new UserFacingError(SHARED_ROW_READ_ONLY_MESSAGE, 'errors.sharedRowReadOnly');
     }
 
     const now = new Date().toISOString();

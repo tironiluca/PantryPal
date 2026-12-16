@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BrowserMultiFormatReader } from '@zxing/library';
+import { UserFacingError } from './error-handler.service';
 
 @Injectable({ providedIn: 'root' })
 export class BarcodeService {
@@ -109,12 +110,12 @@ export class BarcodeService {
           }
         }).catch(err => {
           console.error('ZXing initialization error:', err);
-          finish(null, new Error('Failed to initialize barcode scanner'));
+          finish(null, new UserFacingError('Failed to initialize barcode scanner', 'inventory.scannerFailed'));
         });
       });
     } catch (error) {
       console.error('Barcode scan failed:', error);
-      throw new Error('Failed to access camera. Please check camera permissions.');
+      throw new UserFacingError('Failed to access camera. Please check camera permissions.', 'inventory.cameraFailed');
     }
   }
 }

@@ -1,13 +1,18 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { TranslocoService } from '@jsverse/transloco';
 import { DbService } from './db.service';
 import { AuthService } from './auth.service';
+
+/** The device's language choice; written for every user, signed in or not. */
+export const LANGUAGE_KEY = 'pp-language';
 
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
   private transloco = inject(TranslocoService);
   private db = inject(DbService);
   private auth = inject(AuthService);
+  private document = inject(DOCUMENT);
 
   currentLang = signal<string>('en');
 
@@ -18,38 +23,62 @@ export class LanguageService {
 
   init(): void {
     const saved = this.getSavedLanguage();
-    if (saved) {
-      this.currentLang.set(saved);
-      this.transloco.setActiveLang(saved);
-    }
+    if (saved) this.apply(saved);
   }
 
   setLanguage(lang: string): void {
-    this.currentLang.set(lang);
-    this.transloco.setActiveLang(lang);
+    this.apply(lang);
     this.saveLanguage(lang);
   }
 
-  private getSavedLanguage(): string | null {
-    const userId = this.auth.getCurrentUserId();
-    if (!userId) {
-      // Fall back to localStorage for unauthenticated users
-      return localStorage.getItem('pp-language');
-    }
+  private apply(lang: string): void {
+    this.currentLang.set(lang);
+    this.transloco.setActiveLang(lang);
+    // Screen readers and the browser's own translate offer read this (U7).
+    this.document.documentElement.lang = lang;
+  }
 
+  private isAvailable(lang: string | null | undefined): lang is string {
+    return !!lang && this.availableLanguages.some(l => l.code === lang);
+  }
+
+  /** localStorage can throw (blocked site data) or hold a stale value. */
+  private storedLanguage(): string | null {
     try {
-      const rows = this.db.query<{ language: string }>(
-        'SELECT language FROM user_settings WHERE userId = ?',
-        [userId]
-      );
-      return rows.length > 0 ? rows[0].language : null;
+      const lang = localStorage.getItem(LANGUAGE_KEY);
+      return this.isAvailable(lang) ? lang : null;
     } catch {
-      return localStorage.getItem('pp-language');
+      return null;
     }
   }
 
+  /**
+   * The signed-in user's row in user_settings, else the device's choice in
+   * localStorage. The row is written by a debounced database save, so after a
+   * quick reload it may not exist yet: falling back keeps the language (U7).
+   */
+  private getSavedLanguage(): string | null {
+    const userId = this.auth.getCurrentUserId();
+    if (userId) {
+      try {
+        const rows = this.db.query<{ language: string }>(
+          'SELECT language FROM user_settings WHERE userId = ?',
+          [userId]
+        );
+        if (this.isAvailable(rows[0]?.language)) return rows[0].language;
+      } catch {
+        // Database not ready: use the device's choice.
+      }
+    }
+    return this.storedLanguage();
+  }
+
   private saveLanguage(lang: string): void {
-    localStorage.setItem('pp-language', lang);
+    try {
+      localStorage.setItem(LANGUAGE_KEY, lang);
+    } catch {
+      // Blocked site data: the database row below still keeps it for a signed-in user.
+    }
 
     const userId = this.auth.getCurrentUserId();
     if (!userId) return;

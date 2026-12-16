@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { FormsModule } from '@angular/forms';
 
+import { TranslocoModule } from '@jsverse/transloco';
 export interface ConfirmDialogData {
   title: string;
   message: string;
@@ -21,7 +22,7 @@ export interface ConfirmDialogData {
 @Component({
   standalone: true,
   selector: 'pp-confirm-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, FormsModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, FormsModule, TranslocoModule],
   templateUrl: './confirm.dialog.html',
   styleUrls: ['./confirm.dialog.scss'],
 })

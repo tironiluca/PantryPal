@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { signal } from '@angular/core';
 import { HouseholdSettingsComponent } from './household-settings.component';
 import { HouseholdService } from '../../core/services/household.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { AuthService } from '../../core/services/auth.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('HouseholdSettingsComponent', () => {
   let fixture: ComponentFixture<HouseholdSettingsComponent>;
@@ -49,7 +49,7 @@ describe('HouseholdSettingsComponent', () => {
       imports: [
         HouseholdSettingsComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         { provide: HouseholdService, useValue: householdSpy },
@@ -69,7 +69,7 @@ describe('HouseholdSettingsComponent', () => {
 
   it('shows the create-household card when no household exists', () => {
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('createHousehold');
+    expect(fixture.nativeElement.textContent).toContain('Create Household');
   });
 
   it('shows the household card with members when one exists', () => {

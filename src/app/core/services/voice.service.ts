@@ -126,7 +126,7 @@ export class VoiceService {
       this.isListening.set(true);
     } catch (error) {
       console.error('Failed to start speech recognition:', error);
-      this.errorSubject.next('Failed to start voice recognition');
+      this.errorSubject.next('start-failed');
       throw error;
     }
   }

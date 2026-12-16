@@ -20,13 +20,19 @@ export interface RecipeSuggestion {
   pantryPercent: number;  // % of ingredients available
 }
 
+/** A translation key under nutrition.tips, with its parameters. The view translates it, so it follows a language switch. */
+export interface AdviceInsight {
+  key: string;
+  params?: Record<string, number>;
+}
+
 export interface DietAdvice {
   remainingKcal: number;
   remainingProtein: number;
   remainingCarbs: number;
   remainingFat: number;
   suggestedRecipes: RecipeSuggestion[];
-  insights: string[];
+  insights: AdviceInsight[];
   mealTypeRecommendation: 'breakfast' | 'lunch' | 'dinner' | 'snack';
 }
 
@@ -134,37 +140,37 @@ export class DietAdviceService {
     remainingProtein: number,
     remainingCarbs: number,
     remainingFat: number
-  ): string[] {
-    const insights: string[] = [];
+  ): AdviceInsight[] {
+    const insights: AdviceInsight[] = [];
 
     const kcalPct = goals.dailyKcalGoal > 0 ? (summary.totalKcal / goals.dailyKcalGoal) * 100 : 0;
     const proteinPct = goals.proteinGoal > 0 ? (summary.totalProtein / goals.proteinGoal) * 100 : 0;
     const carbsPct = goals.carbsGoal > 0 ? (summary.totalCarbs / goals.carbsGoal) * 100 : 0;
 
     if (kcalPct > 110) {
-      insights.push(`You've exceeded your calorie goal by ${Math.round(summary.totalKcal - goals.dailyKcalGoal)} kcal.`);
+      insights.push({ key: 'nutrition.tips.caloriesOver', params: { kcal: Math.round(summary.totalKcal - goals.dailyKcalGoal) } });
     } else if (kcalPct < 50 && new Date().getHours() > 14) {
-      insights.push(`You still have ${Math.round(remainingKcal)} kcal remaining for today.`);
+      insights.push({ key: 'nutrition.tips.caloriesLeft', params: { kcal: Math.round(remainingKcal) } });
     } else if (kcalPct >= 90 && kcalPct <= 110) {
-      insights.push(`You're right on track with your calorie goal!`);
+      insights.push({ key: 'nutrition.tips.caloriesOnTrack' });
     }
 
     if (proteinPct < 60) {
-      insights.push(`You're ${Math.round(remainingProtein)}g short on protein. Consider adding eggs, chicken, or legumes.`);
+      insights.push({ key: 'nutrition.tips.proteinLow', params: { grams: Math.round(remainingProtein) } });
     } else if (proteinPct >= 100) {
-      insights.push(`Great job hitting your protein goal!`);
+      insights.push({ key: 'nutrition.tips.proteinMet' });
     }
 
     if (carbsPct > 130) {
-      insights.push(`Your carb intake is high today — try lower-carb options for your next meal.`);
+      insights.push({ key: 'nutrition.tips.carbsHigh' });
     }
 
     if (goals.trackFiber && summary.totalFiber < (goals.fiberGoal || 25) * 0.5) {
-      insights.push(`Fiber intake is low. Add vegetables, fruits, or whole grains.`);
+      insights.push({ key: 'nutrition.tips.fiberLow' });
     }
 
     if (insights.length === 0) {
-      insights.push(`Keep up the good work! Your nutrition is well balanced today.`);
+      insights.push({ key: 'nutrition.tips.balanced' });
     }
 
     return insights;

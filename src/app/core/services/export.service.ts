@@ -1,4 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
+import { resolveDateLocale } from './locale-date-adapter';
+import { PluralService } from './plural.service';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ShoppingListItem } from './meal-plan.service';
@@ -32,12 +35,24 @@ const PRINT_COLORS = {
   providedIn: 'root',
 })
 export class ExportService {
+  private transloco = inject(TranslocoService);
+  private plural = inject(PluralService);
+
+  /** Export text follows the app language, like the screen it was exported from (U7). */
+  private t(key: string, params?: Record<string, unknown>): string {
+    return this.transloco.translate(`export.${key}`, params);
+  }
+
+  private locale(): string {
+    return resolveDateLocale(this.transloco.getActiveLang());
+  }
+
   /**
    * Export shopping list to PDF
    */
   exportToPdf(items: ShoppingListItem[], options: ExportOptions = {}): void {
     const {
-      title = 'Shopping List',
+      title = this.t('shoppingList'),
       groupBy = 'none',
       includeChecked = false,
       showInventory = true,
@@ -56,7 +71,7 @@ export class ExportService {
     // Add date
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    const dateStr = new Date().toLocaleDateString('en-US', {
+    const dateStr = new Date().toLocaleDateString(this.locale(), {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -65,9 +80,9 @@ export class ExportService {
     doc.text(dateStr, pageWidth / 2, 28, { align: 'center' });
 
     // Prepare table data
-    const headers = ['Item', 'Quantity'];
-    if (showInventory) headers.push('In Stock');
-    if (showRecipes) headers.push('For Recipes');
+    const headers = [this.t('item'), this.t('quantity')];
+    if (showInventory) headers.push(this.t('inStock'));
+    if (showRecipes) headers.push(this.t('forRecipes'));
 
     const tableData = items.map(item => {
       const row: any[] = [
@@ -119,7 +134,7 @@ export class ExportService {
         doc.setFontSize(8);
         doc.setTextColor(128);
         doc.text(
-          `Page ${pageNumber} of ${pageCount}`,
+          this.t('page', { page: pageNumber, count: pageCount }),
           pageWidth / 2,
           doc.internal.pageSize.getHeight() - 10,
           { align: 'center' }
@@ -131,19 +146,11 @@ export class ExportService {
     const finalY = (doc as any).lastAutoTable.finalY + 10;
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
-    doc.text('Summary:', 14, finalY);
+    doc.text(`${this.t('summary')}:`, 14, finalY);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Total items: ${items.length}`, 14, finalY + 6);
-    doc.text(
-      `Need to buy: ${items.filter(i => i.needed > 0).length}`,
-      14,
-      finalY + 12
-    );
-    doc.text(
-      `Already in stock: ${items.filter(i => i.needed === 0).length}`,
-      14,
-      finalY + 18
-    );
+    doc.text(`${this.t('totalItems')} ${items.length}`, 14, finalY + 6);
+    doc.text(`${this.t('needToBuyLabel')} ${items.filter(i => i.needed > 0).length}`, 14, finalY + 12);
+    doc.text(`${this.t('alreadyInStock')} ${items.filter(i => i.needed === 0).length}`, 14, finalY + 18);
 
     // Save PDF
     const fileName = `shopping-list-${this.formatDateForFilename()}.pdf`;
@@ -155,20 +162,20 @@ export class ExportService {
    */
   exportToCsv(items: ShoppingListItem[], options: ExportOptions = {}): void {
     const {
-      title = 'Shopping List',
+      title = this.t('shoppingList'),
       showInventory = true,
       showRecipes = true,
     } = options;
 
     // Build CSV content
     let csv = `${title}\n`;
-    csv += `Generated: ${new Date().toLocaleString()}\n\n`;
+    csv += `${this.t('generated', { date: new Date().toLocaleString(this.locale()) })}\n\n`;
 
     // Headers
-    const headers = ['Item', 'Total Quantity', 'Unit', 'Need to Buy'];
-    if (showInventory) headers.push('In Stock');
-    if (showRecipes) headers.push('For Recipes');
-    csv += headers.join(',') + '\n';
+    const headers = [this.t('item'), this.t('totalQuantity'), this.t('unit'), this.t('needToBuy')];
+    if (showInventory) headers.push(this.t('inStock'));
+    if (showRecipes) headers.push(this.t('forRecipes'));
+    csv += headers.map(h => this.escapeCsv(h)).join(',') + '\n';
 
     // Data rows
     for (const item of items) {
@@ -207,12 +214,12 @@ export class ExportService {
    */
   generatePrintHtml(items: ShoppingListItem[], options: ExportOptions = {}): string {
     const {
-      title = 'Shopping List',
+      title = this.t('shoppingList'),
       showInventory = true,
       showRecipes = true,
     } = options;
 
-    const dateStr = new Date().toLocaleDateString('en-US', {
+    const dateStr = new Date().toLocaleDateString(this.locale(), {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -322,7 +329,7 @@ export class ExportService {
         </style>
       </head>
       <body>
-        <button class="print-button no-print" onclick="window.print()">🖨️ Print</button>
+        <button class="print-button no-print" onclick="window.print()">🖨️ ${this.escapeHtml(this.t('print'))}</button>
 
         <h1>${this.escapeHtml(title)}</h1>
         <div class="date">${dateStr}</div>
@@ -331,10 +338,10 @@ export class ExportService {
           <thead>
             <tr>
               <th style="width: 40px;">☐</th>
-              <th>Item</th>
-              <th style="width: 120px;">Quantity</th>
-              ${showInventory ? '<th style="width: 100px;">In Stock</th>' : ''}
-              ${showRecipes ? '<th>For Recipes</th>' : ''}
+              <th>${this.escapeHtml(this.t('item'))}</th>
+              <th style="width: 120px;">${this.escapeHtml(this.t('quantity'))}</th>
+              ${showInventory ? `<th style="width: 100px;">${this.escapeHtml(this.t('inStock'))}</th>` : ''}
+              ${showRecipes ? `<th>${this.escapeHtml(this.t('forRecipes'))}</th>` : ''}
             </tr>
           </thead>
           <tbody>
@@ -372,10 +379,10 @@ export class ExportService {
         </table>
 
         <div class="summary">
-          <h3>Summary</h3>
-          <p><strong>Total items:</strong> ${items.length}</p>
-          <p><strong>Need to buy:</strong> ${items.filter(i => i.needed > 0).length}</p>
-          <p><strong>Already in stock:</strong> ${items.filter(i => i.needed === 0).length}</p>
+          <h3>${this.escapeHtml(this.t('summary'))}</h3>
+          <p><strong>${this.escapeHtml(this.t('totalItems'))}</strong> ${items.length}</p>
+          <p><strong>${this.escapeHtml(this.t('needToBuyLabel'))}</strong> ${items.filter(i => i.needed > 0).length}</p>
+          <p><strong>${this.escapeHtml(this.t('alreadyInStock'))}</strong> ${items.filter(i => i.needed === 0).length}</p>
         </div>
       </body>
       </html>
@@ -399,7 +406,7 @@ export class ExportService {
         printWindow.print();
       }, 250);
     } else {
-      alert('Please allow popups to print the shopping list');
+      alert(this.t('allowPopups'));
     }
   }
 
@@ -416,12 +423,12 @@ export class ExportService {
     // Title
     doc.setFontSize(20);
     doc.setFont('helvetica', 'bold');
-    doc.text('Meal Plan', pageWidth / 2, 20, { align: 'center' });
+    doc.text(this.t('mealPlan'), pageWidth / 2, 20, { align: 'center' });
 
     // Date range
     doc.setFontSize(12);
     doc.setFont('helvetica', 'normal');
-    doc.text(`${dateRange.start} to ${dateRange.end}`, pageWidth / 2, 28, { align: 'center' });
+    doc.text(this.t('dateRange', dateRange), pageWidth / 2, 28, { align: 'center' });
 
     // Table
     const tableData = mealPlans.map(plan => [
@@ -432,7 +439,7 @@ export class ExportService {
     ]);
 
     autoTable(doc, {
-      head: [['Date', 'Meal', 'Recipe', 'Servings']],
+      head: [[this.t('date'), this.t('meal'), this.t('recipe'), this.t('servings')]],
       body: tableData,
       startY: 35,
       theme: 'grid',
@@ -450,7 +457,7 @@ export class ExportService {
    * Helper: Format quantity with unit
    */
   private formatQuantity(quantity: number, unit: string): string {
-    return `${quantity.toFixed(2).replace(/\.00$/, '')} ${unit}`;
+    return this.plural.quantity(quantity, unit);
   }
 
   /**

@@ -1,35 +1,36 @@
+<ng-container *transloco="let t">
 <h2 mat-dialog-title>
   <mat-icon>download</mat-icon>
-  Import Recipe from Website
+  {{ t('recipes.importFromWeb') }}
 </h2>
 
 <mat-dialog-content>
   <mat-stepper [linear]="true" #stepper>
     <!-- Step 1: Enter URL -->
     <mat-step [stepControl]="urlForm">
-      <ng-template matStepLabel>Enter Recipe URL</ng-template>
+      <ng-template matStepLabel>{{ t('recipes.enterRecipeUrl') }}</ng-template>
       <form [formGroup]="urlForm" class="url-form">
         <mat-form-field appearance="outline">
-          <mat-label>Recipe URL</mat-label>
+          <mat-label>{{ t('recipes.recipeUrl') }}</mat-label>
           <input
             matInput
             formControlName="url"
-            placeholder="https://example.com/recipe"
+            [placeholder]="t('recipes.recipeUrlPlaceholder')"
             (keyup.enter)="fetchRecipe()"
           />
           <mat-icon matPrefix>link</mat-icon>
-          <mat-hint>Paste a link to a recipe from popular cooking websites</mat-hint>
+          <mat-hint>{{ t('recipes.urlHint') }}</mat-hint>
           @if (urlForm.get('url')?.hasError('required')) {
-            <mat-error> URL is required </mat-error>
+            <mat-error>{{ t('recipes.urlRequired') }}</mat-error>
           }
           @if (urlForm.get('url')?.hasError('pattern')) {
-            <mat-error> Please enter a valid URL </mat-error>
+            <mat-error>{{ t('recipes.enterValidUrl') }}</mat-error>
           }
         </mat-form-field>
 
         <p class="privacy-notice">
           <mat-icon>privacy_tip</mat-icon>
-          When you are signed in, PantryPal fetches the page itself; otherwise, or if that fails, it goes through a third-party proxy. Avoid sharing private or sensitive URLs.
+          {{ t('recipes.privacyNotice') }}
         </p>
 
         <div class="actions">
@@ -44,7 +45,7 @@
             } @else {
               <mat-icon>search</mat-icon>
             }
-            {{ loading() ? 'Fetching...' : 'Fetch Recipe' }}
+            {{ t(loading() ? 'recipes.fetching' : 'recipes.fetchRecipe') }}
           </button>
         </div>
 
@@ -59,7 +60,7 @@
 
     <!-- Step 2: Review Recipe -->
     <mat-step>
-      <ng-template matStepLabel>Review Recipe</ng-template>
+      <ng-template matStepLabel>{{ t('recipes.reviewRecipe') }}</ng-template>
       @if (importedRecipe(); as recipe) {
         <div class="recipe-preview">
           @if (recipe.imageUrl) {
@@ -76,29 +77,29 @@
             @if (recipe.servings) {
               <mat-chip>
                 <mat-icon>restaurant</mat-icon>
-                {{ recipe.servings }} servings
+                {{ 'mealPlan.servingsCount' | ppPlural: recipe.servings }}
               </mat-chip>
             }
             @if (recipe.prepTime) {
               <mat-chip>
                 <mat-icon>schedule</mat-icon>
-                Prep: {{ recipe.prepTime }} min
+                {{ t('recipes.prepMinutes', { minutes: recipe.prepTime }) }}
               </mat-chip>
             }
             @if (recipe.cookTime) {
               <mat-chip>
                 <mat-icon>timer</mat-icon>
-                Cook: {{ recipe.cookTime }} min
+                {{ t('recipes.cookMinutes', { minutes: recipe.cookTime }) }}
               </mat-chip>
             }
           </div>
 
           <div class="recipe-source">
             <mat-icon>public</mat-icon>
-            <span>Source: {{ recipe.sourceName }}</span>
+            <span>{{ t('recipes.sourceFrom', { name: recipe.sourceName }) }}</span>
           </div>
 
-          <h4>Ingredients ({{ recipe.ingredients.length }})</h4>
+          <h4>{{ t('recipes.ingredientsCount', { count: recipe.ingredients.length }) }}</h4>
           <mat-list class="ingredient-list">
             @for (ingredient of recipe.ingredients; track $index) {
               <mat-list-item>
@@ -108,7 +109,7 @@
             }
           </mat-list>
 
-          <h4>Instructions</h4>
+          <h4>{{ t('recipes.instructions') }}</h4>
           <div class="instructions">
             {{ recipe.instructions }}
           </div>
@@ -117,10 +118,10 @@
         <div class="actions">
           <button mat-button (click)="stepper.previous()">
             <mat-icon>arrow_back</mat-icon>
-            Back
+            {{ t('common.back') }}
           </button>
           <button mat-raised-button color="primary" (click)="stepper.next()">
-            Next: Map Ingredients
+            {{ t('recipes.nextMapIngredients') }}
             <mat-icon>arrow_forward</mat-icon>
           </button>
         </div>
@@ -129,11 +130,11 @@
 
     <!-- Step 3: Map Ingredients -->
     <mat-step>
-      <ng-template matStepLabel>Map Ingredients</ng-template>
+      <ng-template matStepLabel>{{ t('recipes.mapIngredients') }}</ng-template>
       <div class="ingredient-mapping">
         <p class="mapping-hint">
           <mat-icon>info</mat-icon>
-          Match imported ingredients to your existing ingredients, or create new ones.
+          {{ t('recipes.mapIngredientsDesc') }}
         </p>
 
         @for (mapping of ingredientMappings(); track $index) {
@@ -144,34 +145,34 @@
                 @if (!mapping.matchResult.needsReview && mapping.matchResult.bestMatch) {
                   <mat-chip color="primary">
                     <mat-icon>check</mat-icon>
-                    Auto-matched
+                    {{ t('recipes.autoMatched') }}
                   </mat-chip>
                 } @else {
                   <mat-chip color="warn">
                     <mat-icon>warning</mat-icon>
-                    Needs Review
+                    {{ t('recipes.needsReview') }}
                   </mat-chip>
                 }
               </div>
 
               <div class="mapping-details">
                 <span class="quantity-unit">
-                  {{ mapping.original.quantity }} {{ mapping.original.unit }}
+                  {{ mapping.original.quantity }} {{ mapping.original.unit | ppUnit: mapping.original.quantity }}
                 </span>
                 <span class="ingredient-name">{{ mapping.original.ingredientName }}</span>
               </div>
 
               <mat-form-field appearance="outline" class="ingredient-select">
-                <mat-label>Map to Ingredient</mat-label>
+                <mat-label>{{ t('recipes.mapToIngredient') }}</mat-label>
                 <mat-select [(value)]="mapping.selectedIngredientId">
                   <mat-option [value]="null">
                     <mat-icon>add</mat-icon>
-                    Create New Ingredient
+                    {{ t('recipes.createNewIngredient') }}
                   </mat-option>
                   @for (match of mapping.matchResult.matches; track match.ingredientId) {
                     <mat-option [value]="match.ingredientId">
                       {{ match.name }}
-                      <span class="match-score">({{ match.score }}% match)</span>
+                      <span class="match-score">({{ t('recipes.matchScore', { score: match.score }) }})</span>
                     </mat-option>
                   }
                 </mat-select>
@@ -184,7 +185,7 @@
       <div class="actions">
         <button mat-button (click)="stepper.previous()">
           <mat-icon>arrow_back</mat-icon>
-          Back
+          {{ t('common.back') }}
         </button>
         <button mat-raised-button color="primary" (click)="saveRecipe()" [disabled]="saving()">
           @if (saving()) {
@@ -192,9 +193,10 @@
           } @else {
             <mat-icon>save</mat-icon>
           }
-          {{ saving() ? 'Saving...' : 'Save Recipe' }}
+          {{ t(saving() ? 'common.saving' : 'recipes.saveRecipe') }}
         </button>
       </div>
     </mat-step>
   </mat-stepper>
 </mat-dialog-content>
+</ng-container>

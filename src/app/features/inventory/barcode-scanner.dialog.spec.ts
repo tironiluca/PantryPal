@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BarcodeScannerDialog } from './barcode-scanner.dialog';
 import { BarcodeService } from '../../core/services/barcode.service';
+import { UserFacingError } from '../../core/services/error-handler.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('BarcodeScannerDialog', () => {
   let fixture: ComponentFixture<BarcodeScannerDialog>;
@@ -19,7 +20,7 @@ describe('BarcodeScannerDialog', () => {
       imports: [
         BarcodeScannerDialog,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         { provide: MatDialogRef, useValue: dialogRefSpy },
@@ -47,16 +48,26 @@ describe('BarcodeScannerDialog', () => {
     await fixture.whenStable();
 
     expect(component.scanning).toBe(false);
-    expect(component.error).toBe('Camera permission denied');
+    expect(component.error).toBe('Failed to access camera. Please check camera permissions.');
     expect(dialogRefSpy.close).not.toHaveBeenCalled();
   });
 
-  it('falls back to a generic error message when none is provided', async () => {
+  it('falls back to the camera message when the error has no message', async () => {
     await setup(() => Promise.reject({}));
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(component.error).toBe('Failed to access camera');
+    expect(component.error).toBe('Failed to access camera. Please check camera permissions.');
+  });
+
+  it('shows the scanner service\'s own message', async () => {
+    await setup(() =>
+      Promise.reject(new UserFacingError('Failed to initialize barcode scanner', 'inventory.scannerFailed'))
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.error).toBe('Failed to initialize barcode scanner');
   });
 
   it('cancels the scan and closes the dialog with null', async () => {

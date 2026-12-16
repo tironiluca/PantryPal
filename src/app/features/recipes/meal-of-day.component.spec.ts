@@ -3,6 +3,7 @@ import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { MealOfDayComponent } from './meal-of-day.component';
 import { DbService } from '../../core/services/db.service';
 import { UnitConverterService } from '../../core/services/unit-converter.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 interface RecipeIngredient { ingredientId: string; quantity: number; unit: string }
 
@@ -26,7 +27,7 @@ describe('MealOfDayComponent', () => {
 
   async function setup() {
     await TestBed.configureTestingModule({
-      imports: [MealOfDayComponent, MatIconTestingModule],
+      imports: [translocoTesting(), MealOfDayComponent, MatIconTestingModule],
       providers: [
         { provide: DbService, useValue: dbSpy },
         { provide: UnitConverterService, useValue: unitConverterSpy },

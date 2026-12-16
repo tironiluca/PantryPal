@@ -1,6 +1,6 @@
 <div class="container" *transloco="let t">
       <pp-page-header [title]="t('cart.title')">
-        <span ppStat>{{ uncheckedCount() }} / {{ items().length === 1 ? t('common.itemCountOne') : t('common.itemCountMany', { count: items().length }) }}</span>
+        <span ppStat>{{ uncheckedCount() }} / {{ 'common.itemCount' | ppPlural: items().length }}</span>
         @if (checkedIds().size > 0) {
           <button ppAction mat-stroked-button type="button" (click)="clearChecked()">
             <mat-icon>delete_sweep</mat-icon>
@@ -38,7 +38,7 @@
                 <div class="cart-card__body">
                   <div class="list-card__title">{{ item.ingredientName }}</div>
                   <mat-chip-set>
-                    <mat-chip>{{ item.suggestedQty | number:'1.0-2' }} {{ item.unit }}</mat-chip>
+                    <mat-chip>{{ item.suggestedQty | number:'1.0-2' }} {{ item.unit | ppUnit: item.suggestedQty }}</mat-chip>
                   </mat-chip-set>
                 </div>
               </div>
@@ -85,7 +85,7 @@
                   <mat-chip-set>
                     <mat-chip>
                       {{ item.reason === 'min-restock'
-                          ? (item.suggestedQty | number:'1.0-2') + ' ' + item.unit
+                          ? (item.suggestedQty | number:'1.0-2') + ' ' + (item.unit | ppUnit: item.suggestedQty)
                           : t('inventory.expired') }}
                     </mat-chip>
                   </mat-chip-set>

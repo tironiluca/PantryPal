@@ -1,7 +1,9 @@
+import { TestBed } from '@angular/core/testing';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ExportService } from './export.service';
 import { ShoppingListItem } from './meal-plan.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 vi.mock('jspdf', () => ({ jsPDF: vi.fn() }));
 vi.mock('jspdf-autotable', () => ({ default: vi.fn() }));
@@ -46,6 +48,10 @@ function items(): ShoppingListItem[] {
 }
 
 describe('ExportService', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [translocoTesting()] });
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
   });
@@ -54,7 +60,7 @@ describe('ExportService', () => {
     it('builds the title, table rows, and filename from the given items', () => {
       const doc = fakeDoc();
       (jsPDF as any).mockImplementation(function () { return doc; });
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
 
       service.exportToPdf(items(), { title: 'My List' });
 
@@ -64,7 +70,7 @@ describe('ExportService', () => {
       expect(config.head).toEqual([['Item', 'Quantity', 'In Stock', 'For Recipes']]);
       expect(config.body).toEqual([
         ['Milk', '1 L', '1 L', 'Pancakes'],
-        ['Flour, "Special"', '0.50 kg', '-', 'Bread, Pizza...'],
+        ['Flour, "Special"', '0.5 kg', '-', 'Bread, Pizza...'],
       ]);
       expect(doc.save).toHaveBeenCalledWith(expect.stringMatching(/^shopping-list-\d{4}-\d{2}-\d{2}\.pdf$/));
     });
@@ -72,7 +78,7 @@ describe('ExportService', () => {
     it('omits the inventory and recipe columns when disabled', () => {
       const doc = fakeDoc();
       (jsPDF as any).mockImplementation(function () { return doc; });
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
 
       service.exportToPdf(items(), { showInventory: false, showRecipes: false });
 
@@ -80,7 +86,7 @@ describe('ExportService', () => {
       expect(config.head).toEqual([['Item', 'Quantity']]);
       expect(config.body).toEqual([
         ['Milk', '1 L'],
-        ['Flour, "Special"', '0.50 kg'],
+        ['Flour, "Special"', '0.5 kg'],
       ]);
     });
   });
@@ -98,7 +104,7 @@ describe('ExportService', () => {
     });
 
     it('builds CSV content with escaped fields and triggers a download', () => {
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
       const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
       service.exportToCsv(items(), { title: 'My List' });
@@ -112,7 +118,7 @@ describe('ExportService', () => {
     });
 
     it('escapes commas and quotes in CSV fields', async () => {
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
       let csvText = '';
       const originalBlob = globalThis.Blob;
       vi.stubGlobal(
@@ -135,7 +141,7 @@ describe('ExportService', () => {
 
   describe('generatePrintHtml', () => {
     it('renders a table row per item with checkbox, quantity, and recipe columns', () => {
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
 
       const html = service.generatePrintHtml(items(), { title: 'My <List>' });
 
@@ -149,7 +155,7 @@ describe('ExportService', () => {
     });
 
     it('omits the inventory and recipe table headers when disabled', () => {
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
 
       const html = service.generatePrintHtml(items(), { showInventory: false, showRecipes: false });
 
@@ -161,7 +167,7 @@ describe('ExportService', () => {
   describe('printShoppingList', () => {
     it('writes the generated HTML into a new window and triggers print', () => {
       vi.useFakeTimers();
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
       const printWindow = { document: { write: vi.fn(), close: vi.fn() }, focus: vi.fn(), print: vi.fn() };
       vi.spyOn(window, 'open').mockReturnValue(printWindow as any);
 
@@ -179,7 +185,7 @@ describe('ExportService', () => {
     });
 
     it('alerts when popups are blocked', () => {
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
       vi.spyOn(window, 'open').mockReturnValue(null);
       const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
 
@@ -196,7 +202,7 @@ describe('ExportService', () => {
     it('renders the meal plan table and saves a dated filename', () => {
       const doc = fakeDoc();
       (jsPDF as any).mockImplementation(function () { return doc; });
-      const service = new ExportService();
+      const service = TestBed.inject(ExportService);
 
       service.exportMealPlanToPdf(
         [{ date: '2026-06-01', mealType: 'dinner', recipeName: 'Soup', servings: 2 }],

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { VoiceCommandService, ParsedCommand } from './voice-command.service';
 import { DbService } from './db.service';
 import { SnackbarService } from './snackbar.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('VoiceCommandService', () => {
   let service: VoiceCommandService;
@@ -23,6 +24,7 @@ describe('VoiceCommandService', () => {
       error: vi.fn(),
     };
     TestBed.configureTestingModule({
+      imports: [translocoTesting()],
       providers: [
         VoiceCommandService,
         { provide: Router, useValue: router },
@@ -65,7 +67,7 @@ describe('VoiceCommandService', () => {
     await expect(service.executeCommand(command)).resolves.toBe(true);
 
     expect(router.navigate).toHaveBeenCalledWith(['/home/inventory']);
-    expect(snackbar.success).toHaveBeenCalledWith('Navigated to inventory');
+    expect(snackbar.success).toHaveBeenCalledWith('Navigated to Inventory');
   });
 
   it('executes search after navigation and rejects an empty query', async () => {
@@ -78,7 +80,7 @@ describe('VoiceCommandService', () => {
       })
     ).resolves.toBe(true);
     expect(router.navigate).toHaveBeenCalledWith(['/home/recipes']);
-    expect(snackbar.success).toHaveBeenCalledWith('Searching for "pasta" in recipes');
+    expect(snackbar.success).toHaveBeenCalledWith('Searching for "pasta" in Recipes');
 
     await expect(
       service.executeCommand({

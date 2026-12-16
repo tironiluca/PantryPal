@@ -5,9 +5,8 @@ import { signal } from '@angular/core';
 import { SyncStatusComponent } from './sync-status.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { SyncService, SyncStatus } from '../../../core/services/sync.service';
-import { TranslocoTestingModule } from '@jsverse/transloco';
-import en from '../../../../assets/i18n/en.json';
 import { DataEventsService } from '../../../core/services/data-events.service';
+import { translocoTesting } from '../../../../testing/transloco-testing';
 
 describe('SyncStatusComponent', () => {
   let fixture: ComponentFixture<SyncStatusComponent>;
@@ -26,11 +25,7 @@ describe('SyncStatusComponent', () => {
       imports: [
         SyncStatusComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({
-          langs: { en: en as Record<string, unknown> },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-          preloadLangs: true,
-        }),
+        translocoTesting(),
       ],
       providers: [
         provideRouter([]),

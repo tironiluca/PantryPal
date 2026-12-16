@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
+import { TranslocoService } from '@jsverse/transloco';
 
 /** On <html> while a toast is on screen, so FABs can move up instead of being covered (U3). */
 export const TOAST_OPEN_CLASS = 'has-toast';
@@ -9,6 +10,7 @@ export const TOAST_OPEN_CLASS = 'has-toast';
 export class SnackbarService {
   private snackbar = inject(MatSnackBar);
   private document = inject(DOCUMENT);
+  private transloco = inject(TranslocoService);
   /** Material shows one toast at a time; a new one replaces the current one. */
   private current: MatSnackBarRef<TextOnlySnackBar> | null = null;
 
@@ -29,13 +31,19 @@ export class SnackbarService {
   }
 
   private open(message: string, duration: number, panelClass?: string) {
-    const ref = this.snackbar.open(message, 'Close', {
+    const ref = this.snackbar.open(message, this.closeLabel(), {
       duration,
       ...(panelClass ? { panelClass } : {}),
       horizontalPosition: 'center',
       verticalPosition: 'bottom',
     });
     this.track(ref);
+  }
+
+  /** "Close" in English until translations load (an error during startup). */
+  private closeLabel(): string {
+    const label = this.transloco.translate('common.close');
+    return label && label !== 'common.close' ? label : 'Close';
   }
 
   private track(ref: MatSnackBarRef<TextOnlySnackBar> | undefined) {

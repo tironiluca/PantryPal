@@ -86,7 +86,7 @@
                             <mat-icon>{{ getMealIcon(mealType) }}</mat-icon>
                           </div>
                           <div class="meal-content">
-                            <span class="meal-name">{{ meal.recipeName || 'Unknown' }}</span>
+                            <span class="meal-name">{{ meal.recipeName || t('mealPlan.unknownRecipe') }}</span>
                             @if (meal.servings > 1) {
                               <span class="servings">×{{ meal.servings }}</span>
                             }
@@ -103,15 +103,15 @@
                           <mat-menu #mealMenu="matMenu">
                             <button mat-menu-item (click)="toggleCompleted(meal)">
                               <mat-icon>{{ meal.completed ? 'radio_button_unchecked' : 'check_circle' }}</mat-icon>
-                              <span>{{ meal.completed ? 'Mark Incomplete' : 'Mark Complete' }}</span>
+                              <span>{{ t(meal.completed ? 'mealPlan.markIncomplete' : 'mealPlan.markComplete') }}</span>
                             </button>
                             <button mat-menu-item (click)="editMeal(meal)">
                               <mat-icon>edit</mat-icon>
-                              <span>Edit</span>
+                              <span>{{ t('common.edit') }}</span>
                             </button>
                             <button mat-menu-item (click)="deleteMeal(meal)">
                               <mat-icon color="warn">delete</mat-icon>
-                              <span>Delete</span>
+                              <span>{{ t('common.delete') }}</span>
                             </button>
                           </mat-menu>
                         </div>
@@ -119,7 +119,7 @@
                     } @else {
                       <div class="empty-slot" (click)="addMealToSlot(day.dateString, mealType)">
                         <mat-icon>{{ getMealIcon(mealType) }}</mat-icon>
-                        <span class="add-hint">Add {{ mealType }}</span>
+                        <span class="add-hint">{{ t('mealPlan.addSlot', { type: t('mealPlan.' + mealType) }) }}</span>
                       </div>
                     }
                   </div>
@@ -135,10 +135,10 @@
         @if (agendaDays().length === 0) {
           <div class="agenda-empty">
             <mat-icon>restaurant_menu</mat-icon>
-            <p>No meals planned for {{ currentMonthYear() }}</p>
+            <p>{{ t('mealPlan.noMealsIn', { month: currentMonthYear() }) }}</p>
             <button mat-stroked-button (click)="openAddDialog()">
               <mat-icon>add</mat-icon>
-              Add your first meal
+              {{ t('mealPlan.addFirstMeal') }}
             </button>
           </div>
         } @else {
@@ -175,12 +175,12 @@
                   <div class="agenda-meal-card" [class.completed]="meal.completed">
                     <div class="agenda-meal-type">
                       <mat-icon>{{ getMealIcon(mealType) }}</mat-icon>
-                      <span>{{ mealType }}</span>
+                      <span>{{ t('mealPlan.' + mealType) }}</span>
                     </div>
                     <div class="agenda-meal-info">
-                      <span class="agenda-meal-name">{{ meal.recipeName || 'Unknown' }}</span>
+                      <span class="agenda-meal-name">{{ meal.recipeName || t('mealPlan.unknownRecipe') }}</span>
                       @if (meal.servings > 1) {
-                        <span class="agenda-servings">{{ meal.servings }} servings</span>
+                        <span class="agenda-servings">{{ 'mealPlan.servingsCount' | ppPlural: meal.servings }}</span>
                       }
                       @if (meal.notes) {
                         <span class="agenda-notes">{{ meal.notes }}</span>
@@ -188,17 +188,17 @@
                     </div>
                     <div class="agenda-meal-actions">
                       <button mat-icon-button
-                        [matTooltip]="meal.completed ? 'Mark incomplete' : 'Mark complete'"
-                        [attr.aria-label]="meal.completed ? 'Mark incomplete' : 'Mark complete'"
+                        [matTooltip]="t(meal.completed ? 'mealPlan.markIncomplete' : 'mealPlan.markComplete')"
+                        [attr.aria-label]="t(meal.completed ? 'mealPlan.markIncomplete' : 'mealPlan.markComplete')"
                         (click)="toggleCompleted(meal)">
                         <mat-icon [class.done]="meal.completed">
                           {{ meal.completed ? 'check_circle' : 'radio_button_unchecked' }}
                         </mat-icon>
                       </button>
-                      <button mat-icon-button matTooltip="Edit" aria-label="Edit" (click)="editMeal(meal)">
+                      <button mat-icon-button [matTooltip]="t('common.edit')" [attr.aria-label]="t('common.edit')" (click)="editMeal(meal)">
                         <mat-icon>edit</mat-icon>
                       </button>
-                      <button mat-icon-button color="warn" matTooltip="Delete" aria-label="Delete" (click)="deleteMeal(meal)">
+                      <button mat-icon-button color="warn" [matTooltip]="t('common.delete')" [attr.aria-label]="t('common.delete')" (click)="deleteMeal(meal)">
                         <mat-icon>delete</mat-icon>
                       </button>
                     </div>

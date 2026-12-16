@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../../core/services/auth.service';
 
+import { TranslocoModule } from '@jsverse/transloco';
 export const MIN_PASSWORD_LENGTH = 6;
 
 /**
@@ -22,6 +23,7 @@ export const MIN_PASSWORD_LENGTH = 6;
   selector: 'pp-reset-password',
   standalone: true,
   imports: [
+    TranslocoModule,
     FormsModule,
     RouterLink,
     MatCardModule,

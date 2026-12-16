@@ -9,17 +9,17 @@
       <div class="toolbar-actions">
         @if (auth.isAuthenticated()) {
           @if (voiceSupported) {
-            <button mat-icon-button (click)="toggleVoiceControl()" [matTooltip]="t('voice.voiceCommands')" class="voice-button" aria-label="Voice commands">
+            <button mat-icon-button (click)="toggleVoiceControl()" [matTooltip]="t('voice.voiceCommands')" class="voice-button" [attr.aria-label]="t('voice.voiceCommands')">
               <mat-icon>mic</mat-icon>
             </button>
           }
           <pp-sync-status></pp-sync-status>
         }
-        <button mat-icon-button (click)="toggleTheme()" class="theme-toggle" aria-label="Toggle theme">
+        <button mat-icon-button (click)="toggleTheme()" class="theme-toggle" [attr.aria-label]="t('app.toggleTheme')">
           <mat-icon>{{ theme.mode() === 'light' ? 'dark_mode' : 'light_mode' }}</mat-icon>
         </button>
         @if (auth.isAuthenticated()) {
-          <button mat-icon-button [matMenuTriggerFor]="userMenu" class="user-menu-button" aria-label="User menu">
+          <button mat-icon-button [matMenuTriggerFor]="userMenu" class="user-menu-button" [attr.aria-label]="t('app.userMenu')">
             <mat-icon>account_circle</mat-icon>
           </button>
           <mat-menu #userMenu="matMenu">
@@ -37,7 +37,7 @@
             </button>
           </mat-menu>
         } @else {
-          <button mat-icon-button routerLink="/auth/login" class="login-button" aria-label="Login">
+          <button mat-icon-button routerLink="/auth/login" class="login-button" [attr.aria-label]="t('auth.signIn')">
             <mat-icon>login</mat-icon>
           </button>
         }
@@ -49,19 +49,16 @@
     <div class="storage-unavailable" role="alert" data-testid="storage-unavailable">
       <mat-icon>error</mat-icon>
       <div>
-        <strong>Local storage is unavailable</strong>
-        <p>
-          PantryPal could not start its on-device database in this browser, so nothing you enter can be saved.
-          Try a current version of Chrome, Edge, Firefox or Safari outside private browsing, then reload.
-        </p>
+        <strong>{{ t('app.storageUnavailable') }}</strong>
+        <p>{{ t('app.storageUnavailableHint') }}</p>
       </div>
     </div>
   } @else if (!db.persistenceAvailable()) {
     <div class="storage-unavailable storage-warning" role="status" data-testid="persistence-unavailable">
       <mat-icon>warning</mat-icon>
       <div>
-        <strong>Changes are not being saved on this device</strong>
-        <p>Browser storage is blocked, so your data lasts only until this tab closes. Signed-in data still syncs to the cloud.</p>
+        <strong>{{ t('app.notPersisted') }}</strong>
+        <p>{{ t('app.notPersistedHint') }}</p>
       </div>
     </div>
   }

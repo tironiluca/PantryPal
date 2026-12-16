@@ -1,4 +1,4 @@
-<div class="meal-container">
+<div class="meal-container" *transloco="let t">
   @if (recipe) {
     <mat-card class="meal-card">
       <mat-card-header>
@@ -7,9 +7,9 @@
           {{ recipe.name }}
         </mat-card-title>
         <mat-card-subtitle>
-          <span class="score-badge">Score: {{ score }}/100</span>
+          <span class="score-badge">{{ t('mealOfDay.score', { score }) }}</span>
           <span class="availability-badge" [class.all-available]="missing.length === 0">
-            {{ availableCount }}/{{ totalCount }} ingredients available
+            {{ t('mealOfDay.available', { available: availableCount, total: totalCount }) }}
           </span>
         </mat-card-subtitle>
       </mat-card-header>
@@ -17,18 +17,18 @@
         @if (missing.length === 0) {
           <div class="status success">
             <mat-icon>check_circle</mat-icon>
-            <span>All ingredients available! Ready to cook.</span>
+            <span>{{ t('mealOfDay.allAvailable') }}</span>
           </div>
         }
         @if (missing.length > 0) {
           <div class="status warning">
             <mat-icon>warning</mat-icon>
-            <span>Missing {{ missing.length }} ingredient(s)</span>
+            <span>{{ 'mealOfDay.missing' | ppPlural: missing.length }}</span>
           </div>
         }
         @if (missing.length > 0) {
           <div class="missing-ingredients">
-            <h4>Missing Ingredients:</h4>
+            <h4>{{ t('mealOfDay.missingIngredients') }}</h4>
             <mat-chip-set>
               @for (ing of missing; track ing) {
                 <mat-chip>{{ ing }}</mat-chip>
@@ -39,22 +39,22 @@
         @if (expiringIngredients.length > 0) {
           <div class="expiring-info">
             <mat-icon>schedule</mat-icon>
-            <span>Uses {{ expiringIngredients.length }} ingredient(s) expiring soon</span>
+            <span>{{ 'mealOfDay.usesExpiring' | ppPlural: expiringIngredients.length }}</span>
           </div>
         }
       </mat-card-content>
       <mat-card-actions>
         <button mat-raised-button color="primary" (click)="refreshSuggestion()">
           <mat-icon>refresh</mat-icon>
-          Get Another Suggestion
+          {{ t('mealOfDay.another') }}
         </button>
       </mat-card-actions>
     </mat-card>
   } @else {
     <mat-card class="empty-card">
       <mat-icon>no_meals</mat-icon>
-      <h3>No recipes yet</h3>
-      <p>Add some recipes to get personalized meal suggestions!</p>
+      <h3>{{ t('recipes.noRecipesYet') }}</h3>
+      <p>{{ t('mealOfDay.addRecipesHint') }}</p>
     </mat-card>
   }
 </div>

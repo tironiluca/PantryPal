@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
 import { DietAdviceComponent } from './diet-advice.component';
 import { DietAdviceService } from '../../core/services/diet-advice.service';
 import { NutritionService } from '../../core/services/nutrition.service';
+import { TranslocoService } from '@jsverse/transloco';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('DietAdviceComponent', () => {
   let fixture: ComponentFixture<DietAdviceComponent>;
@@ -16,7 +17,7 @@ describe('DietAdviceComponent', () => {
       imports: [
         DietAdviceComponent,
         MatIconTestingModule,
-        TranslocoTestingModule.forRoot({ langs: { en: {} }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' } }),
+        translocoTesting(),
       ],
       providers: [
         { provide: DietAdviceService, useValue: adviceSpy },
@@ -51,7 +52,7 @@ describe('DietAdviceComponent', () => {
       suggestedRecipes: [
         { recipeId: 'r1', recipeName: 'Omelette', energyKcal: 300, proteinG: 20, carbsG: 2, fatG: 15, fitScore: 80, pantryPercent: 100 },
       ],
-      insights: ['Great protein intake today'],
+      insights: [{ key: 'nutrition.tips.caloriesLeft', params: { kcal: 500 } }],
       mealTypeRecommendation: 'dinner' as const,
     };
     nutritionSpy = { getGoals: vi.fn().mockReturnValue(goals), getDailyNutrition: vi.fn().mockReturnValue(summary) };
@@ -64,7 +65,12 @@ describe('DietAdviceComponent', () => {
     expect(adviceSpy.generateAdvice).toHaveBeenCalledWith(summary, goals);
     expect(component.advice()).toEqual(advice);
     expect(fixture.nativeElement.textContent).toContain('Omelette');
-    expect(fixture.nativeElement.textContent).toContain('Great protein intake today');
+    expect(fixture.nativeElement.textContent).toContain('You still have 500 kcal left for today.');
+
+    // The insight is a key, so it follows a language switch.
+    TestBed.inject(TranslocoService).setActiveLang('it');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Ti restano ancora 500 kcal per oggi.');
   });
 
   describe('getFitClass', () => {

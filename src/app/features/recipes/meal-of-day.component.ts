@@ -5,6 +5,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { TranslocoModule } from '@jsverse/transloco';
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
 import { DbService } from '../../core/services/db.service';
 import { UnitConverterService, Unit } from '../../core/services/unit-converter.service';
 
@@ -19,7 +21,7 @@ interface ScoredRecipe {
 @Component({
   standalone: true,
   selector: 'pp-meal-of-day',
-  imports: [MatCardModule, MatChipsModule, MatIconModule, MatButtonModule],
+  imports: [MatCardModule, MatChipsModule, MatIconModule, MatButtonModule, TranslocoModule, PluralPipe],
   templateUrl: './meal-of-day.component.html',
   styleUrls: ['./meal-of-day.component.scss'],
 })

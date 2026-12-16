@@ -36,9 +36,12 @@
                 <mat-list-item class="result-item" (click)="selectResult(r)">
                   <span matListItemTitle>{{ r.productName }}</span>
                   <span matListItemLine>
-                    {{ r.energyKcal | number: '1.0-0' }} kcal · {{ r.proteinG | number: '1.0-1' }}g
-                    protein · {{ r.carbsG | number: '1.0-1' }}g carbs ·
-                    {{ r.fatG | number: '1.0-1' }}g fat
+                    {{ t('nutrition.macroSummary', {
+                      kcal: (r.energyKcal | number: '1.0-0'),
+                      protein: (r.proteinG | number: '1.0-1'),
+                      carbs: (r.carbsG | number: '1.0-1'),
+                      fat: (r.fatG | number: '1.0-1')
+                    }) }}
                   </span>
                 </mat-list-item>
               }
@@ -55,7 +58,7 @@
       </mat-tab>
 
       <!-- Manual Input Tab -->
-      <mat-tab label="Manual">
+      <mat-tab [label]="t('nutrition.manual')">
         <div class="tab-content manual-form">
           <p class="hint">{{ t('nutrition.per100g') }}</p>
           <div class="form-grid">

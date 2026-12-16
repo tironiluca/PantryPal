@@ -7,14 +7,14 @@ export const AUTH_ROUTES: Routes = [
     loadComponent: () =>
       import('./login/login.component').then((m) => m.LoginComponent),
     canActivate: [guestGuard],
-    title: 'Sign In - PantryPal',
+    title: 'titles.signIn',
   },
   {
     path: 'register',
     loadComponent: () =>
       import('./register/register.component').then((m) => m.RegisterComponent),
     canActivate: [guestGuard],
-    title: 'Sign Up - PantryPal',
+    title: 'titles.signUp',
   },
   {
     path: 'forgot-password',
@@ -23,14 +23,14 @@ export const AUTH_ROUTES: Routes = [
         (m) => m.ForgotPasswordComponent
       ),
     canActivate: [guestGuard],
-    title: 'Reset Password - PantryPal',
+    title: 'titles.resetPassword',
   },
   {
     // No guard: the recovery link signs the user in, which guestGuard would redirect away from.
     path: 'reset-password',
     loadComponent: () =>
       import('./reset-password/reset-password.component').then((m) => m.ResetPasswordComponent),
-    title: 'Choose a New Password - PantryPal',
+    title: 'titles.chooseNewPassword',
   },
   {
     // Profile moved inside the app shell (U1) so the navigation stays visible.

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoService } from '@jsverse/transloco';
-import { BehaviorSubject, of } from 'rxjs';
+import { of } from 'rxjs';
 import { MealPlanCalendarComponent } from './meal-plan-calendar.component';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -12,6 +12,7 @@ import { DbService } from '../../core/services/db.service';
 import { UnitConverterService } from '../../core/services/unit-converter.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { LocaleDateAdapter } from '../../core/services/locale-date-adapter';
+import { translocoTesting } from '../../../testing/transloco-testing';
 
 interface Options {
   /** Phone-width screen, where the page opens on the week view. */
@@ -25,12 +26,15 @@ interface Options {
  * real LocaleDateAdapter, so the computed names, week start and ranges run for real.
  */
 function create(options: Options = {}) {
-  const lang$ = new BehaviorSubject(options.lang ?? 'en');
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
+    imports: [
+      translocoTesting({
+        translocoConfig: { availableLangs: ['en', 'it'], defaultLang: options.lang ?? 'en', reRenderOnLangChange: true },
+      }),
+    ],
     providers: [
       LocaleDateAdapter,
-      { provide: TranslocoService, useValue: { langChanges$: lang$ } },
       { provide: BreakpointObserver, useValue: { isMatched: () => !!options.phone } },
       {
         provide: MealPlanService,
@@ -57,7 +61,7 @@ function create(options: Options = {}) {
     () => new MealPlanCalendarComponent()
   ) as MealPlanCalendarComponent & Record<string, any>;
   component.currentDate.set(options.date ?? new Date(2026, 5, 15)); // a Monday
-  return { component, lang$ };
+  return { component, transloco: TestBed.inject(TranslocoService) };
 }
 
 function bare(): MealPlanCalendarComponent & Record<string, any> {
@@ -132,10 +136,10 @@ describe('MealPlanCalendarComponent', () => {
     });
 
     it('follows a language change without reloading', () => {
-      const { component, lang$ } = create();
+      const { component, transloco } = create();
       expect(component.weekDays()[0]).toBe('Sun');
 
-      lang$.next('it');
+      transloco.setActiveLang('it');
 
       expect(component.weekDays()[0]).toBe('lun');
       expect(component.calendarDays()[0].weekday).toBe('lun');
@@ -188,11 +192,11 @@ describe('MealPlanCalendarComponent', () => {
     });
 
     it('reloads when a language change moves the week start', () => {
-      const { component, lang$ } = create({ phone: true });
+      const { component, transloco } = create({ phone: true });
       component.ngOnInit();
       expect(component.mealPlanService.getPlanForDateRange).toHaveBeenLastCalledWith('2026-06-14', '2026-06-20');
 
-      lang$.next('it');
+      transloco.setActiveLang('it');
 
       expect(component.mealPlanService.getPlanForDateRange).toHaveBeenLastCalledWith('2026-06-15', '2026-06-21');
       expect(component.weekViewDays()[0].dateString).toBe('2026-06-15');
@@ -364,7 +368,7 @@ describe('MealPlanCalendarComponent', () => {
       expect(component.db.setInventoryQuantity).toHaveBeenCalledWith('inv1', 6, expect.any(String));
       expect(component.dataEvents.emit).toHaveBeenCalledWith('inventory', 'update');
       expect(component.snackbar.success).toHaveBeenCalledWith(
-        'Marked as complete — deducted 1 ingredient(s)'
+        'Marked as complete — deducted 1 ingredient'
       );
     });
 

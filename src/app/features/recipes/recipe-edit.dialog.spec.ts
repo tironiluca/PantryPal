@@ -64,13 +64,24 @@ describe('RecipeEditDialog', () => {
     expect(component.steps.length).toBe(0);
   });
 
-  it('loads the available ingredient list, defaulting a missing category', async () => {
-    const dataWithoutCategory = [{ id: 'ing-1', name: 'Flour', category: null }];
+  it('loads the available ingredient list without inventing a category name', async () => {
     await setup(null);
-    dbSpy.getAvailableIngredients.mockReturnValue(dataWithoutCategory);
+    dbSpy.getAvailableIngredients.mockReturnValue([
+      { id: 'ing-1', name: 'Flour', categoryId: null, category: null },
+      // The demo row's category has no table row: it is named like on the ingredient list.
+      { id: 'ing-eggs', name: 'Eggs', categoryId: 'cat-fridge', category: null },
+      { id: 'ing-2', name: 'Salt', categoryId: 'cat-gone', category: null },
+    ]);
+    vi.mocked(TestBed.inject(TranslocoService).translate).mockImplementation(
+      (key: unknown) => (key === 'ingredients.seedCategory.cat-fridge' ? 'Fridge' : key) as string,
+    );
     component.ngOnInit();
 
-    expect(component.availableIngredients()).toEqual([{ id: 'ing-1', name: 'Flour', category: 'Other' }]);
+    expect(component.availableIngredients()).toEqual([
+      { id: 'ing-1', name: 'Flour', category: null },
+      { id: 'ing-eggs', name: 'Eggs', category: 'Fridge' },
+      { id: 'ing-2', name: 'Salt', category: null },
+    ]);
   });
 
   it('loads an existing recipe, its steps, and its ingredients in edit mode', async () => {

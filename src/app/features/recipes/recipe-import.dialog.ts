@@ -25,6 +25,10 @@ import {
 import { DbService } from '../../core/services/db.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { ErrorHandlerService } from '../../core/services/error-handler.service';
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
+import { UnitPipe } from '../../shared/pipes/unit.pipe';
 interface IngredientMapping {
   original: ParsedIngredient;
   matchResult: IngredientMappingResult;
@@ -36,6 +40,9 @@ interface IngredientMapping {
   selector: 'pp-recipe-import-dialog',
   standalone: true,
   imports: [
+    UnitPipe,
+    PluralPipe,
+    TranslocoModule,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -59,6 +66,8 @@ export class RecipeImportDialog {
   private ingredientMatcher = inject(IngredientMatchingService);
   private db = inject(DbService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
+  private errorHandler = inject(ErrorHandlerService);
   private dialogRef = inject(MatDialogRef<RecipeImportDialog>);
 
   urlForm!: FormGroup;
@@ -102,10 +111,10 @@ export class RecipeImportDialog {
       }));
 
       this.ingredientMappings.set(mappings);
-      this.snackbar.success('Recipe fetched successfully!');
+      this.snackbar.success(this.transloco.translate('recipes.recipeFetched'));
     } catch (err) {
-      this.error.set(err instanceof Error ? err.message : 'Failed to fetch recipe');
-      this.snackbar.error('Failed to fetch recipe');
+      this.error.set(this.errorHandler.detail(err));
+      this.snackbar.error(this.transloco.translate('recipes.failedFetch'));
     } finally {
       this.loading.set(false);
     }
@@ -158,11 +167,11 @@ export class RecipeImportDialog {
         });
       }
 
-      this.snackbar.success(`Recipe "${recipe.name}" imported successfully!`);
+      this.snackbar.success(this.transloco.translate('recipes.recipeImported', { name: recipe.name }));
       this.dialogRef.close(recipeId);
     } catch (err) {
       console.error('Failed to save recipe:', err);
-      this.snackbar.error('Failed to save recipe');
+      this.snackbar.error(this.transloco.translate('recipes.failedImport'));
     } finally {
       this.saving.set(false);
     }

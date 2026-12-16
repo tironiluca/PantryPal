@@ -4,25 +4,37 @@ import { SnackbarService } from './snackbar.service';
 
 /**
  * Messages raised by our own database functions (`RAISE EXCEPTION` in
- * supabase/migrations/004_*.sql). They are written for people, so they may be
- * shown as they are. Any other server or library text stays in the console:
- * it can be technical ("duplicate key value violates…") or meaningless ("down").
+ * supabase/migrations/004_*.sql), with the key of their translation. They are
+ * written for people, so they may be shown. Any other server or library text
+ * stays in the console: it can be technical ("duplicate key value violates…")
+ * or meaningless ("down").
  */
-export const USER_FACING_SERVER_MESSAGES: ReadonlySet<string> = new Set([
-  'Enter a valid email address',
-  'Household name must be 1-100 characters',
-  'Invitation not found or already used',
-  'Leave your current household before joining another',
-  'Only the household owner can remove other members',
-  'That person is already a member',
-  'That person is not a member',
-  'You already belong to a household',
-  'You are not in a household',
+export const USER_FACING_SERVER_MESSAGES: ReadonlyMap<string, string> = new Map([
+  ['Enter a valid email address', 'errors.server.invalidEmail'],
+  ['Household name must be 1-100 characters', 'errors.server.householdNameLength'],
+  ['Invitation not found or already used', 'errors.server.invitationNotFound'],
+  ['Leave your current household before joining another', 'errors.server.leaveHouseholdFirst'],
+  ['Only the household owner can remove other members', 'errors.server.ownerOnly'],
+  ['That person is already a member', 'errors.server.alreadyMember'],
+  ['That person is not a member', 'errors.server.notMember'],
+  ['You already belong to a household', 'errors.server.alreadyInHousehold'],
+  ['You are not in a household', 'errors.server.notInHousehold'],
 ]);
 
-/** An error whose message the app wrote for the user and that may be shown as is. */
+/**
+ * An error the app wrote for the user. `key` is its translation; the English
+ * `message` is what the console shows.
+ */
 export class UserFacingError extends Error {
   override name = 'UserFacingError';
+
+  constructor(
+    message: string,
+    readonly key?: string,
+    readonly params?: Record<string, unknown>
+  ) {
+    super(message);
+  }
 }
 
 type Reason = 'offline' | 'sessionExpired' | 'tryAgain';
@@ -62,8 +74,12 @@ export class ErrorHandlerService {
   /** The text `handle()` shows. Exposed for tests and for callers that render errors inline. */
   userMessage(error: unknown, context?: string): string {
     const headline = (context ?? this.text('generic')).replace(/[.\s]+$/, '');
-    const detail = this.safeDetail(error) ?? this.text(this.reason(error));
-    return `${headline}. ${detail}`;
+    return `${headline}. ${this.detail(error)}`;
+  }
+
+  /** Just the detail: a message written for users, or a translated hint. For inline errors. */
+  detail(error: unknown): string {
+    return this.safeDetail(error) ?? this.text(this.reason(error));
   }
 
   private text(key: keyof typeof FALLBACK): string {
@@ -73,9 +89,17 @@ export class ErrorHandlerService {
 
   /** A message that may be shown as is, or null. */
   private safeDetail(error: unknown): string | null {
-    if (error instanceof UserFacingError) return error.message;
+    if (error instanceof UserFacingError) {
+      return error.key ? this.translated(error.key, error.params, error.message) : error.message;
+    }
     const message = messageOf(error);
-    return message && USER_FACING_SERVER_MESSAGES.has(message) ? message : null;
+    const key = message ? USER_FACING_SERVER_MESSAGES.get(message) : undefined;
+    return key ? this.translated(key, undefined, message!) : null;
+  }
+
+  private translated(key: string, params: Record<string, unknown> | undefined, fallback: string): string {
+    const text = this.transloco.translate(key, params);
+    return text && text !== key ? text : fallback;
   }
 
   private reason(error: unknown): Reason {

@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { ResetPasswordComponent } from './reset-password.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { translocoTesting } from '../../../../testing/transloco-testing';
 
 describe('ResetPasswordComponent', () => {
   let fixture: ComponentFixture<ResetPasswordComponent>;
@@ -23,7 +24,7 @@ describe('ResetPasswordComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      imports: [ResetPasswordComponent, MatIconTestingModule],
+      imports: [translocoTesting(), ResetPasswordComponent, MatIconTestingModule],
       providers: [provideRouter([]), { provide: AuthService, useValue: authSpy }],
     }).compileComponents();
 

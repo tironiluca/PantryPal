@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { AuthService } from './auth.service';
 import { DbService } from './db.service';
 import { SyncService } from './sync.service';
 import { SnackbarService } from './snackbar.service';
+import { PluralService } from './plural.service';
 
 @Injectable({
   providedIn: 'root',
@@ -12,6 +14,8 @@ export class MigrationService {
   private db = inject(DbService);
   private sync = inject(SyncService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
+  private plural = inject(PluralService);
 
   private migrationKey = 'pantrypal_migration_status';
 
@@ -75,7 +79,7 @@ export class MigrationService {
       console.log('Starting data migration for user:', userId);
 
       // Show notification to user
-      this.snackbar.info('Migrating your local data to your account...');
+      this.snackbar.info(this.transloco.translate('sync.migrating'));
 
       // Count records before migration
       const beforeCounts = this.getRecordCounts();
@@ -103,9 +107,7 @@ export class MigrationService {
       this.markMigrationComplete(userId);
 
       // Show success message
-      this.snackbar.success(
-        `${totalRecords} item${totalRecords > 1 ? 's' : ''} migrated to your account!`
-      );
+      this.snackbar.success(this.plural.translate('sync.migrated', totalRecords));
 
       // Trigger initial sync to push migrated data to cloud
       setTimeout(async () => {
@@ -119,7 +121,7 @@ export class MigrationService {
       }, 1000);
     } catch (error) {
       console.error('Migration failed:', error);
-      this.snackbar.error('Failed to migrate local data. Please contact support.');
+      this.snackbar.error(this.transloco.translate('sync.migrationFailed'));
     }
   }
 
@@ -210,7 +212,7 @@ export class MigrationService {
     const userId = this.auth.getCurrentUserId();
 
     if (!userId) {
-      this.snackbar.error('Please sign in first');
+      this.snackbar.error(this.transloco.translate('sync.signInFirst'));
       return;
     }
 

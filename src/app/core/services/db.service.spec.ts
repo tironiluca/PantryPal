@@ -1,3 +1,5 @@
+import { TranslocoService } from '@jsverse/transloco';
+import { translocoTesting } from '../../../testing/transloco-testing';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import initSqlJs from 'sql.js/dist/sql-wasm.js';
@@ -121,11 +123,14 @@ describe('DbService SQL identifier validation', () => {
       .mockReturnValueOnce([
         { id: 'ing-2', name: 'Zucchini', categoryId: 'cat-2' },
         { id: 'ing-1', name: 'Milk', categoryId: 'cat-1' },
+        { id: 'ing-3', name: 'Salt' },
       ]);
 
+    // No category name is made up here: the view decides how to show a missing one.
     expect(service.getAvailableIngredients()).toEqual([
-      { id: 'ing-1', name: 'Milk', category: 'Dairy' },
-      { id: 'ing-2', name: 'Zucchini', category: 'Vegetables' },
+      { id: 'ing-1', name: 'Milk', categoryId: 'cat-1', category: 'Dairy' },
+      { id: 'ing-3', name: 'Salt', categoryId: null, category: null },
+      { id: 'ing-2', name: 'Zucchini', categoryId: 'cat-2', category: 'Vegetables' },
     ]);
   });
 
@@ -297,6 +302,7 @@ describe('DbService persistence fallback', () => {
         },
         { provide: SnackbarService, useValue: snackbar },
       ],
+      imports: [translocoTesting()],
     });
     service = TestBed.inject(DbService);
   });
@@ -349,6 +355,21 @@ describe('DbService persistence fallback', () => {
 
     expect(service.persistenceAvailable()).toBe(false);
     expect(snackbar.warning).toHaveBeenCalledTimes(1);
+    expect(snackbar.warning).toHaveBeenCalledWith(
+      "This device can't save your changes right now. They will be lost when you close PantryPal.",
+    );
+  });
+
+  it('warns in the active language', async () => {
+    openDbMock.mockRejectedValue(new Error('IndexedDB unavailable'));
+    TestBed.inject(TranslocoService).setActiveLang('it');
+    (service as any).db = { export: () => new Uint8Array([1, 2, 3]) };
+
+    await service.persist();
+
+    expect(snackbar.warning).toHaveBeenCalledWith(
+      'Al momento questo dispositivo non riesce a salvare le modifiche. Andranno perse alla chiusura di PantryPal.',
+    );
   });
 });
 

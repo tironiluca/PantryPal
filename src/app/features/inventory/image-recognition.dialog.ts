@@ -9,10 +9,13 @@ import { MatChipsModule } from '@angular/material/chips';
 import { ImageRecognitionService, Prediction } from '../../core/services/image-recognition.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { PluralService } from '../../core/services/plural.service';
 @Component({
   selector: 'pp-image-recognition-dialog',
   standalone: true,
   imports: [
+    TranslocoModule,
     CommonModule,
     MatDialogModule,
     MatButtonModule,
@@ -30,6 +33,8 @@ export class ImageRecognitionDialog implements OnInit, OnDestroy {
 
   private imageRecognition = inject(ImageRecognitionService);
   private snackbar = inject(SnackbarService);
+  private transloco = inject(TranslocoService);
+  private plural = inject(PluralService);
   private dialogRef = inject(MatDialogRef<ImageRecognitionDialog>);
 
   cameraActive = signal(false);
@@ -70,7 +75,7 @@ export class ImageRecognitionDialog implements OnInit, OnDestroy {
       }, 100);
     } catch (error) {
       console.error('Failed to start camera:', error);
-      this.snackbar.error('Failed to access camera. Please check permissions.');
+      this.snackbar.error(this.transloco.translate('imageRecognition.cameraFailed'));
     }
   }
 
@@ -143,13 +148,13 @@ export class ImageRecognitionDialog implements OnInit, OnDestroy {
       }
 
       if (preds.length === 0) {
-        this.snackbar.warning('No food items detected in image');
+        this.snackbar.warning(this.transloco.translate('imageRecognition.noneDetected'));
       } else {
-        this.snackbar.success(`Detected ${preds.length} possible items`);
+        this.snackbar.success(this.plural.translate('imageRecognition.detected', preds.length));
       }
     } catch (error) {
       console.error('Failed to recognize image:', error);
-      this.snackbar.error('Failed to analyze image');
+      this.snackbar.error(this.transloco.translate('imageRecognition.analyzeFailed'));
     } finally {
       this.recognizing.set(false);
     }

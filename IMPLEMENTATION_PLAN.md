@@ -82,7 +82,8 @@ These cannot be done from the repository. Until they are, the related features s
 | U4 Phone list screens | **Done 2026-12-15** | Page header, filter bar and FAB menu are shared. At 390 px the controls above the list went from 555 to 139 px, and the FAB never covers a card action. Desktop is unchanged |
 | U5 Sheets and forms | **Done 2026-12-15** | No sheet clips its first label. One Escape closes an untouched add-item sheet. Every datepicker follows the app language (Italian: dd/mm/yyyy, Monday first) and reads typed dates in that order. The add-item expiry uses it. The OCR date order is a follow-up (see U5) |
 | U6 Meal-plan calendar on phones | **Done 2026-12-15** | Phones open on a new week view with every day listed. Day and month names follow the app language, and the week starts where the locale starts it (Monday for Italian). Every toolbar control is labelled. The weekly shopping list's "this week" follows the same week start |
-| U0, U7-U8 UX refactor | **Planned, not started** | See Part 5 |
+| U7 Copy and i18n | **Done 2026-12-16** | An Italian session shows no English on any `/home` screen, the account menu, the toasts or the page titles. `npm run lint` (CI) fails on new literal UI text, a key missing from either language, mismatched `{{ params }}` or an unknown key. Plurals, unit labels, plain reminder copy, and the language survives a quick reload |
+| U0, U8 UX refactor | **Planned, not started** | See Part 5 |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -590,7 +591,7 @@ U5 can land at any point.
 - **Ingredients.** "Add Ingredient", plus a no-match state.
 - **Cart.** "Your pantry is empty" with "Go to Inventory" when there is no inventory at all. "Nothing to buy" (nothing below minimum stock or past its date) only when items exist.
 - **Cart expiry.** Cart now decides "expired" with the shared calendar-day count, so an item due today is no longer treated as expired.
-- **Weekly shopping list.** Uses the shared component, so the 64 px icon rule no longer draws over the "Go to Meal Plan" button. Its empty-state text is translated. The rest of the screen is still English-only literal text, which is U7.
+- **Weekly shopping list.** Uses the shared component, so the 64 px icon rule no longer draws over the "Go to Meal Plan" button. Its empty-state text is translated. The rest of the screen is still English-only literal text, which is U7. (Translated in U7.)
 - **Profile.** When loading fails or the `users` row is missing, Profile shows "We couldn't load your profile" with Try again and Sign out, instead of a blank page.
 - **Found by the new e2e test: dialogs had no `role="dialog"`.** `MAT_DIALOG_DEFAULT_OPTIONS` in `app.config.ts` listed only three options. Material uses that object instead of `new MatDialogConfig()`, so every dialog lost `role="dialog"` and the other defaults, and screen readers did not announce them as dialogs. The provider now spreads `new MatDialogConfig()` first. This also restores `closeOnNavigation` (a dialog closes when you navigate away). Dialog sizes are unchanged, because `maxWidth` has no default. (This is a U8 item.)
 - **Tests.**
@@ -645,7 +646,7 @@ U5 can land at any point.
   - Unit specs cover the error-message rules, the sync feedback rules (background versus manual), the badge recount and the toast flag.
   - `e2e/feedback.spec.ts` checks four things: no sync toast after the sign-in sync; a manual sync confirms and the button has a name; at 1280 px the toast sits above the navigation; at 390 px the FABs sit above the toast. All four failed against the old code. (The first test watches a 6 s window, because the old toast appeared about 2 s after load.)
 - **Not done:**
-  - the "Close" label on toasts and the "Failed to …" contexts at call sites are still English (U7);
+  - the "Close" label on toasts and the "Failed to …" contexts at call sites are still English (U7; done there);
   - the full sync status panel is F2.
 - **Found along the way:**
   - on first sign-in a "1 item migrated to your account!" toast announces the seeded "Eggs" guest row, which is F6;
@@ -724,7 +725,7 @@ U5 can land at any point.
 **Also noticed during U5 (not fixed):**
 - **The calendar on phones** opens as a popup over the sheet header at 360 px. Typing a date now brings up the text keyboard, where the native input opened a picker. Consider `touchUi` under 600 px (U6).
 - **`InventoryEditDialog.expiryExample()`** builds an `Intl` formatter on every change-detection pass. Cache it per locale if the sheet ever feels slow.
-- **The language is lost on a quick reload.** For a signed-in user, `LanguageService.getSavedLanguage()` returns `null` when `user_settings` has no row yet, and never falls back to `pp-language` in localStorage. The row only exists once the debounced database save has run (U7).
+- **The language is lost on a quick reload.** For a signed-in user, `LanguageService.getSavedLanguage()` returns `null` when `user_settings` has no row yet, and never falls back to `pp-language` in localStorage. The row only exists once the debounced database save has run (U7). Fixed in U7.
 
 ### U6. Meal-plan calendar on phones - P2, Local
 
@@ -782,6 +783,59 @@ These appeared in English in the Italian session, as did the household descripti
 - A lint check that fails on new literal template text.
 
 **Acceptance:** an Italian session shows no English on any `/home` screen, the account menu or the banners. The lint check runs in CI.
+
+**What was built (2026-12-16):**
+- **The guard first.** `scripts/check-i18n.mjs` runs in `npm run lint`, so CI runs it. It started at 267 findings and was the worklist for the sweep. It checks four things:
+  - **Templates.** All 38 are parsed with Angular's own compiler: 34 files and 4 inline `template:` strings. It flags literal text, literal user-facing attributes (`aria-label`, `placeholder`, `matTooltip`, ...), and string literals a binding displays (`[matTooltip]="x ? 'A' : 'B'"`, `label:` in bound object literals). Icon ligatures and a short allowlist (the brand, unit symbols, example values) are skipped.
+  - **TypeScript.** String literals passed straight to the snackbar, to `errorHandler.handle` or `handleWithMessage` (also through `?.`), or to a dialog's `title`, `message`, `confirmLabel`, `cancelLabel` or `requireText`. A component that imports a datepicker must call `provideDatepickerIntl()`.
+  - **Translation files.** en and it have the same 767 keys. Each message takes the same `{{ params }}` in both languages. Plural objects have `other`.
+  - **Used keys.** Every key-shaped literal in the code whose first part is an en.json section exists (852 references). Prefix helpers such as `this.t('x')` (meaning `export.x`) are followed.
+  - A mutation run (a typo'd key, a renamed param, a missing `other`, an extra key) fails with each one named.
+- **Plurals (a deviation from the plan).** `@jsverse/transloco-messageformat` is not used. It compiles messages with `new Function`, which the Content-Security-Policy does not allow (no `'unsafe-eval'`), and its current release peers on a beta of `@jsverse/utils`. Instead, `PluralService` and the `ppPlural` pipe pick the category with `Intl.PluralRules` from nested `{ one, other }` keys, falling back to `other`. This fixes "1 items", "0 item migrated", "Detected 1 possible items" and "deducted 1 ingredient(s)".
+- **Keys.** From 515 to 767 per language. Newly translated:
+  - the weekly shopping list, recipe import, image recognition, meal of the day, sync conflicts (entity names and field labels), reset and forgot password, household settings, the voice overlay, and the meal plan's meal types, cards and toasts;
+  - every toast, including "Close" (with an English fallback before translations load);
+  - every "Failed to …" context, and every confirm dialog. Account deletion asks for "ELIMINA" in Italian, matching the prompt text that already said so;
+  - PDF, CSV and print exports, and the expiry push notification, with dates in the active locale.
+- **Errors.** `UserFacingError` carries a key. Database read-only rows, avatar checks, recipe-import refusals, barcode-scanner failures and the migration 004 server messages (`errors.server.*`) are translated. Inline errors (recipe import, barcode scanner, household load) no longer show raw library or server text; it stays in the console. A private recipe URL now says why it was refused; it used to show the generic import failure.
+- **Units.** Stored values are unchanged (`pcs`). `ppUnit` and `PluralService.quantity()` show short labels: Italian "pz", "cucchiaio"/"cucchiai", "tazza"/"tazze". They are used on inventory chips, the cart, the shopping list and the exports. Quantities show up to two decimals ("1.5 kg", where the shopping list said "1.50 kg"). The inventory sheet's unit menu uses the long names, like the recipe sheet's.
+- **Category id.** Real categories already came from the table. The id showed only for the demo row, whose `cat-fridge` category has no table row; it now reads "Fridge" / "Frigo".
+- **Reminder copy.** "Remind 3 days before, then daily" / "Avvisa 3 giorni prima, poi ogni giorno", with plurals.
+- **Found in review (the seeded walk and a sweep of every TypeScript string):**
+  - **Diet advice.** The Advice tab's insights were English sentences built in `DietAdviceService`. The service now returns keys with parameters (`nutrition.tips.*`), and the view translates them, so they also follow a language switch.
+  - **Storage warning.** "Persistence is unavailable…" went through `this.snackbar?.warning(...)`, which the guard's pattern missed. It is translated now (`app.persistenceUnavailable`), and the guard matches `?.`. `DbService` looks Transloco up when it warns rather than injecting it, so building the database never depends on the translation stack.
+  - **Recipe ingredient picker.** An ingredient without a category showed an English "Other" badge, made up in `DbService.getAvailableIngredients()`. That method now returns no name, and the picker shows no badge, or "Frigo" for the demo row.
+  - **Datepicker labels.** The toggle's "Open calendar" and the calendar's "Previous month" and "Choose month and year" are Material's English defaults. `TranslocoDatepickerIntl` translates them and redraws on a language change. Each of the three components with a datepicker provides it (`provideDatepickerIntl()`). It is not provided at the root, because importing the datepicker package from eager code moved the whole datepicker into the initial bundle (1.43 MB to 1.63 MB, over the 1.5 MB budget). The components also import the datepicker's standalone directives rather than `MatDatepickerModule`.
+- **Page titles.** Route `title`s are keys, translated by `TranslocoTitleStrategy`. A title follows a language change without navigating. A route without a title now resets to "PantryPal"; it used to keep the previous page's ("Sign In - PantryPal" on Inventory).
+- **Language.**
+  - **Reload fix.** A signed-in user falls back to `pp-language` when their `user_settings` row has not been saved yet, which is the U5 finding. Unsupported stored values are ignored, and blocked site data no longer throws.
+  - **Document language.** `<html lang>` follows the app language.
+  - **Startup.** The active language now loads in the app initializer (5 s cap). The Playwright run found the sign-in migration toast showing the raw key `sync.migrated.other`, because it fired before en.json had loaded.
+- **Tests.**
+  - **Shared helpers.** `src/testing/transloco-testing.ts` gives specs the real en and it files: `translocoTesting()` for TestBed, and `fakeTransloco()` and `fakePlural()` for specs that build a service without DI. Specs therefore assert the English a user sees, and a misspelt key fails. Twenty-one hand-written translation stubs were replaced.
+  - **New unit specs.** Plurals and units (with both pipes), the title strategy, the language fallback and `<html lang>`, and the snackbar's "Close".
+  - **New e2e.** `e2e/italian.spec.ts` covers:
+    - the account menu, the page title and `<html lang>`;
+    - the demo ingredient card, its delete dialog and the toast with "Chiudi";
+    - an immediate reload staying Italian;
+    - the datepicker labels on a sheet, on the shopping list and in its calendar;
+    - a session that starts in Italian showing its first toast (items migrated) in Italian rather than as a key.
+
+    The first three fail against the pre-U7 code; the reload one fails because the language falls back to English. The datepicker test fails against the first U7 commit with "Open calendar".
+  - **Italian walks.** Two Playwright probes, both at 1280 and 390 px, compared the visible text, `aria-label`s, titles, placeholders and tooltips against every English string whose Italian differs and a list of common English words.
+    - **First walk: empty states.** All ten `/home` routes and their FAB menus. It found nothing, but most screens had no data.
+    - **Second walk: seeded data, entered through the Italian UI.** The data was an ingredient; a pantry item expiring in two days below its minimum stock; an expired item in kg; a recipe using that ingredient in tablespoons; a meal planned for today; and nutrition goals.
+    - **What the second walk covered.** 52 states: the ten routes; the add and edit sheets; the week, agenda and month views; the three nutrition tabs; and each datepicker's calendar, in day and year view.
+    - **What it found.** The datepicker labels and the "Other" badge above. With them fixed, the only hits are "(min)" and the Italian "all'inventario". A sweep of every TypeScript string literal found the diet advice and the storage warning.
+  - **Totals.** 960 unit tests in 75 files. Coverage: statements 84.27%, branches 75.51%, functions 83.6%, lines 84.88%. Playwright: 84 passed, 1 skipped. One full run had a one-off failure in the U5 "not a date" sheet test under four workers; it passed alone three times and in the next full run. The production build's initial total is 1.43 MB, as before.
+
+**Not done here:**
+- **Voice commands are English-only.** The parser matches English phrases, so the overlay's suggestions stay English, and the Italian prompt says "Prova a dire (in inglese):". The help list logged to the console is English.
+- **Number formats.** Numbers use "." as the decimal separator in both languages: Angular's `number` pipe runs on the default `en-US` locale, and quantities use `toFixed`. Italian should use ",". This needs the Italian locale data and a `LOCALE_ID` that follows the language.
+- **User data is not translated.** This covers ingredient and recipe names, including the demo "Eggs". An imported recipe without instructions saves "No instructions available" in the language active at import time.
+- **Household load error.** Its text is fixed when the load fails. It changes language on the next retry, not on a language switch.
+- **Limits of the guard.** Dynamic keys (`'mealPlan.' + type`) cannot be checked statically. English built in TypeScript outside the checked calls is not caught: the diet advice was found by a sweep, not by the guard. The seeded walk covers what renders with that data.
+- **Found while testing, not fixed (it predates U7).** A datepicker's calendar does not close on a click outside it; Escape closes it once focus is in the calendar. The same happens on the first U7 commit.
 
 ### U8. Accessibility - P2, Local (the automated part of F9)
 
@@ -998,7 +1052,7 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
    - U1 shell, once the owner picks the primary navigation destinations.
    - U2 and U4: page header, empty state, filter bar, FAB menu.
    - U3, U5, U6.
-   - U7 i18n sweep, then U8 accessibility.
+   - ~~U7 i18n sweep~~ Done 2026-12-16. Next: U8 accessibility.
 6. **Phase 5: features**
    - F2 to F10, in table order, unless product priorities say otherwise. F2, F6 and F9 build on U3, U2 and U8.
 

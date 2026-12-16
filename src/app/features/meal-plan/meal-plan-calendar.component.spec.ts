@@ -1,33 +1,67 @@
-import { signal } from '@angular/core';
-import { of } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { MatDialog } from '@angular/material/dialog';
+import { TranslocoService } from '@jsverse/transloco';
+import { BehaviorSubject, of } from 'rxjs';
 import { MealPlanCalendarComponent } from './meal-plan-calendar.component';
-import { MealPlanWithRecipe } from '../../core/services/meal-plan.service';
+import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
+import { AuthService } from '../../core/services/auth.service';
+import { SnackbarService } from '../../core/services/snackbar.service';
+import { DataEventsService } from '../../core/services/data-events.service';
+import { DbService } from '../../core/services/db.service';
+import { UnitConverterService } from '../../core/services/unit-converter.service';
+import { ErrorHandlerService } from '../../core/services/error-handler.service';
+import { LocaleDateAdapter } from '../../core/services/locale-date-adapter';
+
+interface Options {
+  /** Phone-width screen, where the page opens on the week view. */
+  phone?: boolean;
+  lang?: string;
+  date?: Date;
+}
+
+/**
+ * Builds the component in an injection context with mocked services and the
+ * real LocaleDateAdapter, so the computed names, week start and ranges run for real.
+ */
+function create(options: Options = {}) {
+  const lang$ = new BehaviorSubject(options.lang ?? 'en');
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [
+      LocaleDateAdapter,
+      { provide: TranslocoService, useValue: { langChanges$: lang$ } },
+      { provide: BreakpointObserver, useValue: { isMatched: () => !!options.phone } },
+      {
+        provide: MealPlanService,
+        useValue: { getPlanForDateRange: vi.fn(() => []), markAsCompleted: vi.fn(), removeMeal: vi.fn() },
+      },
+      { provide: AuthService, useValue: {} },
+      { provide: MatDialog, useValue: { open: vi.fn() } },
+      { provide: SnackbarService, useValue: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } },
+      { provide: DataEventsService, useValue: { emit: vi.fn(), on: vi.fn(() => of(null)) } },
+      {
+        provide: DbService,
+        useValue: {
+          getRecipeIngredients: vi.fn(() => []),
+          getInventoryForIngredient: vi.fn(() => []),
+          setInventoryQuantity: vi.fn(),
+          canModify: vi.fn((row: any) => !row?.userId || row.userId === 'u1'),
+        },
+      },
+      { provide: UnitConverterService, useValue: { convert: vi.fn((qty: number) => qty) } },
+      { provide: ErrorHandlerService, useValue: { handle: vi.fn() } },
+    ],
+  });
+  const component = TestBed.runInInjectionContext(
+    () => new MealPlanCalendarComponent()
+  ) as MealPlanCalendarComponent & Record<string, any>;
+  component.currentDate.set(options.date ?? new Date(2026, 5, 15)); // a Monday
+  return { component, lang$ };
+}
 
 function bare(): MealPlanCalendarComponent & Record<string, any> {
-  const component = Object.create(
-    MealPlanCalendarComponent.prototype
-  ) as MealPlanCalendarComponent & Record<string, any>;
-  component.currentDate = signal(new Date(2026, 5, 15));
-  component.mealPlans = signal<MealPlanWithRecipe[]>([]);
-  component.viewMode = signal<'calendar' | 'agenda'>('calendar');
-  component.destroyRef = { onDestroy: () => () => {} };
-  component.mealPlanService = {
-    getPlanForMonth: vi.fn(() => []),
-    markAsCompleted: vi.fn(),
-    removeMeal: vi.fn(),
-  };
-  component.dialog = { open: vi.fn() };
-  component.snackbar = { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() };
-  component.dataEvents = { emit: vi.fn(), on: vi.fn(() => of(null)) };
-  component.db = {
-    getRecipeIngredients: vi.fn(() => []),
-    getInventoryForIngredient: vi.fn(() => []),
-    setInventoryQuantity: vi.fn(),
-    canModify: vi.fn((row: any) => !row?.userId || row.userId === "u1"),
-  };
-  component.unitConverter = { convert: vi.fn((qty: number) => qty) };
-  component.errorHandler = { handle: vi.fn() };
-  return component;
+  return create().component;
 }
 
 function meal(overrides: Partial<MealPlanWithRecipe> = {}): MealPlanWithRecipe {
@@ -49,35 +83,161 @@ function meal(overrides: Partial<MealPlanWithRecipe> = {}): MealPlanWithRecipe {
 }
 
 describe('MealPlanCalendarComponent', () => {
+  describe('view mode', () => {
+    it('opens on the week view on a phone', () => {
+      expect(create({ phone: true }).component.viewMode()).toBe('week');
+    });
+
+    it('opens on the month grid on wider screens', () => {
+      expect(create().component.viewMode()).toBe('calendar');
+    });
+
+    it('switching to the week view shows this week when the month holds today', () => {
+      vi.setSystemTime(new Date(2026, 5, 24));
+      const { component } = create({ date: new Date(2026, 5, 1) });
+
+      component.setViewMode('week');
+
+      expect(component.currentDate()).toEqual(new Date(2026, 5, 24));
+      expect(component.viewMode()).toBe('week');
+      vi.useRealTimers();
+    });
+
+    it('switching to the week view keeps another month where it is', () => {
+      vi.setSystemTime(new Date(2026, 5, 24));
+      const { component } = create({ date: new Date(2026, 8, 1) });
+
+      component.setViewMode('week');
+
+      expect(component.currentDate()).toEqual(new Date(2026, 8, 1));
+      vi.useRealTimers();
+    });
+  });
+
+  describe('locale', () => {
+    it('starts English (US) weeks on Sunday with English names', () => {
+      const { component } = create();
+
+      expect(component.firstDayOfWeek()).toBe(0);
+      expect(component.weekDays()[0]).toBe('Sun');
+      expect(component.title()).toBe('June 2026');
+    });
+
+    it('starts Italian weeks on Monday with Italian names', () => {
+      const { component } = create({ lang: 'it' });
+
+      expect(component.firstDayOfWeek()).toBe(1);
+      expect(component.weekDays()).toEqual(['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']);
+      expect(component.title()).toBe('giugno 2026');
+    });
+
+    it('follows a language change without reloading', () => {
+      const { component, lang$ } = create();
+      expect(component.weekDays()[0]).toBe('Sun');
+
+      lang$.next('it');
+
+      expect(component.weekDays()[0]).toBe('lun');
+      expect(component.calendarDays()[0].weekday).toBe('lun');
+    });
+
+    it('titles the week view with its date range', () => {
+      const { component } = create({ lang: 'it' });
+      component.viewMode.set('week');
+
+      expect(component.title()).toMatch(/15\s*[–-]\s*21 giu 2026/);
+    });
+  });
+
+  describe('days', () => {
+    it('builds a 6-week grid from the week holding the 1st', () => {
+      const { component } = create({ lang: 'it' });
+      const days = component.calendarDays();
+
+      expect(days).toHaveLength(42);
+      expect(days[0].date).toEqual(new Date(2026, 5, 1));
+      expect(days[41].date).toEqual(new Date(2026, 6, 12));
+      expect(days[0].isCurrentMonth).toBe(true);
+      expect(days[41].isCurrentMonth).toBe(false);
+    });
+
+    it('lists every day of the week, empty days included, with their meals', () => {
+      const { component } = create();
+      component.mealPlans.set([meal({ date: '2026-06-16', mealType: 'lunch' })]);
+
+      const days = component.weekViewDays();
+
+      expect(days.map((d: any) => d.dateString)).toEqual([
+        '2026-06-14', '2026-06-15', '2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20',
+      ]);
+      expect(days[2].meals.lunch).toHaveLength(1);
+      expect(days[0].meals.lunch).toHaveLength(0);
+    });
+  });
+
   describe('loadMealPlans / navigation', () => {
-    it('loads meal plans for the current month', () => {
-      const component = bare();
+    it('loads every day of the month grid, leading and trailing days included', () => {
+      const { component } = create();
       const plans = [meal()];
-      component.mealPlanService.getPlanForMonth.mockReturnValue(plans);
+      component.mealPlanService.getPlanForDateRange.mockReturnValue(plans);
 
       component.loadMealPlans();
 
-      expect(component.mealPlanService.getPlanForMonth).toHaveBeenCalledWith(2026, 5);
+      expect(component.mealPlanService.getPlanForDateRange).toHaveBeenCalledWith('2026-05-31', '2026-07-11');
       expect(component.mealPlans()).toBe(plans);
     });
 
-    it('previousMonth steps back a month and reloads', () => {
+    it('reloads when a language change moves the week start', () => {
+      const { component, lang$ } = create({ phone: true });
+      component.ngOnInit();
+      expect(component.mealPlanService.getPlanForDateRange).toHaveBeenLastCalledWith('2026-06-14', '2026-06-20');
+
+      lang$.next('it');
+
+      expect(component.mealPlanService.getPlanForDateRange).toHaveBeenLastCalledWith('2026-06-15', '2026-06-21');
+      expect(component.weekViewDays()[0].dateString).toBe('2026-06-15');
+    });
+
+    it('loads only the shown week in the week view', () => {
+      const { component } = create({ lang: 'it' });
+      component.viewMode.set('week');
+
+      component.loadMealPlans();
+
+      expect(component.mealPlanService.getPlanForDateRange).toHaveBeenCalledWith('2026-06-15', '2026-06-21');
+    });
+
+    it('previous steps back a month to the 1st and reloads', () => {
       const component = bare();
       component.loadMealPlans = vi.fn();
 
-      component.previousMonth();
+      component.previous();
 
       expect(component.currentDate()).toEqual(new Date(2026, 4, 1));
       expect(component.loadMealPlans).toHaveBeenCalled();
     });
 
-    it('nextMonth steps forward a month and reloads', () => {
+    it('next steps forward a month to the 1st', () => {
       const component = bare();
       component.loadMealPlans = vi.fn();
 
-      component.nextMonth();
+      component.next();
 
       expect(component.currentDate()).toEqual(new Date(2026, 6, 1));
+    });
+
+    it('previous and next step a week at a time in the week view', () => {
+      const component = bare();
+      component.viewMode.set('week');
+      component.loadMealPlans = vi.fn();
+
+      component.next();
+      expect(component.currentDate()).toEqual(new Date(2026, 5, 22));
+
+      component.previous();
+      component.previous();
+      expect(component.currentDate()).toEqual(new Date(2026, 5, 8));
+      expect(component.loadMealPlans).toHaveBeenCalledTimes(3);
     });
 
     it('goToToday resets to the current date', () => {

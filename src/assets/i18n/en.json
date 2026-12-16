@@ -298,6 +298,14 @@
     "noMatchingRecipes": "No recipes match your search."
   },
   "mealPlan": {
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "view": "View",
+    "viewMonth": "Month",
+    "viewWeek": "Week",
+    "viewAgenda": "Agenda",
     "today": "Today",
     "shoppingList": "Shopping List",
     "addMeal": "Add Meal",

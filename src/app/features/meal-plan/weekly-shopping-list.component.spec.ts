@@ -21,6 +21,7 @@ function bare(): WeeklyShoppingListComponent & Record<string, any> {
   component.snackbar = { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() };
   component.mealPlanService = { getShoppingListForPeriod: vi.fn(() => []) };
   component.exportService = { exportToPdf: vi.fn(), exportToCsv: vi.fn(), printShoppingList: vi.fn() };
+  component.dateAdapter = { getFirstDayOfWeek: () => 0 };
   component.dateForm = fakeFormGroup({
     startDate: new Date(2026, 5, 1),
     endDate: new Date(2026, 5, 7),
@@ -104,6 +105,20 @@ describe('WeeklyShoppingListComponent', () => {
 
       expect(component.dateForm.value.startDate).toEqual(new Date(2026, 5, 14));
       expect(component.dateForm.value.endDate).toEqual(new Date(2026, 5, 20));
+    });
+
+    it('starts the week on Monday when the locale does', () => {
+      const component = bare();
+      component.dateAdapter = { getFirstDayOfWeek: () => 1 };
+      component.loadShoppingList = vi.fn();
+
+      component.selectThisWeek();
+      expect(component.dateForm.value.startDate).toEqual(new Date(2026, 5, 8));
+      expect(component.dateForm.value.endDate).toEqual(new Date(2026, 5, 14));
+
+      component.selectNextWeek();
+      expect(component.dateForm.value.startDate).toEqual(new Date(2026, 5, 15));
+      expect(component.dateForm.value.endDate).toEqual(new Date(2026, 5, 21));
     });
 
     it('selectThisMonth sets the first and last day of the current month', () => {

@@ -1,35 +1,45 @@
-<div class="meal-plan-container">
+<div class="meal-plan-container" *transloco="let t">
   <mat-card class="calendar-card">
     <mat-card-header>
       <mat-card-title>
         <div class="header-content">
           <div class="navigation">
-            <button mat-icon-button (click)="previousMonth()">
+            @let isWeek = viewMode() === 'week';
+            <button mat-icon-button (click)="previous()"
+                    [attr.aria-label]="t(isWeek ? 'mealPlan.previousWeek' : 'mealPlan.previousMonth')"
+                    [matTooltip]="t(isWeek ? 'mealPlan.previousWeek' : 'mealPlan.previousMonth')">
               <mat-icon>chevron_left</mat-icon>
             </button>
-            <h2>{{ currentMonthYear() }}</h2>
-            <button mat-icon-button (click)="nextMonth()">
+            <h2 aria-live="polite">{{ title() }}</h2>
+            <button mat-icon-button (click)="next()"
+                    [attr.aria-label]="t(isWeek ? 'mealPlan.nextWeek' : 'mealPlan.nextMonth')"
+                    [matTooltip]="t(isWeek ? 'mealPlan.nextWeek' : 'mealPlan.nextMonth')">
               <mat-icon>chevron_right</mat-icon>
             </button>
           </div>
           <div class="actions">
-            <mat-button-toggle-group [value]="viewMode()" (change)="viewMode.set($event.value)" class="view-toggle">
-              <mat-button-toggle value="calendar" [matTooltip]="'Calendar'">
-                <mat-icon>calendar_month</mat-icon>
+            <mat-button-toggle-group [value]="viewMode()" (change)="setViewMode($event.value)" class="view-toggle"
+                                     hideSingleSelectionIndicator [attr.aria-label]="t('mealPlan.view')">
+              <mat-button-toggle value="calendar" [aria-label]="t('mealPlan.viewMonth')" [matTooltip]="t('mealPlan.viewMonth')">
+                <mat-icon>calendar_view_month</mat-icon>
               </mat-button-toggle>
-              <mat-button-toggle value="agenda" [matTooltip]="'Agenda'">
+              <mat-button-toggle value="week" [aria-label]="t('mealPlan.viewWeek')" [matTooltip]="t('mealPlan.viewWeek')">
+                <mat-icon>view_week</mat-icon>
+              </mat-button-toggle>
+              <mat-button-toggle value="agenda" [aria-label]="t('mealPlan.viewAgenda')" [matTooltip]="t('mealPlan.viewAgenda')">
                 <mat-icon>view_agenda</mat-icon>
               </mat-button-toggle>
             </mat-button-toggle-group>
-            <button mat-icon-button (click)="goToToday()" matTooltip="Today">
+            <button mat-icon-button (click)="goToToday()" [attr.aria-label]="t('mealPlan.today')" [matTooltip]="t('mealPlan.today')">
               <mat-icon>today</mat-icon>
             </button>
-            <button mat-icon-button routerLink="shopping-list" color="accent" matTooltip="Shopping List">
+            <button mat-icon-button routerLink="shopping-list" color="accent"
+                    [attr.aria-label]="t('mealPlan.shoppingList')" [matTooltip]="t('mealPlan.shoppingList')">
               <mat-icon>shopping_basket</mat-icon>
             </button>
-            <button mat-raised-button color="primary" (click)="openAddDialog()">
+            <button mat-raised-button color="primary" class="add-btn" (click)="openAddDialog()" [attr.aria-label]="t('mealPlan.addMeal')">
               <mat-icon>add</mat-icon>
-              <span class="btn-label">Add Meal</span>
+              <span class="btn-label">{{ t('mealPlan.addMeal') }}</span>
             </button>
           </div>
         </div>
@@ -42,7 +52,7 @@
       @if (viewMode() === 'calendar') {
         <div class="calendar-grid">
           <!-- Day headers -->
-          @for (day of weekDays; track day) {
+          @for (day of weekDays(); track $index) {
             <div class="day-header">{{ day }}</div>
           }
 
@@ -134,61 +144,76 @@
         } @else {
           <div class="agenda-list">
             @for (day of agendaDays(); track day.dateString) {
-              <div class="agenda-day">
-                <div class="agenda-date-header" [class.today]="day.isToday">
-                  <span class="agenda-weekday">{{ day.date.toLocaleDateString('en-US', { weekday: 'short' }) }}</span>
-                  <span class="agenda-day-num" [class.today-badge]="day.isToday">{{ day.date.getDate() }}</span>
-                </div>
-
-                <div class="agenda-meals">
-                  @for (mealType of mealTypes; track mealType) {
-                    @if (day.meals[mealType].length > 0) {
-                      @for (meal of day.meals[mealType]; track meal.id) {
-                        <div class="agenda-meal-card" [class.completed]="meal.completed">
-                          <div class="agenda-meal-type">
-                            <mat-icon>{{ getMealIcon(mealType) }}</mat-icon>
-                            <span>{{ mealType }}</span>
-                          </div>
-                          <div class="agenda-meal-info">
-                            <span class="agenda-meal-name">{{ meal.recipeName || 'Unknown' }}</span>
-                            @if (meal.servings > 1) {
-                              <span class="agenda-servings">{{ meal.servings }} servings</span>
-                            }
-                            @if (meal.notes) {
-                              <span class="agenda-notes">{{ meal.notes }}</span>
-                            }
-                          </div>
-                          <div class="agenda-meal-actions">
-                            <button mat-icon-button
-                              [matTooltip]="meal.completed ? 'Mark incomplete' : 'Mark complete'"
-                              (click)="toggleCompleted(meal)">
-                              <mat-icon [class.done]="meal.completed">
-                                {{ meal.completed ? 'check_circle' : 'radio_button_unchecked' }}
-                              </mat-icon>
-                            </button>
-                            <button mat-icon-button matTooltip="Edit" (click)="editMeal(meal)">
-                              <mat-icon>edit</mat-icon>
-                            </button>
-                            <button mat-icon-button color="warn" matTooltip="Delete" (click)="deleteMeal(meal)">
-                              <mat-icon>delete</mat-icon>
-                            </button>
-                          </div>
-                        </div>
-                      }
-                    }
-                  }
-                  <!-- Add meal to this day -->
-                  <button class="agenda-add-btn" mat-button (click)="addMealToSlot(day.dateString, 'dinner')">
-                    <mat-icon>add</mat-icon>
-                    Add meal
-                  </button>
-                </div>
-              </div>
+              <ng-container *ngTemplateOutlet="dayRow; context: { $implicit: day }" />
               <mat-divider />
             }
           </div>
         }
       }
+
+      <!-- ── WEEK VIEW (default on phones) ── -->
+      @if (viewMode() === 'week') {
+        <div class="agenda-list week-list">
+          @for (day of weekViewDays(); track day.dateString) {
+            <ng-container *ngTemplateOutlet="dayRow; context: { $implicit: day }" />
+            <mat-divider />
+          }
+        </div>
+      }
+
+      <!-- One day of the agenda and week views: date, its meals, and "Add meal". -->
+      <ng-template #dayRow let-day>
+        <div class="agenda-day" [attr.data-date]="day.dateString">
+          <div class="agenda-date-header" [class.today]="day.isToday">
+            <span class="agenda-weekday">{{ day.weekday }}</span>
+            <span class="agenda-day-num" [class.today-badge]="day.isToday">{{ day.date.getDate() }}</span>
+          </div>
+          <div class="agenda-meals">
+            @for (mealType of mealTypes; track mealType) {
+              @if (day.meals[mealType].length > 0) {
+                @for (meal of day.meals[mealType]; track meal.id) {
+                  <div class="agenda-meal-card" [class.completed]="meal.completed">
+                    <div class="agenda-meal-type">
+                      <mat-icon>{{ getMealIcon(mealType) }}</mat-icon>
+                      <span>{{ mealType }}</span>
+                    </div>
+                    <div class="agenda-meal-info">
+                      <span class="agenda-meal-name">{{ meal.recipeName || 'Unknown' }}</span>
+                      @if (meal.servings > 1) {
+                        <span class="agenda-servings">{{ meal.servings }} servings</span>
+                      }
+                      @if (meal.notes) {
+                        <span class="agenda-notes">{{ meal.notes }}</span>
+                      }
+                    </div>
+                    <div class="agenda-meal-actions">
+                      <button mat-icon-button
+                        [matTooltip]="meal.completed ? 'Mark incomplete' : 'Mark complete'"
+                        [attr.aria-label]="meal.completed ? 'Mark incomplete' : 'Mark complete'"
+                        (click)="toggleCompleted(meal)">
+                        <mat-icon [class.done]="meal.completed">
+                          {{ meal.completed ? 'check_circle' : 'radio_button_unchecked' }}
+                        </mat-icon>
+                      </button>
+                      <button mat-icon-button matTooltip="Edit" aria-label="Edit" (click)="editMeal(meal)">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button mat-icon-button color="warn" matTooltip="Delete" aria-label="Delete" (click)="deleteMeal(meal)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                }
+              }
+            }
+            <!-- Add meal to this day -->
+            <button class="agenda-add-btn" mat-button (click)="addMealToSlot(day.dateString, 'dinner')">
+              <mat-icon>add</mat-icon>
+              {{ t('mealPlan.addMeal') }}
+            </button>
+          </div>
+        </div>
+      </ng-template>
     </mat-card-content>
   </mat-card>
 </div>

@@ -11,6 +11,20 @@ import { TranslocoService } from '@jsverse/transloco';
 type DatePart = 'day' | 'month' | 'year';
 
 const ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+
+/**
+ * Regions whose week starts on Sunday in CLDR, for browsers without
+ * `Intl.Locale` week info (Firefox). Everything else starts on Monday.
+ */
+const SUNDAY_FIRST_REGIONS = new Set([
+  'US', 'CA', 'MX', 'BR', 'CO', 'PE', 'VE', 'JP', 'KR', 'TW', 'HK', 'MO',
+  'PH', 'TH', 'ID', 'IN', 'PK', 'BD', 'IL', 'SA', 'ZA', 'KE', 'PT',
+]);
+
+type WeekInfoLocale = Intl.Locale & {
+  getWeekInfo?: () => { firstDay: number };
+  weekInfo?: { firstDay: number };
+};
 const NUMERIC_DATE = /^(\d{1,4})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{1,4})\.?$/;
 
 /**
@@ -37,6 +51,7 @@ export function resolveDateLocale(
  *
  * The locale follows the active Transloco language, so the datepicker's input
  * format, month names and first day of the week change with the app language.
+ * The meal-plan calendar uses the same adapter for its names and week start.
  */
 @Injectable()
 export class LocaleDateAdapter extends NativeDateAdapter {
@@ -71,6 +86,35 @@ export class LocaleDateAdapter extends NativeDateAdapter {
     this.dateOrder().forEach((part, i) => (parts[part] = numeric[i + 1]));
     const year = this.fullYear(parts.year!);
     return year === null ? this.invalid() : this.localDate(year, +parts.month!, +parts.day!);
+  }
+
+  /**
+   * 0 = Sunday. Uses the locale's week info where the browser has it, otherwise
+   * the region: Italian is Monday, US English is Sunday.
+   */
+  override getFirstDayOfWeek(): number {
+    let locale: WeekInfoLocale;
+    try {
+      locale = new Intl.Locale(this.locale) as WeekInfoLocale;
+    } catch {
+      return 0;
+    }
+    const info = locale.getWeekInfo?.() ?? locale.weekInfo;
+    if (info) {
+      return info.firstDay % 7;
+    }
+    const region = locale.maximize().region;
+    return region && SUNDAY_FIRST_REGIONS.has(region) ? 0 : 1;
+  }
+
+  /** A date range in the current locale, such as "14–20 dic 2026". */
+  formatRange(start: Date, end: Date, options: Intl.DateTimeFormatOptions): string {
+    // Format the calendar days, not instants: the same UTC trick the native adapter uses.
+    const utc = (d: Date) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dtf = new Intl.DateTimeFormat(this.locale, { ...options, timeZone: 'UTC' });
+    return typeof dtf.formatRange === 'function'
+      ? dtf.formatRange(utc(start), utc(end))
+      : `${dtf.format(utc(start))} – ${dtf.format(utc(end))}`;
   }
 
   override deserialize(value: unknown): Date | null {
@@ -112,10 +156,15 @@ export class LocaleDateAdapter extends NativeDateAdapter {
   }
 }
 
-/** Registers {@link LocaleDateAdapter} for every Material datepicker in the app. */
+/**
+ * Registers {@link LocaleDateAdapter} for every Material datepicker in the app.
+ * It can also be injected as `LocaleDateAdapter` for `formatRange`; both
+ * tokens give the same instance.
+ */
 export function provideLocaleDateAdapter(): Provider[] {
   return [
-    { provide: DateAdapter, useClass: LocaleDateAdapter },
+    LocaleDateAdapter,
+    { provide: DateAdapter, useExisting: LocaleDateAdapter },
     { provide: MAT_DATE_FORMATS, useValue: MAT_NATIVE_DATE_FORMATS },
   ];
 }

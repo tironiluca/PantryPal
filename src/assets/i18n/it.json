@@ -298,6 +298,14 @@
     "noMatchingRecipes": "Nessuna ricetta corrisponde alla ricerca."
   },
   "mealPlan": {
+    "previousMonth": "Mese precedente",
+    "nextMonth": "Mese successivo",
+    "previousWeek": "Settimana precedente",
+    "nextWeek": "Settimana successiva",
+    "view": "Vista",
+    "viewMonth": "Mese",
+    "viewWeek": "Settimana",
+    "viewAgenda": "Agenda",
     "today": "Oggi",
     "shoppingList": "Lista della Spesa",
     "addMeal": "Aggiungi Pasto",

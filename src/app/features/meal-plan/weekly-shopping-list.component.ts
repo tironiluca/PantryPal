@@ -10,6 +10,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDatepickerModule } from '@angular/material/datepicker';
+import { DateAdapter } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
@@ -19,6 +20,8 @@ import { ExportService } from '../../core/services/export.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { TranslocoModule } from '@jsverse/transloco';
+import { addDays, startOfWeek } from '../../core/utils/week';
+import { toLocalDateString } from '../../core/utils/expiry';
 
 @Component({
   selector: 'pp-weekly-shopping-list',
@@ -49,6 +52,7 @@ export class WeeklyShoppingListComponent implements OnInit {
   private mealPlanService = inject(MealPlanService);
   private exportService = inject(ExportService);
   private snackbar = inject(SnackbarService);
+  private dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
 
   dateForm!: FormGroup;
   shoppingList = signal<ShoppingListItem[]>([]);
@@ -60,16 +64,10 @@ export class WeeklyShoppingListComponent implements OnInit {
   checkedItems = computed(() => this.checkedItemIds().size);
 
   ngOnInit(): void {
-    // Initialize form with this week
-    const today = new Date();
-    const startOfWeek = new Date(today);
-    startOfWeek.setDate(today.getDate() - today.getDay()); // Sunday
-    const endOfWeek = new Date(startOfWeek);
-    endOfWeek.setDate(startOfWeek.getDate() + 6); // Saturday
-
+    const [start, end] = this.weekRange(0);
     this.dateForm = this.fb.group({
-      startDate: [startOfWeek],
-      endDate: [endOfWeek],
+      startDate: [start],
+      endDate: [end],
     });
 
     this.loadShoppingList();
@@ -95,31 +93,21 @@ export class WeeklyShoppingListComponent implements OnInit {
   }
 
   selectThisWeek(): void {
-    const today = new Date();
-    const startOfWeek = new Date(today);
-    startOfWeek.setDate(today.getDate() - today.getDay());
-    const endOfWeek = new Date(startOfWeek);
-    endOfWeek.setDate(startOfWeek.getDate() + 6);
-
-    this.dateForm.patchValue({
-      startDate: startOfWeek,
-      endDate: endOfWeek,
-    });
+    const [startDate, endDate] = this.weekRange(0);
+    this.dateForm.patchValue({ startDate, endDate });
     this.loadShoppingList();
   }
 
   selectNextWeek(): void {
-    const today = new Date();
-    const startOfNextWeek = new Date(today);
-    startOfNextWeek.setDate(today.getDate() - today.getDay() + 7);
-    const endOfNextWeek = new Date(startOfNextWeek);
-    endOfNextWeek.setDate(startOfNextWeek.getDate() + 6);
-
-    this.dateForm.patchValue({
-      startDate: startOfNextWeek,
-      endDate: endOfNextWeek,
-    });
+    const [startDate, endDate] = this.weekRange(1);
+    this.dateForm.patchValue({ startDate, endDate });
     this.loadShoppingList();
+  }
+
+  /** First and last day of the week `offset` weeks from now, in the locale's week order. */
+  private weekRange(offset: number): [Date, Date] {
+    const start = addDays(startOfWeek(new Date(), this.dateAdapter.getFirstDayOfWeek()), offset * 7);
+    return [start, addDays(start, 6)];
   }
 
   selectThisMonth(): void {
@@ -238,9 +226,6 @@ export class WeeklyShoppingListComponent implements OnInit {
   }
 
   private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return toLocalDateString(date);
   }
 }

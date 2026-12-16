@@ -120,7 +120,13 @@ export const SEEDED_SCREENS: SeededScreen[] = [
   { path: '/home/ingredients', ready: page => page.locator('.list-card').filter({ hasText: 'Basil' }) },
   { path: '/home/recipes', ready: page => page.locator('.list-card').filter({ hasText: 'Tomato pasta' }) },
   { path: '/home/recipes/meal', ready: page => page.locator('.meal-card').filter({ hasText: /Tomato pasta|Rice pudding/ }) },
-  { path: '/home/meal-plan', ready: page => page.getByText('Tomato pasta').first() },
+  // Any visible copy of the meal: in a narrow month grid the name itself can be 0 px wide, but its actions button shows.
+  {
+    path: '/home/meal-plan',
+    ready: page => page.getByText('Tomato pasta')
+      .or(page.getByRole('button', { name: 'Actions for Tomato pasta' }))
+      .filter({ visible: true }).first(),
+  },
   { path: '/home/meal-plan/shopping-list', ready: page => page.getByText('Milk').first() },
   { path: '/home/nutrition', ready: page => page.getByRole('tab', { name: 'Today' }) },
   { path: '/home/cart', ready: page => page.getByText('Milk').first() },

@@ -596,7 +596,7 @@ U5 can land at any point.
   - `home.component.spec.ts`: the rail's links, its place before `<main>`, and the current section on a nested page.
   - Checked by eye at 1280×800 and 768×1024 in dark and light, at 600 px in Italian, and at 844×390.
 - **Not done:**
-  - **Meal-plan month grid on small tablets.** From 600 to about 700 px the month grid is too narrow to show meal names: one letter before the rail, none with it. The calendar opens in week view only under 600 px (viewport width). Opening it in week view up to about 700 px, or measuring the content instead of the viewport, would fix it.
+  - **Meal-plan month grid on tablets and small laptops (a product decision, not decided here).** The calendar opens in the month grid from 600 px (`PHONE_QUERY`, viewport width) and in week view below. With the rail, a meal name's visible width out of its full width (in px, seeded "Tomato pasta") measured: 0 of 65 at 600 and 680 px; 2 of 65 at 760; 3 of 78 at 840; 14 of 78 at 920; 26 of 78 at 1000; 40 of 78 at 1100; 54 of 78 at 1200; 66 of 78 at 1280; whole from about 1440. Without the rail, 600 px showed one letter, so the grid was already unreadable on tablets. Opening in week view up to about 700 px would not be enough. The choice is between opening in week view up to about 1300 px (or measuring the content instead of the viewport), or keeping the month grid as an overview where names are cut. Until then, the week and agenda views are the readable views below about 1300 px.
   - **Expanded rail or drawer.** On very wide screens (1240 px and up) Material suggests a drawer or a rail with labels beside the icons. The 80 px rail is used at every width from 600 px.
 
 ### U2. Dead ends and misleading states - P1, Local

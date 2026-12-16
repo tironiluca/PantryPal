@@ -1,4 +1,5 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoModule } from '@jsverse/transloco';
 import { DietAdviceService, DietAdvice } from '../../core/services/diet-advice.service';
 import { NutritionService } from '../../core/services/nutrition.service';
+import { DataEventsService } from '../../core/services/data-events.service';
 
 @Component({
   selector: 'pp-diet-advice',
@@ -23,7 +25,19 @@ export class DietAdviceComponent implements OnInit {
   advice = signal<DietAdvice | null>(null);
   hasGoals = signal(false);
 
+  constructor() {
+    // The suggested recipes and their nutrition come from synced tables.
+    inject(DataEventsService)
+      .on('recipes', 'recipe_ingredients', 'ingredients')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
+  }
+
   ngOnInit(): void {
+    this.load();
+  }
+
+  private load(): void {
     const goals = this.nutritionService.getGoals();
     this.hasGoals.set(!!goals);
     if (goals) {

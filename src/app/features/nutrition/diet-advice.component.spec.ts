@@ -5,6 +5,7 @@ import { DietAdviceService } from '../../core/services/diet-advice.service';
 import { NutritionService } from '../../core/services/nutrition.service';
 import { TranslocoService } from '@jsverse/transloco';
 import { translocoTesting } from '../../../testing/transloco-testing';
+import { DataEventsService } from '../../core/services/data-events.service';
 
 describe('DietAdviceComponent', () => {
   let fixture: ComponentFixture<DietAdviceComponent>;
@@ -28,6 +29,23 @@ describe('DietAdviceComponent', () => {
     fixture = TestBed.createComponent(DietAdviceComponent);
     component = fixture.componentInstance;
   }
+
+  it('recomputes the advice when synced recipe data changes', async () => {
+    const advice = (recipeName: string) => ({
+      remainingKcal: 500, remainingProtein: 20, remainingCarbs: 50, remainingFat: 10, insights: [], mealTypeRecommendation: 'dinner',
+      suggestedRecipes: [{ recipeId: 'r1', recipeName, energyKcal: 300, proteinG: 20, carbsG: 2, fatG: 15, fitScore: 80, pantryPercent: 100 }],
+    });
+    nutritionSpy = { getGoals: vi.fn().mockReturnValue({ dailyKcalGoal: 2000 }), getDailyNutrition: vi.fn().mockReturnValue({}) };
+    adviceSpy = { generateAdvice: vi.fn().mockReturnValue(advice('Omelette')) };
+    await setup();
+    fixture.detectChanges();
+    adviceSpy.generateAdvice.mockReturnValue(advice('Frittata'));
+
+    TestBed.inject(DataEventsService).emit('recipes', 'sync');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Frittata');
+  });
 
   it('shows a prompt to set goals when none exist', async () => {
     nutritionSpy = { getGoals: vi.fn().mockReturnValue(null), getDailyNutrition: vi.fn() };

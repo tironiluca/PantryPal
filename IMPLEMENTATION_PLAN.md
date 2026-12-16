@@ -392,10 +392,11 @@ Replace timestamp-diff sync with an explicit protocol:
 - **Open screens show what a pull changed.** Done 2026-12-16 (found in U8).
   - After a pull, the sync emits a `sync` data event for each table whose local rows changed. It emits once every table is in, so a screen that joins tables never reads a half-pulled set. Tables applied before a later table failed are included.
   - Removing a former household member's rows emits the same events.
-  - Screens that did not listen now do: ingredient categories (the ingredient list), the weekly shopping list, Meal of the Day and the use-it-up banner. Ticked shopping-list and cart items stay ticked, and a dismissed banner stays dismissed.
+  - Screens that did not listen now do: ingredient categories (the ingredient list), the weekly shopping list, Meal of the Day, the use-it-up banner and the Diet advice tab (its suggested recipes). Ticked shopping-list and cart items stay ticked, and a dismissed banner stays dismissed. Lists track rows by id, so a background refresh keeps focus and open menus.
   - Meal of the Day keeps the recipe it shows and updates its data. It only picks a new one if that recipe is gone; "Get another suggestion" still picks a new one.
   - `e2e/sync-refresh.spec.ts` opens each list screen first on a new device and expects the pulled rows without navigating. It also changes a row remotely while a screen is open and expects the new value after a manual sync. Every case failed before the fix.
-  - Nutrition is not synced yet (see Scope), so its screens are unaffected.
+  - Nutrition logs and goals are not synced yet (see Scope), so screens that read only them need no event.
+  - Known, accepted: a screen that reads several tables reloads once per changed table (the shopping list up to five times in one sync). Each reload is a local query.
 - **Scope.** Add `nutrition_logs`, `nutrition_goals`, and user settings to the synced set.
 - **Later.** Optionally use Supabase Realtime for live household updates once the above is correct.
 

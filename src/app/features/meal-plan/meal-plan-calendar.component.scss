@@ -11,6 +11,9 @@
 .header-content {
   width: 100%;
   display: flex;
+  // Too narrow for one row (beside the rail, up to about 950 px), the controls move to a
+  // second row together instead of squeezing the title onto two lines.
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-md);

@@ -60,7 +60,36 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
 
     expect(component.tabs).toBe(NAV_TABS);
-    expect(fixture.nativeElement.querySelectorAll('a[mat-tab-link]').length).toBe(WIDE_TABS.length);
+    expect(fixture.nativeElement.querySelectorAll('nav.rail a').length).toBe(WIDE_TABS.length);
+  });
+
+  it('renders the rail before the page content, with the six feature links', async () => {
+    syncSpy = { startAutoSync: vi.fn() };
+    authSpy = { isAuthenticated: vi.fn().mockReturnValue(false) };
+    await setup();
+    fixture.detectChanges();
+
+    const rail: HTMLElement = fixture.nativeElement.querySelector('nav.rail');
+    const main: HTMLElement = fixture.nativeElement.querySelector('main.home-content');
+    // Document order is focus order: the rail comes first, as it does on screen.
+    expect(rail.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect([...rail.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual([
+      '/home/inventory', '/home/ingredients', '/home/recipes', '/home/meal-plan', '/home/nutrition', '/home/cart',
+    ]);
+  });
+
+  it('marks the current section in the rail, also on a nested page', async () => {
+    syncSpy = { startAutoSync: vi.fn() };
+    authSpy = { isAuthenticated: vi.fn().mockReturnValue(false) };
+    await setup();
+    await TestBed.inject(Router).navigateByUrl('/home/recipes/meal');
+    fixture.detectChanges();
+    // RouterLinkActive applies its state in a microtask.
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const current = fixture.nativeElement.querySelectorAll('nav.rail a[aria-current="page"]');
+    expect([...current].map((a: Element) => a.getAttribute('href'))).toEqual(['/home/recipes']);
   });
 
   it('splits the phone navigation into the four chosen tabs and More', () => {

@@ -763,10 +763,15 @@ button, a, [role="button"] {
 // ============================================================================
 html {
   --pp-bottom-nav-height: 0px;
+  // The navigation rail from 600 px (U1), safe-area inset not included.
+  --pp-rail-width: 80px;
 }
 
-html.has-bottom-nav {
-  --pp-bottom-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+// The bar is only shown under 600 px; wider screens have the rail on the left instead.
+@media (max-width: 599px) {
+  html.has-bottom-nav {
+    --pp-bottom-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 // Toasts sit above the bar instead of covering it.

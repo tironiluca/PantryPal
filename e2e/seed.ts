@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { expect, testUser } from './fixtures';
 
 // Realistic data for e2e checks that need full screens (U8 accessibility gate).
@@ -106,3 +106,30 @@ export async function openSeeded(page: Page, path = '/home/settings'): Promise<S
   await expect(page.getByRole('button', { name: /last synced/i })).toBeVisible({ timeout: 15_000 });
   return rows;
 }
+
+/** A /home screen, and seeded content that shows once its data has loaded. */
+export interface SeededScreen {
+  path: string;
+  /** Something seeded that must be on screen, so no check runs on an empty or loading page. */
+  ready: (page: Page) => Locator;
+}
+
+/** Every /home screen, with what shows on it after `openSeeded` (English session). */
+export const SEEDED_SCREENS: SeededScreen[] = [
+  { path: '/home/inventory', ready: page => page.locator('.list-card').filter({ hasText: 'Tomatoes' }) },
+  { path: '/home/ingredients', ready: page => page.locator('.list-card').filter({ hasText: 'Basil' }) },
+  { path: '/home/recipes', ready: page => page.locator('.list-card').filter({ hasText: 'Tomato pasta' }) },
+  { path: '/home/recipes/meal', ready: page => page.locator('.meal-card').filter({ hasText: /Tomato pasta|Rice pudding/ }) },
+  // Any visible copy of the meal: in a narrow month grid the name itself can be 0 px wide, but its actions button shows.
+  {
+    path: '/home/meal-plan',
+    ready: page => page.getByText('Tomato pasta')
+      .or(page.getByRole('button', { name: 'Actions for Tomato pasta' }))
+      .filter({ visible: true }).first(),
+  },
+  { path: '/home/meal-plan/shopping-list', ready: page => page.getByText('Milk').first() },
+  { path: '/home/nutrition', ready: page => page.getByRole('tab', { name: 'Today' }) },
+  { path: '/home/cart', ready: page => page.getByText('Milk').first() },
+  { path: '/home/settings', ready: page => page.getByRole('combobox').first() },
+  { path: '/home/profile', ready: page => page.getByRole('heading', { name: 'Profile' }) },
+];

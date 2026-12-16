@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { DOCUMENT } from '@angular/common';
 import { filter, map } from 'rxjs';
-import { MatTabsModule } from '@angular/material/tabs';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,7 +12,7 @@ import { SyncService } from '../services/sync.service';
 import { AuthService } from '../services/auth.service';
 import { NAV_TABS, PHONE_MORE_TABS, PHONE_PRIMARY_TABS, WIDE_TABS } from '../nav-tabs';
 
-/** On <html> while the app shell (and its bottom bar) is shown; see --pp-bottom-nav-height. */
+/** On <html> while the app shell is shown. Under 600 px that includes its bottom bar; see --pp-bottom-nav-height. */
 export const BOTTOM_NAV_CLASS = 'has-bottom-nav';
 
 @Component({
@@ -23,7 +22,6 @@ export const BOTTOM_NAV_CLASS = 'has-bottom-nav';
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
-    MatTabsModule,
     MatTooltipModule,
     MatIconModule,
     MatButtonModule,

@@ -5,7 +5,7 @@ export type FeatureTab = {
   icon: string;
   /** Primary tabs get their own slot in the phone bar; the rest sit under "More". */
   primary: boolean;
-  /** Shown in the six-tab bar on wider screens. Settings and Profile stay in the account menu there. */
+  /** Shown in the navigation rail from 600 px. Settings and Profile stay in the account menu there. */
   wide: boolean;
 };
 
@@ -29,5 +29,5 @@ export const NAV_TABS: FeatureTab[] = [
 export const PHONE_PRIMARY_TABS = NAV_TABS.filter(tab => tab.primary);
 /** Destinations under "More" on a phone. */
 export const PHONE_MORE_TABS = NAV_TABS.filter(tab => !tab.primary);
-/** Tabs in the bar on wider screens (unchanged from before U1). */
+/** Destinations in the navigation rail from 600 px, in rail order. */
 export const WIDE_TABS = NAV_TABS.filter(tab => tab.wide);

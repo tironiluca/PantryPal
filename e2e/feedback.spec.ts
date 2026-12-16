@@ -34,15 +34,17 @@ test.describe('status and feedback', () => {
   test.describe('on a wide screen', () => {
     test.use({ viewport: { width: 1280, height: 800 } });
 
-    test('a toast sits above the navigation bar', async ({ authenticatedPage: page }) => {
+    test('a toast sits at the bottom, clear of the navigation rail', async ({ authenticatedPage: page }) => {
       await openAuthenticated(page, '/home/inventory');
       await page.locator('pp-sync-status button').click();
       const syncToast = page.locator(toast).filter({ hasText: /up to date|Synced:/ });
       await expect(syncToast).toBeVisible();
-      const toastBox = await syncToast.locator('.mdc-snackbar__surface').boundingBox();
-      const navBox = await page.locator('nav.wide-nav').boundingBox();
+      const toastBox = (await syncToast.locator('.mdc-snackbar__surface').boundingBox())!;
+      const navBox = (await page.getByRole('navigation', { name: 'Main navigation' }).boundingBox())!;
 
-      expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(navBox!.y);
+      // No bottom bar to rise above: the toast keeps its usual 8 px gap (plus Material's own margin).
+      expect(800 - (toastBox.y + toastBox.height)).toBeLessThanOrEqual(32);
+      expect(toastBox.x).toBeGreaterThanOrEqual(navBox.x + navBox.width);
     });
   });
 

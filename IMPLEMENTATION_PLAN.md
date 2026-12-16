@@ -76,7 +76,7 @@ These cannot be done from the repository. Until they are, the related features s
 | A7 Headers | **Done**; CSP report-only | The policy has no report endpoint, so violations appear only in each browser's console. Enforcing it needs a manual pass over OCR, image recognition and recipe import (or a `report-to` endpoint) first |
 | B10 Meal of the Day link | **Done 2026-12-15** | Link fixed. An e2e test clicks the button and asserts the URL: it fails on the old link and passes on the fix |
 | U9 Palette and tokens | **Done 2026-11-18** | VS Code-style dark theme, dark by default. `npm run lint` now runs `scripts/check-theme.mjs` (no raw colours, no `light-dark()`, defined variables only, 70 contrast pairs, bar colours in sync). Checked locally with lint, unit tests, build and Playwright, plus a screen-by-screen pass in both themes; CI has not run on it yet. The screens not rendered are listed in U9 |
-| U1 Phone navigation | **Phone bar done 2026-12-15** | Owner chose Pantry-first. The bar, More menu, Profile under `/home` and the wordmark link are done, with an e2e test at 390 px. The rail for 600 px and up is not done |
+| U1 Phone navigation | **Phone bar done 2026-12-15; rail done 2026-12-16** | Owner chose Pantry-first. The bar, More menu, Profile under `/home` and the wordmark link are done, with an e2e test at 390 px. From 600 px a navigation rail on the left replaces the bottom bar, with e2e tests at 599/600 px, 1280 px and 844×390 and a no-sideways-scroll sweep. One theme control is not done |
 | U2 Dead ends | **Done 2026-12-15** | Shared `pp-empty-state` with actions on every list screen. Profile has an error state. Cart tells "pantry empty" apart from "nothing to buy". Dialogs have `role="dialog"` again |
 | U3 Status and feedback | **Done 2026-12-15** | Background sync is quiet. Error toasts say what failed without raw server text. The sync badge updates, and the button is labelled. Toasts clear the bar, and the FABs move up for them |
 | U4 Phone list screens | **Done 2026-12-15** | Page header, filter bar and FAB menu are shared. At 390 px the controls above the list went from 555 to 139 px, and the FAB never covers a card action. Desktop is unchanged |
@@ -84,7 +84,7 @@ These cannot be done from the repository. Until they are, the related features s
 | U6 Meal-plan calendar on phones | **Done 2026-12-15** | Phones open on a new week view with every day listed. Day and month names follow the app language, and the week starts where the locale starts it (Monday for Italian). Every toolbar control is labelled. The weekly shopping list's "this week" follows the same week start |
 | U7 Copy and i18n | **Done 2026-12-16** | An Italian session shows no English on any `/home` screen, the account menu, the toasts or the page titles. `npm run lint` (CI) fails on new literal UI text, a key missing from either language, mismatched `{{ params }}` or an unknown key. Plurals, unit labels, plain reminder copy, and the language survives a quick reload |
 | U8 Accessibility | **Done 2026-12-16** | axe reports no serious or critical issue on any `/home` screen or edit dialog, in both themes, on Desktop Chrome and a new `mobile` (Pixel 7) Playwright project, with seeded data. Cards, meal slots and cart items are reachable with Tab and work with Enter or Space. The template lint rules for clickable elements are errors again. A manual screen-reader pass (F9) remains |
-| U0 Shared primitives | **Mostly done through U1-U8** | Page header, empty state, filter bar and FAB menu are shared (U2, U4). The tests are in place: the `mobile` project and the axe gate (U8), and the navigation e2e (U1, URLs and the current tab). `AppShellComponent` and the rail from 600 px are not done |
+| U0 Shared primitives | **Mostly done through U1-U8** | Page header, empty state, filter bar and FAB menu are shared (U2, U4). The tests are in place: the `mobile` project and the axe gate (U8), and the navigation e2e (U1, URLs and the current tab). The rail from 600 px is done (U1); `AppShellComponent` is not: the bar and the rail live in `HomeComponent` |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -527,7 +527,7 @@ U5 can land at any point.
 
 ### U1. Phone navigation is hidden - P1, Local
 
-**Status: Phone bar done 2026-12-15. The rail for wider screens and the single theme control are not done.**
+**Status: Phone bar done 2026-12-15. Rail from 600 px done 2026-12-16 (owner go-ahead the same day). The single theme control is not done.**
 
 **Decision (owner, 2026-12-15):** "Pantry-first". The phone tabs are Inventory, Recipes, Meal plan and Cart. Ingredients, Nutrition, Settings and Profile sit under More. The Cart page is titled "Cart" ("Carrello"), matching its tab. The meal-plan list keeps "Shopping List from Meal Plan".
 
@@ -570,10 +570,34 @@ U5 can land at any point.
   - Checked by eye at 360 and 390 px, in English and Italian, in dark and light, with a toast showing and the FABs on screen. Nothing scrolls sideways, and the Italian labels fit ("Piano Pasti", "Carrello", "Altro").
   - `home.component.spec.ts` covers the tab split, the More highlight and the document flag.
 - **Not done:**
-  - the navigation rail at 600 px and up, which changes the desktop layout, so it waits for the owner;
+  - ~~the navigation rail at 600 px and up~~ Done 2026-12-16, see below;
   - keeping only one theme control;
-  - the shared `AppShellComponent` primitive (U0). The bar lives in `HomeComponent` for now.
+  - the shared `AppShellComponent` primitive (U0). The bar and the rail live in `HomeComponent` for now.
   - while a toast shows, it overlaps the lower FABs on phones. It clears the bar, but toast and FAB placement belongs to U3 and U4.
+
+**What was built (2026-12-16): the rail from 600 px.**
+- **Rail.** From 600 px the six-tab bottom bar is replaced by a navigation rail down the left edge.
+  - It has the same six destinations, in the same order. Settings and Profile stay in the account menu, as before.
+  - It is a plain `<nav aria-label="Main navigation">` of links with `aria-current="page"`, like the phone bar. Material's tab bar and its tab panel are gone; the content area is now the page's `<main>`.
+  - The rail comes before the content in the document, so Tab reaches it first, as it appears on screen.
+  - Each item is an icon over a 12 px label, 80 px wide. The current item has the accent fill and a left accent edge, like the phone bar and an editor's activity bar. One font weight for every state, so a label never grows and clips when it becomes current. Hover shows the section's description, as the tabs did.
+  - Nested pages keep their section marked (Recipes on Meal of the Day, Meal plan on its shopping list).
+- **Short and notched screens.** Under 480 px of height (a phone on its side), the items shrink to 48 px, so all six fit at 844×390 without scrolling. On anything shorter the rail scrolls on its own, never the page. It is padded for the left and bottom safe areas.
+- **No bar to clear.** `--pp-bottom-nav-height` is now 0 from 600 px, so the FABs sit 24 px from the corner and toasts at the bottom. Under 600 px nothing changed.
+- **Initial bundle.** Dropping the tabs module took the initial bundle from 1.43 to 1.36 MB.
+- **Tests.**
+  - `e2e/navigation.spec.ts`:
+    - At 1280 px, each rail item opens its screen in one click and is marked current. The rail runs down the left edge beside the content, from the toolbar to the bottom. A nested page keeps its section marked, the rail comes before the content in Tab order, and the FAB has no bar to clear. Labels are whole and at least 12 px, in English and Italian.
+    - At 599 and 600 px exactly one main navigation shows: the bottom bar, then the rail.
+    - At 844×390 all six items are on screen and at least 48 px tall.
+    - All 15 new checks failed before the change. The old 1280 px checks (`a[href]:visible`) passed either way, so they were replaced.
+  - `e2e/feedback.spec.ts`: on a wide screen the toast sits at the bottom, clear of the rail. It used to check that the toast sat above the bottom bar.
+  - `e2e/wide-layout.spec.ts` (new): with seeded data, no `/home` screen scrolls sideways at 600, 768, 900 or 1280 px. The rail takes 80 px from every screen, while their own breakpoints still go by the viewport.
+  - `home.component.spec.ts`: the rail's links, its place before `<main>`, and the current section on a nested page.
+  - Checked by eye at 1280×800 and 768×1024 in dark and light, at 600 px in Italian, and at 844×390.
+- **Not done:**
+  - **Meal-plan month grid on small tablets.** From 600 to about 700 px the month grid is too narrow to show meal names: one letter before the rail, none with it. The calendar opens in week view only under 600 px (viewport width). Opening it in week view up to about 700 px, or measuring the content instead of the viewport, would fix it.
+  - **Expanded rail or drawer.** On very wide screens (1240 px and up) Material suggests a drawer or a rail with labels beside the icons. The 80 px rail is used at every width from 600 px.
 
 ### U2. Dead ends and misleading states - P1, Local
 
@@ -1124,7 +1148,7 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
    - U2 and U4: page header, empty state, filter bar, FAB menu.
    - U3, U5, U6.
    - ~~U7 i18n sweep~~ Done 2026-12-16.
-   - ~~U8 accessibility~~ Done 2026-12-16. Left in U0: `AppShellComponent` and the rail from 600 px.
+   - ~~U8 accessibility~~ Done 2026-12-16. ~~The rail from 600 px~~ Done 2026-12-16. Left in U0: `AppShellComponent`.
 6. **Phase 5: features**
    - F2 to F10, in table order, unless product priorities say otherwise. F2, F6 and F9 build on U3, U2 and U8.
 

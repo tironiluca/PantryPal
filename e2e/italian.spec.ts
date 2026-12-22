@@ -34,6 +34,20 @@ test.describe('Italian session (U7)', () => {
     await expect(page).toHaveTitle('Profilo - PantryPal');
   });
 
+  test('a household load error follows a language switch', async ({ authenticatedPage: page }) => {
+    // The language field is on the same page. A switch rebuilds the page, which loads the household again.
+    await page.route('**/rest/v1/household_members**', route =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' })
+    );
+    await openAuthenticated(page, '/home/settings');
+    const error = page.getByTestId('household-load-error');
+    await expect(error).toContainText('Failed to load household. Please try again.');
+
+    await page.getByRole('combobox', { name: /language/i }).click();
+    await page.getByRole('option', { name: 'Italiano' }).click();
+    await expect(error).toContainText('Caricamento del nucleo familiare non riuscito. Riprova.');
+  });
+
   test('an ingredient card, its delete dialog and the toast read in Italian', async ({ authenticatedPage: page }) => {
     await useItalian(page);
     // In-app navigation: a reload is covered by its own test below.

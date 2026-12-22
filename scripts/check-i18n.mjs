@@ -220,8 +220,14 @@ function checkTypeScript(dir, report) {
     // A component that shows a datepicker provides the translated ones itself:
     // providing them at the root would pull the datepicker into the initial bundle.
     const datepicker = /^import\s*\{[^}]*\b(?:MatDatepickerModule|MatDatepickerToggle|MatDatepicker|MatDateRangePicker)\b[^}]*\}\s*from\s*'@angular\/material\/datepicker'/m.exec(ts);
-    if (datepicker && !ts.includes('provideDatepickerIntl()')) {
-      report(path, ts.slice(0, datepicker.index).split('\n').length, 'datepicker', 'add providers: [provideDatepickerIntl()] so the datepicker labels are translated');
+    if (datepicker && ts.includes('@Component(')) {
+      const line = ts.slice(0, datepicker.index).split('\n').length;
+      if (!ts.includes('provideDatepickerIntl()')) {
+        report(path, line, 'datepicker', 'add providers: [provideDatepickerIntl()] so the datepicker labels are translated');
+      }
+      if (!/imports:\s*\[[^\]]*\bPhoneDatepickerDirective\b/.test(ts)) {
+        report(path, line, 'datepicker', 'add PhoneDatepickerDirective to imports so the calendar fits a phone');
+      }
     }
     for (const { what, re } of TS_CHECKS) {
       for (const m of ts.matchAll(re)) {

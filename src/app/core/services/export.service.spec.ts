@@ -137,6 +137,31 @@ describe('ExportService', () => {
       expect(csvText).toContain('"Flour, ""Special"""');
       expect(csvText).toContain('Bread; Pizza; Cake');
     });
+
+    it('writes quantities as plain numbers in every language, so a decimal comma cannot split a column', () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [translocoTesting({ translocoConfig: { availableLangs: ['en', 'it'], defaultLang: 'it' } })],
+      });
+      let csvText = '';
+      const originalBlob = globalThis.Blob;
+      vi.stubGlobal(
+        'Blob',
+        class extends originalBlob {
+          constructor(parts: any[], options?: any) {
+            super(parts, options);
+            csvText = parts.join('');
+          }
+        }
+      );
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+      TestBed.inject(ExportService).exportToCsv([{ ...items()[0], totalQuantity: 1.5, needed: 0.5 }]);
+
+      const [header, row] = csvText.trim().split('\n').slice(-2);
+      expect(header).toContain('Unità');
+      expect(row).toBe('Milk,1.5,L,0.5,1,Pancakes');
+    });
   });
 
   describe('generatePrintHtml', () => {

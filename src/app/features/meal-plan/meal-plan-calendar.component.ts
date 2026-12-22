@@ -27,13 +27,11 @@ import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { MealPlanAddDialog } from './meal-plan-add.dialog';
 import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { LocaleDateAdapter } from '../../core/services/locale-date-adapter';
+import { PHONE_QUERY } from '../../core/utils/breakpoints';
 import { toLocalDateString } from '../../core/utils/expiry';
 import { addDays, addMonths, startOfWeek, weekdayOrder } from '../../core/utils/week';
 
 export type MealPlanView = 'calendar' | 'week' | 'agenda';
-
-/** Under this width the month grid is unreadable, so the page opens on the week (U6). */
-const PHONE_QUERY = '(max-width: 599px)';
 
 interface CalendarDay {
   date: Date;

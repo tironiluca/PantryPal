@@ -12,6 +12,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
 import { provideDatepickerIntl } from '../../core/services/transloco-datepicker-intl';
+import { PhoneDatepickerDirective } from '../../shared/directives/phone-datepicker.directive';
 import { DateAdapter } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -46,6 +47,7 @@ import { DataEventsService } from '../../core/services/data-events.service';
     MatDatepicker,
     MatDatepickerInput,
     MatDatepickerToggle,
+    PhoneDatepickerDirective,
     MatFormFieldModule,
     MatInputModule,
     MatMenuModule,

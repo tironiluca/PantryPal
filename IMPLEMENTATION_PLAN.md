@@ -759,7 +759,7 @@ U5 can land at any point.
 **Scanned expiry dates (found in U5, fixed 2026-12-22).** `OcrService.extractExpiry()` read every `nn/nn/yyyy` label as month first, so an Italian "05/12/2026" became 12 May and "31/12/2026" was rejected. A label's order depends on the product's market, not the app language, so the numbers decide when they can: a number over 12 is the day. An ambiguous date follows the app locale's order (`LocaleDateAdapter.dateOrder()`). The range check counts local calendar days, so a label that expires today is accepted. Still open: only the first date on a label is read, so one that prints the packing date first is not recognised.
 
 **Also noticed during U5 (not fixed):**
-- **The calendar on phones** opens as a popup over the sheet header at 360 px. Typing a date now brings up the text keyboard, where the native input opened a picker. Consider `touchUi` under 600 px (U6).
+- ~~**The calendar on phones**~~ Done 2026-12-22. Under 600 px the calendar opens as a centred dialog (`touchUi`) that fits a 360 x 640 screen, instead of a popup over the sheet header. `PhoneDatepickerDirective` applies it to all four date fields. Dates can still be typed.
 - **`InventoryEditDialog.expiryExample()`** builds an `Intl` formatter on every change-detection pass. Cache it per locale if the sheet ever feels slow.
 - **The language is lost on a quick reload.** For a signed-in user, `LanguageService.getSavedLanguage()` returns `null` when `user_settings` has no row yet, and never falls back to `pp-language` in localStorage. The row only exists once the debounced database save has run (U7). Fixed in U7.
 
@@ -791,7 +791,7 @@ U5 can land at any point.
 
 **Not done here:**
 - Meal-type labels ("DINNER"), the "Meal added to plan!" toast and the meal cards' action labels are still English in Italian. They are part of the U7 sweep.
-- The datepicker's `touchUi` on phones (noted in U5) is unchanged.
+- ~~The datepicker's `touchUi` on phones (noted in U5) is unchanged.~~ Done 2026-12-22, see U5.
 - ~~`MealPlanService.getPlanForMonth()` has no callers left.~~ Removed 2026-12-22.
 - In the month grid on a phone, a meal shows only its first letter. The week view is the readable view there.
 
@@ -867,9 +867,9 @@ These appeared in English in the Italian session, as did the household descripti
 
 **Not done here:**
 - **Voice commands are English-only.** The parser matches English phrases, so the overlay's suggestions stay English, and the Italian prompt says "Prova a dire (in inglese):". The help list logged to the console is English.
-- ~~**Number formats.**~~ Done 2026-12-22. `ppNumber`, `ppQuantity` and `ppDateTime` (`shared/pipes/number.pipe.ts`, `NumberFormatService`) format with `Intl` in the active language: "1,5 L", "5 dic 2026, 14:30". Angular's `number` and `date` pipes use a `LOCALE_ID` fixed at start-up, so the i18n check now rejects them, and `toFixed`, in templates. PDF and CSV exports use the same quantities. The Profile dates were English in Italian too; the seeded walk had not seen them, because the seed had no profile row.
+- ~~**Number formats.**~~ Done 2026-12-22. `ppNumber`, `ppQuantity` and `ppDateTime` (`shared/pipes/number.pipe.ts`, `NumberFormatService`) format with `Intl` in the active language: "1,5 L", "5 dic 2026, 14:30". Angular's `number` and `date` pipes use a `LOCALE_ID` fixed at start-up, so the i18n check now rejects them, and `toFixed`, in templates. The PDF, the print view and the copied text use the same quantities; the CSV keeps plain numbers ("1.5"), so a decimal comma cannot split a column. The Profile dates were English in Italian too; the seeded walk had not seen them, because the seed had no profile row.
 - **User data is not translated.** This covers ingredient and recipe names, including the demo "Eggs". An imported recipe without instructions saves "No instructions available" in the language active at import time.
-- **Household load error.** Its text is fixed when the load fails. It changes language on the next retry, not on a language switch.
+- ~~**Household load error.**~~ Not a bug (checked 2026-12-22). A language switch rebuilds the Settings page, which loads the household again, so the text follows. `e2e/italian.spec.ts` checks it.
 - **Limits of the guard.** Dynamic keys (`'mealPlan.' + type`) cannot be checked statically. English built in TypeScript outside the checked calls is not caught: the diet advice was found by a sweep, not by the guard. The seeded walk covers what renders with that data.
 - **Datepicker outside click (checked 2026-12-16: not a bug).** The U7 testing recorded that a calendar ignores a click outside it. A timed check showed the calendar does close on an outside click and on Escape. Material ignores `close()` only during its 120 ms opening animation, so a click about 50 ms after opening does nothing and the next one closes it. The tests had clicked inside that window. No change was made.
 

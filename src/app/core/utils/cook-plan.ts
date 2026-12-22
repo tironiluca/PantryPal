@@ -75,6 +75,7 @@ export function planCooking(
     const tolerance = needed * EPSILON;
     let remaining = needed;
     for (const item of [...stockOf(ingredientId)].sort(byExpiry)) {
+      if (item.quantity <= 0) continue;
       const amount = convert(item.quantity, item.unit, unit);
       const perUnit = convert(1, unit, item.unit);
       if (amount === null || perUnit === null) {

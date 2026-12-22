@@ -637,8 +637,8 @@ export class DbService {
     }));
   }
 
-  getInventoryForIngredient(ingredientId: string): Array<{ id: string; quantity: number; unit: string; userId?: string | null }> {
-    return this.queryByUser<{ id: string; quantity: number; unit: string; userId?: string | null }>(
+  getInventoryForIngredient(ingredientId: string): Array<{ id: string; quantity: number; unit: string; expiry?: string | null; userId?: string | null }> {
+    return this.queryByUser<{ id: string; quantity: number; unit: string; expiry?: string | null; userId?: string | null }>(
       'inventory',
       'ingredientId = ? AND quantity > 0',
       [ingredientId]

@@ -107,6 +107,25 @@ describe('CookingService (real SQLite schema)', () => {
     expect(events.map(event => event.table)).toEqual(['inventory']);
   });
 
+  it('uses up what expires first, and then has nothing left to take there', () => {
+    insertRow(db, 'inventory', {
+      id: 'old-rice',
+      ingredientId: 'rice',
+      quantity: 150,
+      unit: 'g',
+      expiry: '2026-01-10',
+      minRestock: 0,
+      ...own,
+    });
+    cooking.cook('pudding', 1);
+    expect(stock()).toEqual(
+      expect.objectContaining({ 'old-rice': 0, 'my-rice': 0.95, 'my-milk': 0 })
+    );
+    expect(cooking.plan('pudding').flatMap(line => line.takes.map(take => take.id))).toEqual([
+      'my-rice',
+    ]);
+  });
+
   it('marks the planned meal complete in the same step', () => {
     cooking.cook('pudding', 1, 'meal');
     expect(db.getMealPlan('meal').completed).toBe(1);

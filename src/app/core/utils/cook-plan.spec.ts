@@ -77,6 +77,32 @@ describe('planCooking', () => {
     ]);
   });
 
+  it('never compares two units it does not know', () => {
+    for (const other of ['bunch', 'pcs', 'g', '']) {
+      expect(units.between(1, 'cloves', other)).toBeNull();
+      expect(units.between(1, other, 'cloves')).toBeNull();
+    }
+    expect(plan(need(1, 'cloves'), [item(3, 'bunch')])).toEqual(
+      expect.objectContaining({ status: 'units', takes: [] })
+    );
+  });
+
+  it('passes over items that are used up, which stay in the inventory at zero', () => {
+    expect(plan(need(2, 'pcs'), [item(0, 'pcs')])).toEqual(
+      expect.objectContaining({ status: 'none', have: 0, takes: [] })
+    );
+    expect(plan(need(2, 'pcs'), [item(0, 'g')])).toEqual(
+      expect.objectContaining({ status: 'none', incomparable: [] })
+    );
+    const stock = [
+      item(0, 'pcs', { id: 'empty', expiry: '2026-01-01' }),
+      item(5, 'pcs', { id: 'full' }),
+    ];
+    expect(plan(need(2, 'pcs'), stock).takes).toEqual([
+      { id: 'full', take: 2, left: 3, unit: 'pcs' },
+    ]);
+  });
+
   it('has nothing to take without an amount', () => {
     expect(plan(need(0, 'g'), [item(5, 'g')])).toEqual(
       expect.objectContaining({ status: 'free', takes: [] })

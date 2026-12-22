@@ -1216,7 +1216,7 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,216 tests in 92 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
+- Unit suite: 1,219 tests in 92 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |

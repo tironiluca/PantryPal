@@ -67,3 +67,18 @@ export async function openAuthenticated(page: Page, path: string): Promise<void>
   await page.goto(path);
   await expect(page).not.toHaveURL(/\/auth\/login/);
 }
+
+/**
+ * Call this before an axe check. Waits for the fonts, because axe reads an icon's ligature
+ * ("kitchen") as visible text until the icon font has loaded. Then waits until nothing is
+ * mid-transition and dialogs have faded in, so colour checks see final colours. Endless loops
+ * (spinners) are ignored.
+ */
+export async function settle(page: Page): Promise<void> {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.waitForFunction(() =>
+    document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity) &&
+    // A dialog is transparent for a moment before its fade starts.
+    Array.from(document.querySelectorAll('.mdc-dialog__container')).every(dialog => getComputedStyle(dialog).opacity === '1')
+  );
+}

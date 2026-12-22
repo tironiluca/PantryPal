@@ -54,4 +54,39 @@ describe('auth guards', () => {
     expect(result).toBe(false);
     expect(router.navigate).toHaveBeenCalledWith(['/home']);
   });
+
+  describe('while the session is still being restored', () => {
+    const start = (guard: typeof authGuard) =>
+      TestBed.runInInjectionContext(() => guard({} as never, { url: '/home/cart' } as never)) as Promise<boolean>;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      auth.loading.set(true);
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('waits, so a signed-in user who reloads is not sent to the login page', async () => {
+      const [home, login] = [start(authGuard), start(guestGuard)];
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(router.navigate).not.toHaveBeenCalled();
+
+      auth.isAuthenticated.set(true);
+      auth.loading.set(false);
+      TestBed.tick();
+      await expect(home).resolves.toBe(true);
+      await expect(login).resolves.toBe(false);
+      expect(router.navigate.mock.calls).toEqual([[['/home']]]);
+    });
+
+    it('gives up after five seconds and treats the user as signed out', async () => {
+      const [home, login] = [start(authGuard), start(guestGuard)];
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(5000);
+      await expect(home).resolves.toBe(false);
+      await expect(login).resolves.toBe(true);
+      expect(router.navigate.mock.calls).toEqual([[['/auth/login'], { queryParams: { returnUrl: '/home/cart' } }]]);
+    });
+  });
 });

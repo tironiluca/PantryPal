@@ -246,3 +246,61 @@ describe('InventoryEditDialog expiry', () => {
     expect([date.getMonth(), date.getDate()]).toEqual([11, 31]);
   });
 });
+
+describe('InventoryEditDialog labels', () => {
+  function labelled(model: Record<string, unknown> = {}) {
+    const component = setup();
+    Object.assign(component.model, model);
+    component.displayIngredient = (value: string) => value;
+    component.ingredientSearch = 'Ragù ';
+    component.expiryDate = new Date(2027, 0, 2);
+    component.plural = { quantity: (n: number, unit: string) => `${n} ${unit}` };
+    component.dateAdapter = { format: () => '1/2/2027' };
+    component.dateFormats = { display: { dateInput: '' } };
+    component.dialog = { open: vi.fn() };
+    component.products = { byBarcode: vi.fn() };
+    return component;
+  }
+  const opened = (component: Record<string, any>) => component.dialog.open.mock.calls[0][1].data;
+
+  it('gives an item without a barcode a code of its own', () => {
+    const component = labelled();
+    component.openLabel();
+
+    expect(component.model.barcode).toMatch(/^PP-/);
+    expect(opened(component)).toEqual({
+      label: { name: 'Ragù', code: component.model.barcode, details: ['2 pcs', 'label.useBy'] },
+      unsaved: true,
+    });
+    // Opening it again shows the same label.
+    const code = component.model.barcode;
+    component.openLabel();
+    expect(component.model.barcode).toBe(code);
+  });
+
+  it('uses the barcode an item has, and leaves out what is not filled in', () => {
+    const component = labelled({ id: 'inv-1', barcode: '8001234567890', quantity: null });
+    component.data = { id: 'inv-1', barcode: '8001234567890' };
+    component.expiryDate = null;
+    component.openLabel();
+    expect(opened(component)).toEqual({ label: { name: 'Ragù', code: '8001234567890', details: [] }, unsaved: false });
+  });
+
+  it('never looks a label up in the product database', () => {
+    const component = labelled({ barcode: 'PP-7K3M9Q2X' });
+    component.lookUpBarcode();
+    expect(component.products.byBarcode).not.toHaveBeenCalled();
+    expect(component.snackbar.info).toHaveBeenCalledWith('label.unused');
+    expect(component.isProductBarcode).toBe(false);
+  });
+
+  it('says at once when a scanned code belongs to another item', () => {
+    for (const barcode of ['PP-7K3M9Q2X', '8001234567890']) {
+      const component = labelled({ barcode });
+      component.db.queryByUser.mockReturnValue([{ id: 'other' }]);
+      component.lookUpBarcode();
+      expect(component.snackbar.error).toHaveBeenCalledWith('inventory.barcodeAlreadyInUse');
+      expect(component.products.byBarcode).not.toHaveBeenCalled();
+    }
+  });
+});

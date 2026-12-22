@@ -408,26 +408,19 @@
     "noRecipesAvailable": "Nessuna ricetta disponibile. Crea prima delle ricette.",
     "selectRecipe": "Seleziona una ricetta per questo pasto",
     "recipeRequired": "La ricetta è obbligatoria",
-    "numberOfServings": "Numero di porzioni",
-    "minServing": "Minimo 1 porzione",
-    "maxServing": "Massimo 20 porzioni",
+    "numberOfServings": "Quante volte cucini la ricetta",
+    "minServing": "Almeno una volta",
+    "maxServing": "Al massimo 20 volte",
     "notesOptional": "Note (opzionale)",
     "notesPlaceholder": "Aggiungi note o istruzioni speciali...",
     "markAsCompleted": "Segna come completato",
     "recipePreview": "Anteprima Ricetta",
     "addToPlan": "Aggiungi al Piano",
-    "servings": "Porzioni",
-    "servingsRequired": "Le porzioni sono obbligatorie",
+    "servingsRequired": "Indica quante volte",
     "failedSave": "Salvataggio piano pasti fallito",
     "update": "Aggiorna",
-    "deductTitle": "Dedurre ingredienti?",
-    "deductMessage": "Dedurre gli ingredienti per \"{{name}}\" dall'inventario?",
-    "deductConfirm": "Deduci",
-    "deductSkip": "Salta",
     "markedComplete": "Segnato come completato",
     "markedIncomplete": "Segnato come incompleto",
-    "deductedPartial": "Completato — dedotti {{deducted}}, saltati {{skipped}} (unità incompatibili o scorta insufficiente)",
-    "noIngredientsToDeduct": "Completato (nessun ingrediente da dedurre)",
     "addSlot": "Aggiungi {{ type }}",
     "addOn": "Aggiungi un pasto {{ date }}",
     "addSlotOn": "Aggiungi {{ type }} il {{ date }}",
@@ -442,13 +435,10 @@
     "mealAdded": "Pasto aggiunto al piano!",
     "mealUpdated": "Pasto aggiornato!",
     "mealRemoved": "Pasto rimosso dal piano",
-    "deducted": {
-      "one": "Completato — dedotto 1 ingrediente",
-      "other": "Completato — dedotti {{count}} ingredienti"
-    },
-    "failedDeduct": "Impossibile dedurre gli ingredienti",
     "removeTitle": "Rimuovi pasto",
-    "removeMessage": "Rimuovere {{name}} dal piano pasti?"
+    "removeMessage": "Rimuovere {{name}} dal piano pasti?",
+    "times": "Volte la ricetta",
+    "totalServings": "La ricetta è per {{makes}}: {{total}} porzioni in tutto"
   },
   "nutrition": {
     "dashboard": "Dashboard Nutrizionale",
@@ -602,7 +592,7 @@
     "daysAgo": " g fa",
     "signInFirst": "Accedi per sincronizzare i dati.",
     "offlineWillRetry": "Sei offline. Le modifiche verranno sincronizzate quando tornerai online.",
-    "incomplete": "Sincronizzazione incompleta: {{count}} tabelle non riuscite. Verrà ritentata.",
+    "incomplete": "Alcune modifiche non sono state sincronizzate. PantryPal riproverà.",
     "syncedCounts": "Sincronizzato: {{sent}} inviati, {{received}} ricevuti",
     "upToDate": "Tutto aggiornato",
     "conflictsFound": "{{count}} conflitti trovati durante la sincronizzazione",
@@ -618,7 +608,29 @@
       "one": "1 elemento trasferito sul tuo account!",
       "other": "{{ count }} elementi trasferiti sul tuo account!"
     },
-    "migrationFailed": "Trasferimento dei dati locali non riuscito. Contatta l'assistenza."
+    "migrationFailed": "Trasferimento dei dati locali non riuscito. Contatta l'assistenza.",
+    "details": "Dettagli",
+    "panel": {
+      "title": "Sincronizzazione",
+      "allSaved": "Tutto ciò che è qui è salvato nel tuo account.",
+      "waiting": {
+        "one": "1 modifica è per ora solo su questo dispositivo.",
+        "other": "{{ count }} modifiche sono per ora solo su questo dispositivo."
+      },
+      "offline": "Sei offline. Le modifiche restano su questo dispositivo e verranno inviate quando tornerai online.",
+      "stopped": "L'ultima sincronizzazione non è stata completata.",
+      "lastComplete": "Ultima sincronizzazione completa: {{ time }}",
+      "never": "Questo dispositivo non ha ancora completato una sincronizzazione.",
+      "general": "Sincronizzazione",
+      "waitingIn": "{{ count }} in attesa",
+      "notSynced": "Gli obiettivi e i diari nutrizionali restano solo su questo dispositivo.",
+      "reason": {
+        "network": "Impossibile raggiungere il server. Verrà riprovato.",
+        "refused": "Il server ha rifiutato i dati. Se continua a succedere, scarica un backup qui sotto.",
+        "signedOut": "L'accesso è scaduto. Esci e accedi di nuovo.",
+        "unknown": "Qualcosa è andato storto. Verrà riprovato."
+      }
+    }
   },
   "voice": {
     "voiceCommands": "Comandi vocali",
@@ -795,7 +807,7 @@
     "alreadyInStock": "Già disponibili:",
     "generated": "Generato il {{ date }}",
     "print": "Stampa",
-    "allowPopups": "Consenti i popup per stampare la lista della spesa",
+    "allowPopups": "Consenti i popup per stampare",
     "mealPlan": "Piano pasti",
     "dateRange": "dal {{ start }} al {{ end }}",
     "date": "Data",
@@ -892,5 +904,82 @@
     "endDate": "Data di fine",
     "comparisonDate": "Intervallo di confronto",
     "yearRange": "da {{start}} a {{end}}"
+  },
+  "welcome": {
+    "title": "Ti diamo il benvenuto in PantryPal",
+    "intro": "Sai cosa hai in casa, lo usi in tempo e compri solo quello che manca.",
+    "stepPantry": "Aggiungi quello che hai in cucina",
+    "stepPantryHint": "Scrivilo, oppure scansiona il codice a barre.",
+    "scan": "Scansiona un codice a barre",
+    "stepRecipes": "Salva le ricette che cucini",
+    "stepRecipesHint": "Scrivine una, oppure importala da un sito.",
+    "openRecipes": "Apri le ricette",
+    "stepPlan": "Pianifica i pasti",
+    "stepPlanHint": "La lista della spesa si riempie da sola con quello che manca.",
+    "openPlan": "Apri il piano pasti",
+    "sampleHint": "Vuoi solo dare un'occhiata? Parti da una piccola dispensa di esempio. Puoi rimuoverla quando vuoi.",
+    "addSamples": "Aggiungi dati di esempio",
+    "samplesAdded": "Dati di esempio aggiunti",
+    "samplesFailed": "Impossibile aggiungere i dati di esempio",
+    "firstSync": "Recupero la dispensa dal tuo account…"
+  },
+  "sample": {
+    "notice": "Stai guardando dati di esempio.",
+    "remove": "Rimuovi i dati di esempio",
+    "removeTitle": "Rimuovere i dati di esempio?",
+    "removeMessage": "Verranno rimossi gli articoli, le ricette e i pasti di esempio, con le modifiche che hai fatto. Tutto quello che hai aggiunto tu resta.",
+    "removed": "Dati di esempio rimossi",
+    "removeFailed": "Impossibile rimuovere i dati di esempio",
+    "milk": "Latte",
+    "eggs": "Uova",
+    "tomatoes": "Pomodori",
+    "pasta": "Pasta",
+    "cheese": "Parmigiano",
+    "oil": "Olio d'oliva",
+    "rice": "Riso",
+    "tomatoPasta": {
+      "name": "Pasta al pomodoro",
+      "step1": "Lessa la pasta in acqua salata.",
+      "step2": "Cuoci i pomodori a pezzi nell'olio per 10 minuti.",
+      "step3": "Unisci il tutto e completa con il parmigiano grattugiato."
+    },
+    "omelette": {
+      "name": "Omelette al formaggio",
+      "step1": "Sbatti le uova con il latte.",
+      "step2": "Cuocile in una padella calda finché sono quasi rapprese.",
+      "step3": "Aggiungi il formaggio, piega e servi."
+    }
+  },
+  "label": {
+    "title": "Etichetta",
+    "make": "Crea un'etichetta",
+    "show": "Mostra l'etichetta",
+    "print": "Stampa l'etichetta",
+    "qrCode": "Codice QR",
+    "hint": "Attaccala al barattolo, alla scatola o al sacchetto. Quando la scansioni in Inventario, si apre questo articolo.",
+    "saveItem": "Salva anche l'articolo, altrimenti l'etichetta non porta a nulla.",
+    "useBy": "Da consumare entro il {{date}}",
+    "unused": "Questa etichetta non è in uso. Indica che cosa contiene ora."
+  },
+  "cook": {
+    "cook": "Cucina",
+    "cookItem": "Cucina {{ name }}",
+    "amount": "Quantità",
+    "less": "Meno",
+    "more": "Più",
+    "times": "×{{ times }}",
+    "status": {
+      "enough": "Prima {{have}}, dopo {{left}}",
+      "shared": "Basta con quello di un altro membro del nucleo: solo quella persona può aggiornarlo",
+      "short": "Hai {{have}}, mancanti: {{missing}}",
+      "none": "Non è nel tuo inventario",
+      "units": "Hai {{other}}, che non si può convertire: aggiornalo tu",
+      "free": "Quanto basta"
+    },
+    "take": "Togli dall'inventario",
+    "completeOnly": "Segna solo come completato",
+    "updated": "Inventario aggiornato",
+    "updatedPartly": "Inventario aggiornato. Controlla tu: {{names}}",
+    "failed": "Impossibile aggiornare l'inventario"
   }
 }

@@ -5,9 +5,9 @@ import { test, expect, openAuthenticated } from './fixtures';
 // Each test gets a new browser context, so the local database starts empty.
 
 test.describe('empty states on a fresh account', () => {
-  test('Inventory offers "Add Inventory Item", which opens the add dialog', async ({ authenticatedPage: page }) => {
+  test('Inventory shows how to start, and "Add Inventory Item" opens the add dialog', async ({ authenticatedPage: page }) => {
     await openAuthenticated(page, '/home/inventory');
-    const empty = page.locator('pp-empty-state');
+    const empty = page.locator('pp-welcome');
     await empty.getByRole('button', { name: /add inventory item/i }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
   });

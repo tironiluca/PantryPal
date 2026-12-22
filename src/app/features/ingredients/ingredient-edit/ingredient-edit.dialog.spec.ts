@@ -196,6 +196,20 @@ describe('IngredientEditDialog', () => {
       expect(nutritionSpy.updateIngredientNutrition).toHaveBeenCalledWith('ing-1', nutrition);
     });
 
+    it('creates a new ingredient that was given nutrition first', async () => {
+      const nutrition = { energyKcal: 100, proteinG: 5, carbsG: 10, fatG: 2 };
+      await setup({ name: 'Oats' }); // what a scanned product passes in: a name, no row yet
+      matDialogSpy.open.mockReturnValue({ afterClosed: () => of(nutrition) });
+      component.openNutritionEdit();
+
+      component.save();
+
+      const { id } = dbSpy.createIngredient.mock.calls[0][0];
+      expect(dbSpy.updateIngredientDetails).not.toHaveBeenCalled();
+      expect(nutritionSpy.updateIngredientNutrition).toHaveBeenCalledWith(id, nutrition);
+      expect(dataEventsSpy.emit).toHaveBeenCalledWith('ingredients', 'create', id);
+    });
+
     it('does not touch nutrition when none was captured', async () => {
       await setup({ id: 'ing-1', name: 'Milk' });
 

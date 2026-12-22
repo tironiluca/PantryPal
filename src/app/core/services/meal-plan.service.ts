@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { DbService, SHARED_ROW_READ_ONLY_MESSAGE } from './db.service';
 import { UserFacingError } from './error-handler.service';
 import { AuthService } from './auth.service';
+import { UnitConverterService } from './unit-converter.service';
 
 export interface MealPlan {
   id: string;
@@ -41,6 +42,7 @@ export interface ShoppingListItem {
 export class MealPlanService {
   private db = inject(DbService);
   private auth = inject(AuthService);
+  private units = inject(UnitConverterService);
 
   /**
    * Get meal plan for a specific date
@@ -204,109 +206,47 @@ export class MealPlanService {
   }
 
   /**
-   * Generate shopping list for a date range
+   * What the planned meals in a period need, and how much of it is there. Meals already cooked need
+   * nothing any more. Amounts are added up and compared across units; an ingredient that recipes ask
+   * for in units that cannot be compared, such as pieces and grams, gets a line for each.
    */
   getShoppingListForPeriod(startDate: string, endDate: string): ShoppingListItem[] {
-    // Get all meal plans in the period
-    const mealPlans = this.getPlanForDateRange(startDate, endDate);
+    const lines = new Map<string, ShoppingListItem[]>();
 
-    if (mealPlans.length === 0) {
-      return [];
-    }
+    for (const plan of this.getPlanForDateRange(startDate, endDate).filter(plan => !plan.completed)) {
+      for (const ri of this.db.getRecipeIngredients(plan.recipeId)) {
+        const ofIngredient = lines.get(ri.ingredientId) ?? [];
+        lines.set(ri.ingredientId, ofIngredient);
 
-    // Get unique recipe IDs
-    const recipeIds = [...new Set(mealPlans.map(plan => plan.recipeId))];
-
-    // Map to track ingredient totals
-    const ingredientMap = new Map<string, ShoppingListItem>();
-
-    // For each meal plan, aggregate ingredients
-    for (const plan of mealPlans) {
-      // Get recipe ingredients
-      const recipeIngredients = this.db.getRecipeIngredients(plan.recipeId);
-
-      for (const ri of recipeIngredients) {
-        const key = ri.ingredientId;
-
-        if (!ingredientMap.has(key)) {
-          // Get ingredient name
-          const ingredient = this.db.getIngredientsByIds([ri.ingredientId])[0];
-
-          ingredientMap.set(key, {
+        let line = ofIngredient.find(({ unit }) => this.units.between(1, ri.unit, unit) !== null);
+        if (!line) {
+          line = {
             ingredientId: ri.ingredientId,
-            ingredientName: ingredient?.name || 'Unknown',
+            ingredientName: this.db.getIngredientsByIds([ri.ingredientId])[0]?.name || 'Unknown',
             totalQuantity: 0,
             unit: ri.unit,
             inventoryQuantity: 0,
             needed: 0,
             mealPlans: [],
-          });
+          };
+          ofIngredient.push(line);
         }
-
-        const item = ingredientMap.get(key)!;
-        // Scale quantity by servings
-        item.totalQuantity += ri.quantity * plan.servings;
-        if (!item.mealPlans.includes(plan.recipeName || '')) {
-          item.mealPlans.push(plan.recipeName || 'Unknown Recipe');
-        }
+        // `servings` says how many times the recipe is cooked.
+        line.totalQuantity += this.units.between(ri.quantity * plan.servings, ri.unit, line.unit) ?? 0;
+        const recipeName = plan.recipeName || 'Unknown Recipe';
+        if (!line.mealPlans.includes(recipeName)) line.mealPlans.push(recipeName);
       }
     }
 
-    // Check inventory for each ingredient
-    for (const [ingredientId, item] of ingredientMap.entries()) {
-      const inventoryItems = this.db.getIngredientInventory(ingredientId).inventory;
-
-      // Sum up inventory quantity (convert units if needed - simplified for now)
-      item.inventoryQuantity = inventoryItems.reduce((sum, inv) => {
-        // TODO: Unit conversion if inv.unit !== item.unit
-        return sum + (inv.unit === item.unit ? inv.quantity : 0);
-      }, 0);
-
-      item.needed = Math.max(0, item.totalQuantity - item.inventoryQuantity);
-    }
-
-    return Array.from(ingredientMap.values());
-  }
-
-  /**
-   * Check if inventory has enough ingredients for a meal plan
-   */
-  checkInventoryForPlan(mealPlanId: string): {
-    hasEnough: boolean;
-    missing: Array<{ ingredientName: string; needed: number; unit: string }>;
-  } {
-    const plan = this.db.getMealPlan(mealPlanId) as MealPlan | undefined;
-
-    if (!plan) {
-      throw new Error(`Meal plan ${mealPlanId} not found`);
-    }
-
-    const recipeIngredients = this.db.getRecipeIngredients(plan.recipeId);
-
-    const missing: Array<{ ingredientName: string; needed: number; unit: string }> = [];
-
-    for (const ri of recipeIngredients) {
-      const neededQuantity = ri.quantity * plan.servings;
-      const inventoryItems = this.db.getIngredientInventory(ri.ingredientId).inventory;
-
-      const totalInventory = inventoryItems.reduce((sum, inv) => {
-        return sum + (inv.unit === ri.unit ? inv.quantity : 0);
-      }, 0);
-
-      if (totalInventory < neededQuantity) {
-        const ingredient = this.db.getIngredientsByIds([ri.ingredientId])[0];
-        missing.push({
-          ingredientName: ingredient?.name || 'Unknown',
-          needed: neededQuantity - totalInventory,
-          unit: ri.unit,
-        });
-      }
-    }
-
-    return {
-      hasEnough: missing.length === 0,
-      missing,
-    };
+    return [...lines].flatMap(([ingredientId, ofIngredient]) => {
+      const { inventory } = this.db.getIngredientInventory(ingredientId);
+      return ofIngredient.map(line => {
+        const there = inventory.reduce((sum, item) => sum + (this.units.between(item.quantity, item.unit, line.unit) ?? 0), 0);
+        const missing = line.totalQuantity - there;
+        // Conversions leave tiny remainders: those are not worth a trip to the shop.
+        return { ...line, inventoryQuantity: there, needed: missing > line.totalQuantity * 1e-6 ? missing : 0 };
+      });
+    });
   }
 
   /**

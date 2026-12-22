@@ -1,11 +1,11 @@
 <div *transloco="let t">
   <h2 mat-dialog-title>
-    <mat-icon>nutrition</mat-icon>
+    <mat-icon>restaurant</mat-icon>
     {{ t('ingredients.nutritionInfo') }} — {{ data.ingredientName }}
   </h2>
 
   <mat-dialog-content>
-    <mat-tab-group>
+    <mat-tab-group [(selectedIndex)]="activeTab">
       <!-- Search Tab -->
       <mat-tab [label]="t('common.search')">
         <div class="tab-content">
@@ -20,7 +20,8 @@
               />
               <mat-icon matSuffix>search</mat-icon>
             </mat-form-field>
-            <button mat-raised-button color="primary" (click)="search()" [disabled]="searching()">
+            <button mat-raised-button color="primary" (click)="search()" [disabled]="searching()"
+                    [attr.aria-label]="t('common.search')">
               @if (searching()) {
                 <mat-spinner diameter="18"></mat-spinner>
               } @else {
@@ -31,9 +32,9 @@
 
           @if (searchResults().length > 0) {
             <p class="hint">{{ t('nutrition.per100g') }}</p>
-            <mat-list>
+            <mat-action-list>
               @for (r of searchResults(); track r.productName) {
-                <mat-list-item class="result-item" (click)="selectResult(r)">
+                <button mat-list-item type="button" class="result-item" (click)="selectResult(r)">
                   <span matListItemTitle>{{ r.productName }}</span>
                   <span matListItemLine>
                     {{ t('nutrition.macroSummary', {
@@ -43,9 +44,9 @@
                       fat: (r.fatG | ppNumber: 1)
                     }) }}
                   </span>
-                </mat-list-item>
+                </button>
               }
-            </mat-list>
+            </mat-action-list>
           }
 
           @if (noResults()) {

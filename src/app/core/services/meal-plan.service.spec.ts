@@ -1,7 +1,10 @@
 import { MealPlanService } from './meal-plan.service';
+import { UnitConverterService } from './unit-converter.service';
 
 function bare(): MealPlanService & Record<string, any> {
-  return Object.create(MealPlanService.prototype) as MealPlanService & Record<string, any>;
+  const service = Object.create(MealPlanService.prototype) as MealPlanService & Record<string, any>;
+  service['units'] = new UnitConverterService();
+  return service;
 }
 
 function recipeLookup(recipes: Record<string, { name: string; steps: string }>) {
@@ -234,6 +237,46 @@ describe('MealPlanService', () => {
       ]);
     });
 
+    const listFor = (options: {
+      plans?: Record<string, unknown>[];
+      recipes: Record<string, { quantity: number; unit: string }>;
+      stock?: { quantity: number; unit: string }[];
+    }) => {
+      const service = bare();
+      const plans = options.plans ?? Object.keys(options.recipes).map(recipeId => ({ id: recipeId, recipeId, servings: 1 }));
+      service.db = {
+        queryByUser: vi.fn(() => plans),
+        getRecipe: vi.fn((id: string) => ({ id, name: id })),
+        getRecipeIngredients: vi.fn((id: string) => [{ ingredientId: 'rice', ...options.recipes[id] }]),
+        getIngredientsByIds: vi.fn(() => [{ id: 'rice', name: 'Rice' }]),
+        getIngredientInventory: vi.fn(() => ({ inventory: options.stock ?? [] })),
+      };
+      return service.getShoppingListForPeriod('2026-06-01', '2026-06-07');
+    };
+
+    it('adds up and compares amounts in different units', () => {
+      const recipes = { risotto: { quantity: 300, unit: 'g' }, pudding: { quantity: 1, unit: 'kg' } };
+      expect(listFor({ recipes, stock: [{ quantity: 1, unit: 'kg' }] })).toEqual([
+        expect.objectContaining({ unit: 'g', totalQuantity: 1300, inventoryQuantity: 1000, needed: 300, mealPlans: ['risotto', 'pudding'] }),
+      ]);
+      expect(listFor({ recipes: { risotto: { quantity: 300, unit: 'g' } }, stock: [{ quantity: 1, unit: 'KG' }] })[0].needed).toBe(0);
+    });
+
+    it('keeps amounts that cannot be added up on lines of their own', () => {
+      const recipes = { risotto: { quantity: 300, unit: 'g' }, arancini: { quantity: 2, unit: 'pcs' } };
+      const list = listFor({ recipes, stock: [{ quantity: 500, unit: 'g' }] });
+      expect(list.map(line => [line.unit, line.totalQuantity, line.needed])).toEqual([['g', 300, 0], ['pcs', 2, 2]]);
+    });
+
+    it('needs nothing for a meal that is already cooked', () => {
+      const plans = [{ id: 'm', recipeId: 'risotto', servings: 1, completed: 1 }];
+      expect(listFor({ plans, recipes: { risotto: { quantity: 300, unit: 'g' } } })).toEqual([]);
+    });
+
+    it('does not ask for the crumbs a conversion leaves', () => {
+      expect(listFor({ recipes: { cake: { quantity: 1, unit: 'cup' } }, stock: [{ quantity: 236.588, unit: 'ml' }] })[0].needed).toBe(0);
+    });
+
     it('ignores inventory in a different unit when computing the shortage', () => {
       const service = bare();
       service.db = {
@@ -248,41 +291,6 @@ describe('MealPlanService', () => {
 
       expect(item.inventoryQuantity).toBe(0);
       expect(item.needed).toBe(500);
-    });
-  });
-
-  describe('checkInventoryForPlan', () => {
-    it('throws when the meal plan does not exist', () => {
-      const service = bare();
-      service.db = { getMealPlan: vi.fn(() => undefined) };
-
-      expect(() => service.checkInventoryForPlan('missing')).toThrow('Meal plan missing not found');
-    });
-
-    it('reports hasEnough when inventory covers every ingredient', () => {
-      const service = bare();
-      service.db = {
-        getMealPlan: vi.fn(() => ({ recipeId: 'r1', servings: 2 })),
-        getRecipeIngredients: vi.fn(() => [{ ingredientId: 'egg', quantity: 2, unit: 'pcs' }]),
-        getIngredientInventory: vi.fn(() => ({ inventory: [{ quantity: 10, unit: 'pcs' }] })),
-      };
-
-      expect(service.checkInventoryForPlan('m1')).toEqual({ hasEnough: true, missing: [] });
-    });
-
-    it('lists missing ingredients with the quantity still needed', () => {
-      const service = bare();
-      service.db = {
-        getMealPlan: vi.fn(() => ({ recipeId: 'r1', servings: 3 })),
-        getRecipeIngredients: vi.fn(() => [{ ingredientId: 'egg', quantity: 2, unit: 'pcs' }]),
-        getIngredientInventory: vi.fn(() => ({ inventory: [{ quantity: 1, unit: 'pcs' }] })),
-        getIngredientsByIds: vi.fn(() => [{ id: 'egg', name: 'Egg' }]),
-      };
-
-      expect(service.checkInventoryForPlan('m1')).toEqual({
-        hasEnough: false,
-        missing: [{ ingredientName: 'Egg', needed: 5, unit: 'pcs' }],
-      });
     });
   });
 

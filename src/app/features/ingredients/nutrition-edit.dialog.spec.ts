@@ -1,4 +1,9 @@
 import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatIconTestingModule } from '@angular/material/icon/testing';
+import { NutritionService } from '../../core/services/nutrition.service';
+import { translocoTesting } from '../../../testing/transloco-testing';
 import { NutritionEditDialog } from './nutrition-edit.dialog';
 
 function bare(): NutritionEditDialog & Record<string, any> {
@@ -115,6 +120,54 @@ describe('NutritionEditDialog', () => {
 
       expect(component.dialogRef.close).toHaveBeenCalledWith(component.manual);
       expect(component.dialogRef.close.mock.calls[0][0]).not.toBe(component.manual);
+    });
+  });
+
+  describe('the form', () => {
+    const milk = { productName: 'Whole Milk', energyKcal: 60, proteinG: 3, carbsG: 5, fatG: 3 };
+
+    async function render(existing?: object) {
+      const ref = { close: vi.fn() };
+      const nutrition = { getNutritionByName: vi.fn(async () => [milk]) };
+      TestBed.configureTestingModule({
+        imports: [NutritionEditDialog, MatIconTestingModule, translocoTesting()],
+        providers: [
+          { provide: MAT_DIALOG_DATA, useValue: { ingredientId: 'i', ingredientName: 'Milk', existing } },
+          { provide: MatDialogRef, useValue: ref },
+          { provide: NutritionService, useValue: nutrition },
+        ],
+      });
+      const fixture = TestBed.createComponent(NutritionEditDialog);
+      const settle = async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+      await settle();
+      return { el: fixture.nativeElement as HTMLElement, component: fixture.componentInstance, ref, nutrition, settle };
+    }
+
+    it('searches by the ingredient name, and a result is a button the keyboard can reach', async () => {
+      const { el, ref, nutrition, settle, component } = await render();
+      el.querySelector<HTMLButtonElement>('button[aria-label="Search"]')!.click();
+      await settle();
+      expect(nutrition.getNutritionByName).toHaveBeenCalledWith('Milk');
+
+      const result = el.querySelector<HTMLButtonElement>('button.result-item')!;
+      expect(result.textContent).toContain('Whole Milk');
+      result.click();
+      await settle();
+      expect(el.querySelector('.selected-preview')?.textContent).toContain('60 kcal');
+      component.saveSelected();
+      expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ energyKcal: 60, proteinG: 3 }));
+    });
+
+    it('starts from the values the ingredient has, without changing them', async () => {
+      const existing = { energyKcal: 42, proteinG: 1, carbsG: 2, fatG: 3 };
+      const { component } = await render(existing);
+      expect(component.manual).toEqual(existing);
+      component.manual.energyKcal = 50;
+      expect(existing.energyKcal).toBe(42);
     });
   });
 });

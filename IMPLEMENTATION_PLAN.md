@@ -454,15 +454,54 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | # | Feature | Why | Depends on |
 | --- | --- | --- | --- |
 | F1 | Invitation inbox and join-by-link | Sharing is unusable without it | B5, A2, A4 |
-| F2 | Sync status panel: last sync, pending count, errors, retry, conflict review | Users cannot tell whether data is safe. U3 fixes the indicator and toast noise first | A1, U3 |
+| F2 | Sync status panel: last sync, pending count, errors, retry, conflict review. **Done 2026-12-22 except conflict review**, see below | Users cannot tell whether data is safe. U3 fixes the indicator and toast noise first | A1, U3 |
 | F3 | Shared shopping list with live check-off | Strongest household use case | A1, A2 |
 | F4 | Expiry reminders via Web Push, not only while the app is open | Core pantry value; polling only runs in an open tab | A4 |
 | ~~F5~~ | ~~Data export and import (JSON backup), offered before account deletion~~ **Done 2026-12-22**, see below | Trust, portability, GDPR-style deletion | B6 |
-| F6 | First-run onboarding and sample data | Empty app after sign-up; the seed adds one stray "Eggs" row. Builds on U2's empty states | U2 |
+| F6 | First-run onboarding and sample data. **Done 2026-12-22**, see below | Empty app after sign-up; the seed added one stray "Eggs" row. Builds on U2's empty states | U2 |
 | F7 | Waste and consumption analytics | Original task 3.4; needs a product decision on metrics and retention | A1 |
-| F8 | Barcode/label generation for homemade or bulk items | Original future enhancement, never built | - |
+| F8 | Barcode/label generation for homemade or bulk items. **Done 2026-12-22**, see below | Original future enhancement, never built | - |
 | F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part (U8) is done 2026-12-16; a manual screen-reader pass remains | U8 |
-| F10 | Recipe scaling by servings and "cook this" inventory deduction preview | Builds on unit conversions | - |
+| F10 | Recipe scaling by servings and "cook this" inventory deduction preview. **Done 2026-12-22**, see below | Builds on unit conversions | - |
+
+### F2: sync status (2026-12-22)
+
+A Sync card in Settings says whether everything is in the account, how many changes wait and in which area, what failed and why, and when the last complete sync was. The toolbar button still syncs in one tap; the toast after a failed sync now has a Details button that opens Settings.
+
+- **Reasons are sorted, not quoted:** no connection, refused by the server, sign-in expired, or unknown (`syncFailureReason()`). The server's own text only goes to the console and `sync_log`.
+- **A recipe counts as waiting while one of its ingredient lines is.** The lines are pushed separately, so the badge could show nothing waiting while a recipe had arrived without its ingredients.
+- **The last complete sync is stored per account on the device,** so it survives a reload. A sync in which any table failed does not move it.
+- **A sync stops at the first table when the server is out of reach.** `supabase-js` retries each read for about 7 seconds, so going on through every table showed "Syncing..." for over 40 seconds.
+- **Left out:** conflict review, which needs the version-checked upserts of A1.
+
+### F6: first run (2026-12-22)
+
+- **Guide.** An account with nothing in it (no items, recipes or ingredients) sees three first steps in Inventory instead of an empty list. Until the first sync has finished, a new device says it is getting the pantry, and never "empty".
+- **Sample data, on request.** "Add sample data" adds seven items, two recipes and two planned meals, in the current language. It is offered only after a complete sync, so it never mixes with a pantry that is still on its way. A notice above the list removes it again, except samples that the user's own items, recipes or meals use.
+- **Ids.** Each sample id ends with the account's id. Server ids are shared by all accounts, and this way a second device adds the same rows instead of copies. Backups leave the account's part out, also for the old "Eggs", and a restore puts in that of the account it runs in.
+- **No more stray "Eggs".** New devices start empty. Devices that already have the row keep it, and the code that claims it stays.
+
+### F8: labels (2026-12-22)
+
+"Make a label" in the item form gives an item without a barcode a code of its own and shows a label to print, with the name, quantity, use-by date and a QR code. Scanning it in Inventory opens the item. An item that has a barcode gets a label with that barcode, for bulk goods moved to a jar.
+
+- **A QR code with letters (`PP-` and 8 characters), not a made-up EAN.** Product barcodes are digits only, so a label can never match a product, and the product lookup skips it. The bundled `@zxing/library` can write QR codes but no EAN or Code 128, so no new library was needed.
+- **The scanner now looks for QR codes in every browser,** and ignores those with a web address, which packages carry next to their barcode. The fallback scanner used to take that address as the barcode.
+- **Scanning something the user already has opens it.** It used to start a new item that could not be saved, because the barcode was in use.
+- **Only digits go to the product database,** from every scanner. A code that another item has is refused as soon as it is scanned, not at Save.
+- **Printing has its own service** (`PrintService`). `ExportService` loads jsPDF, which would have added 142 kB to opening Inventory.
+- **A label can be reused.** After its item is deleted, scanning it starts a new item with the same code.
+
+### F10: cooking a recipe (2026-12-22)
+
+Every recipe card has a "Cook" button. It opens the recipe with its steps, scaled to the servings wanted, and says for each ingredient what is there and what will be left. "Take from inventory" then takes it. "Mark Complete" in the meal plan opens the same preview, instead of a question without details; there the meal can also be completed without touching the inventory, and closing the preview now changes nothing (it used to complete the meal).
+
+- **One set of rules** (`core/utils/cook-plan.ts`) for the button, the meal plan and the "Ready to cook!" chip. The chip used to show as soon as there was any amount of each ingredient.
+- **What expires first is used first.** The old code said so but did not sort. A housemate's items are counted, but only they can change them. Amounts in units that cannot be compared (pieces and grams) are left alone and named.
+- **All or nothing.** The items and the meal change in one transaction, planned again at that moment.
+- **The meal-plan shopping list converts units too.** A 1 kg bag used to count as nothing for a recipe in grams, and 300 g plus 1 kg came to 301 g. Meals already cooked no longer ask for ingredients.
+- **Open question for the owner: what a planned meal's number means.** The stored `meal_plans.servings` is how many times the recipe is cooked: the default is 1 and everything multiplies by it. The form called it "Servings". The maths is unchanged, because stored plans, housemates and older app versions share it; the form now says "Times the recipe" and what that comes to ("The recipe makes 4: 8 servings in all"). Counting portions instead would change the meaning of every stored plan.
+- **Left out:** nutrition. `NutritionService` totals are for the whole recipe, and nothing in the app calls `logMeal()` yet.
 
 ### F5: backup and restore (2026-12-22)
 
@@ -1178,28 +1217,32 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,107 tests in 83 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
+- Unit suite: 1,219 tests in 92 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 88.06% |
-  | Branches | 80.38% |
-  | Functions | 87.33% |
-  | Lines | 88.63% |
+  | Statements | 91.52% |
+  | Branches | 86.39% |
+  | Functions | 91.62% |
+  | Lines | 91.96% |
 
-  The gate in `vitest.config.mts` is now 78/70/76/78 (statements/branches/functions/lines).
+  The gate in `vitest.config.mts` is now at the 80% stage on all four. The next stage is 90%.
+- The unit tests run in the Los Angeles time zone unless `TZ` is set. CI runs in UTC, where reading a bare date as UTC midnight looks right; it is the day before anywhere west of Greenwich. The suite also passes in `Pacific/Auckland`.
 - SQL: `scripts/test-supabase-sql.sh` runs 34 RLS and function checks for migration 004 on three schema starting points, in CI.
-- All four figures are now above 80%, so the gate can move to the 80% stage.
+- Raising the five files that were lowest found these bugs, now fixed:
+  - a new ingredient that was given nutrition before it was saved was never created, although the form closed as if it was;
+  - nutrition typed by hand could not be saved (the "Manual" tab had no Save button), and search results could not be chosen by keyboard;
+  - west of Greenwich the weekly nutrition report covered the wrong seven days, and expiry reminders started a day early.
 - Lowest-covered files, next in line:
 
   | File | Statement coverage |
   | --- | --- |
-  | `nutrition.service.ts` | 50% |
-  | `ingredient-list.component.ts` | 56% |
-  | `products.service.ts` | 58% |
-  | `cache.service.ts` | 58% |
-  | `ingredient-edit.dialog.ts` | 61% |
-  | `db.service.ts` | 76% |
+  | `diet-advice.service.ts` | 66% |
+  | `recipe-import.service.ts` | 69% |
+  | `image-recognition.service.ts` | 71% |
+  | `voice-command.service.ts` | 74% |
+  | `weekly-shopping-list.component.ts` | 76% |
+  | `notifications.service.ts` | 79% |
 
 - Add tests where current mocks hide real failures:
   - **sync:** two-device scenarios against a local Supabase stack (B3 is covered with mocks and real SQLite so far);

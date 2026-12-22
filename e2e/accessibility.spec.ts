@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
-import { test, expect } from './fixtures';
+import { test, expect, settle } from './fixtures';
 import { openSeeded, SEEDED_SCREENS } from './seed';
 
 // U8 (IMPLEMENTATION_PLAN.md): axe reports no serious or critical issue on any
@@ -16,18 +16,6 @@ const PREPARE: Record<string, (page: Page) => Promise<void>> = {
   // Ticked-off items are styled differently: scan both kinds.
   '/home/cart': page => page.getByRole('checkbox', { name: /Milk/ }).first().click(),
 };
-
-/**
- * Waits for the fonts, because axe reads an icon's ligature ("kitchen") as visible text until the
- * icon font has loaded. Then waits until nothing is mid-transition, so colour checks see final
- * colours. Endless loops (spinners) are ignored.
- */
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.waitForFunction(() =>
-    document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)
-  );
-}
 
 /** Serious and critical violations on the page, one line per element. */
 async function scan(page: Page, where: string, include?: string): Promise<string[]> {

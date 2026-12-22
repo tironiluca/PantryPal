@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, signal, DestroyRef, ViewChild, ElementRef, ChangeDetectionStrategy } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, Injector, signal, DestroyRef, ViewChild, ElementRef } from '@angular/core';
 import { daysUntilExpiry } from '../../core/utils/expiry';
 
 import { FormsModule } from '@angular/forms';
@@ -25,6 +25,9 @@ import { KeyboardService } from '../../core/services/keyboard.service';
 import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 import { UseItUpBannerComponent } from '../../shared/components/use-it-up-banner/use-it-up-banner.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { SampleDataService } from '../../core/services/sample-data.service';
+import { SampleNoticeComponent } from './welcome/sample-notice.component';
+import { WelcomeComponent } from './welcome/welcome.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { FilterBarComponent, FilterTemplateDirective } from '../../shared/components/filter-bar/filter-bar.component';
 import { FabMenuComponent } from '../../shared/components/fab-menu/fab-menu.component';
@@ -54,6 +57,8 @@ import { QuantityPipe } from '../../shared/pipes/number.pipe';
     TranslocoModule,
     SkeletonComponent,
     UseItUpBannerComponent,
+    WelcomeComponent,
+    SampleNoticeComponent,
   ],
   templateUrl: './inventory-list.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -70,6 +75,9 @@ export class InventoryListComponent {
   private destroyRef = inject(DestroyRef);
   private dataEvents = inject(DataEventsService);
   private keyboard = inject(KeyboardService);
+  private samples = inject(SampleDataService);
+  private injector = inject(Injector);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @ViewChild(FilterBarComponent) filterBar?: FilterBarComponent;
   @ViewChild('ocrInput') ocrInput?: ElementRef<HTMLInputElement>;
@@ -77,6 +85,9 @@ export class InventoryListComponent {
   rows: InventoryItem[] = [];
   filteredRows: InventoryItem[] = [];
   loading = signal(false);
+  /** Nothing anywhere in the account yet: show how to start instead of an empty list (F6). */
+  readonly newAccount = signal(false);
+  readonly hasSamples = signal(false);
   ingredientNames = new Map<string, string>();
 
   // Filter/sort state
@@ -89,7 +100,8 @@ export class InventoryListComponent {
   constructor() {
     this.refresh();
     this.dataEvents
-      .on('inventory', 'ingredients')
+      // Recipes and meals only decide between the first-run guide, the sample notice and the plain empty state.
+      .on('inventory', 'ingredients', 'recipes', 'meal_plans')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refresh());
 
@@ -113,6 +125,8 @@ export class InventoryListComponent {
       this.rows = this.db.queryByUser<InventoryItem>('inventory');
       this.loadIngredientNames();
       this.applyFilters();
+      this.newAccount.set(this.rows.length === 0 && this.samples.isNewAccount());
+      this.hasSamples.set(this.samples.hasSamples());
     } catch (error) {
       this.errorHandler.handle(error, this.transloco.translate('inventory.failedLoad'));
       this.rows = [];
@@ -290,6 +304,16 @@ export class InventoryListComponent {
     else if (id === 'scan-expiry') this.ocrInput?.nativeElement.click();
   }
 
+  /**
+   * The pressed button goes away with the samples, or with the guide. Focus what replaced it: the notice
+   * at the top of the list, or the guide's title. That also brings it into view on a phone.
+   */
+  focusAfterSamples(): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[data-sample-focus]')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
   add() {
     this.dialog
       .open(InventoryEditDialog, { data: null })
@@ -305,6 +329,13 @@ export class InventoryListComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(code => {
         if (!code) return;
+        // Something the user has already: open it, instead of a new item that could not be saved with the same code.
+        const known = this.rows.filter(row => row.barcode === code);
+        const existing = known.find(row => this.db.canModify(row)) ?? known[0];
+        if (existing) {
+          this.edit(existing);
+          return;
+        }
         this.dialog
           .open(InventoryEditDialog, { data: { barcode: code } as any })
           .afterClosed()

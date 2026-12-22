@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { BrowserMultiFormatReader } from '@zxing/library';
+import { BarcodeFormat, BrowserMultiFormatReader } from '@zxing/library';
 import { BarcodeService } from './barcode.service';
 
 describe('BarcodeService', () => {
@@ -24,12 +24,42 @@ describe('BarcodeService', () => {
 
   it('resets ZXing after a successful decode', async () => {
     decodeFromVideoDevice.mockImplementation((_device, _video, callback) => {
-      callback({ getText: () => '0123456789012' }, undefined);
+      callback({ getText: () => '0123456789012', getBarcodeFormat: () => BarcodeFormat.EAN_13 }, undefined);
       return Promise.resolve();
     });
 
     await expect(service.scan(video)).resolves.toBe('0123456789012');
     expect(reset).toHaveBeenCalledOnce();
+  });
+
+  it('reads a label, and skips the web address on a package', async () => {
+    decodeFromVideoDevice.mockImplementation((_device, _video, callback) => {
+      callback({ getText: () => 'https://example.com/pasta', getBarcodeFormat: () => BarcodeFormat.QR_CODE }, undefined);
+      callback({ getText: () => 'PP-7K3M9Q2X', getBarcodeFormat: () => BarcodeFormat.QR_CODE }, undefined);
+      return Promise.resolve();
+    });
+
+    await expect(service.scan(video)).resolves.toBe('PP-7K3M9Q2X');
+  });
+
+  it("does the same with the browser's own detector", async () => {
+    const formats: string[] = [];
+    vi.spyOn(video, 'play').mockResolvedValue(undefined);
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({})));
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } });
+    (window as any).BarcodeDetector = class {
+      constructor(options: { formats: string[] }) {
+        formats.push(...options.formats);
+      }
+      detect = async () => [
+        { rawValue: 'https://example.com/pasta', format: 'qr_code' },
+        { rawValue: '8001234567890', format: 'ean_13' },
+      ];
+    };
+
+    await expect(service.scan(video)).resolves.toBe('8001234567890');
+    expect(formats).toContain('qr_code');
+    vi.unstubAllGlobals();
   });
 
   it('resets ZXing when the scan times out', async () => {

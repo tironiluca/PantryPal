@@ -195,7 +195,7 @@
                     <div class="agenda-meal-info">
                       <span class="agenda-meal-name">{{ meal.recipeName || t('mealPlan.unknownRecipe') }}</span>
                       @if (meal.servings > 1) {
-                        <span class="agenda-servings">{{ 'mealPlan.servingsCount' | ppPlural: meal.servings }}</span>
+                        <span class="agenda-servings">×{{ meal.servings }}</span>
                       }
                       @if (meal.notes) {
                         <span class="agenda-notes">{{ meal.notes }}</span>

@@ -94,9 +94,10 @@ export class IngredientEditDialog implements OnInit {
 
   save() {
     if (!this.canSave()) return;
-    const isNew = !this.model.id;
+    // Not from the model: the nutrition form gives a new ingredient its id before there is a row.
+    const isNew = !this.data?.id;
     if (isNew) {
-      this.model.id = `ing-${crypto.randomUUID()}`;
+      this.model.id ||= `ing-${crypto.randomUUID()}`;
       this.db.createIngredient({
         id: this.model.id,
         name: this.model.name,

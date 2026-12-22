@@ -408,26 +408,19 @@
     "noRecipesAvailable": "No recipes available. Create recipes first.",
     "selectRecipe": "Select a recipe for this meal",
     "recipeRequired": "Recipe is required",
-    "numberOfServings": "Number of servings",
-    "minServing": "Minimum 1 serving",
-    "maxServing": "Maximum 20 servings",
+    "numberOfServings": "Number of times you cook the recipe",
+    "minServing": "At least once",
+    "maxServing": "At most 20 times",
     "notesOptional": "Notes (optional)",
     "notesPlaceholder": "Add any notes or special instructions...",
     "markAsCompleted": "Mark as completed",
     "recipePreview": "Recipe Preview",
     "addToPlan": "Add to Plan",
     "update": "Update",
-    "servings": "Servings",
-    "servingsRequired": "Servings is required",
+    "servingsRequired": "Say how many times",
     "failedSave": "Failed to save meal plan",
-    "deductTitle": "Deduct Ingredients?",
-    "deductMessage": "Deduct ingredients for \"{{name}}\" from your inventory?",
-    "deductConfirm": "Deduct",
-    "deductSkip": "Skip",
     "markedComplete": "Marked as complete",
     "markedIncomplete": "Marked as incomplete",
-    "deductedPartial": "Marked as complete — deducted {{deducted}}, skipped {{skipped}} (unit mismatch or low stock)",
-    "noIngredientsToDeduct": "Marked as complete (no ingredients to deduct)",
     "addSlot": "Add {{ type }}",
     "addOn": "Add a meal on {{ date }}",
     "addSlotOn": "Add {{ type }} on {{ date }}",
@@ -442,13 +435,10 @@
     "mealAdded": "Meal added to plan!",
     "mealUpdated": "Meal updated!",
     "mealRemoved": "Meal removed from plan",
-    "deducted": {
-      "one": "Marked as complete — deducted 1 ingredient",
-      "other": "Marked as complete — deducted {{count}} ingredients"
-    },
-    "failedDeduct": "Failed to deduct ingredients",
     "removeTitle": "Remove Meal",
-    "removeMessage": "Remove {{name}} from your meal plan?"
+    "removeMessage": "Remove {{name}} from your meal plan?",
+    "times": "Times the recipe",
+    "totalServings": "The recipe makes {{makes}}: {{total}} servings in all"
   },
   "nutrition": {
     "dashboard": "Nutrition Dashboard",
@@ -602,7 +592,7 @@
     "daysAgo": "d ago",
     "signInFirst": "Sign in to sync your data.",
     "offlineWillRetry": "You're offline. Changes will sync when you're back online.",
-    "incomplete": "Sync incomplete: {{count}} table(s) failed. It will retry.",
+    "incomplete": "Some changes didn't sync. PantryPal will try again.",
     "syncedCounts": "Synced: {{sent}} sent, {{received}} received",
     "upToDate": "Everything is up to date",
     "conflictsFound": "{{count}} conflict(s) found during sync",
@@ -618,7 +608,29 @@
       "one": "1 item migrated to your account!",
       "other": "{{ count }} items migrated to your account!"
     },
-    "migrationFailed": "Failed to migrate local data. Please contact support."
+    "migrationFailed": "Failed to migrate local data. Please contact support.",
+    "details": "Details",
+    "panel": {
+      "title": "Sync",
+      "allSaved": "Everything here is saved to your account.",
+      "waiting": {
+        "one": "1 change is only on this device so far.",
+        "other": "{{ count }} changes are only on this device so far."
+      },
+      "offline": "You're offline. Changes are kept on this device and sent when you're back online.",
+      "stopped": "The last sync didn't finish.",
+      "lastComplete": "Last complete sync: {{ time }}",
+      "never": "This device hasn't finished a sync yet.",
+      "general": "Sync",
+      "waitingIn": "{{ count }} waiting",
+      "notSynced": "Nutrition goals and logs are kept on this device only.",
+      "reason": {
+        "network": "Couldn't reach the server. It will try again.",
+        "refused": "The server refused the data. If this keeps happening, download a backup below.",
+        "signedOut": "Your sign-in has expired. Sign out and sign in again.",
+        "unknown": "Something went wrong. It will try again."
+      }
+    }
   },
   "voice": {
     "voiceCommands": "Voice commands",
@@ -795,7 +807,7 @@
     "alreadyInStock": "Already in stock:",
     "generated": "Generated: {{ date }}",
     "print": "Print",
-    "allowPopups": "Please allow popups to print the shopping list",
+    "allowPopups": "Please allow popups to print",
     "mealPlan": "Meal Plan",
     "dateRange": "{{ start }} to {{ end }}",
     "date": "Date",
@@ -892,5 +904,82 @@
     "endDate": "End date",
     "comparisonDate": "Comparison range",
     "yearRange": "{{start}} to {{end}}"
+  },
+  "welcome": {
+    "title": "Welcome to PantryPal",
+    "intro": "Know what you have, use it in time and buy only what's missing.",
+    "stepPantry": "Add what's in your kitchen",
+    "stepPantryHint": "Type it in, or scan the barcode.",
+    "scan": "Scan a barcode",
+    "stepRecipes": "Save the recipes you cook",
+    "stepRecipesHint": "Write one down, or import it from a website.",
+    "openRecipes": "Open recipes",
+    "stepPlan": "Plan your meals",
+    "stepPlanHint": "The shopping list fills itself with what's missing.",
+    "openPlan": "Open the meal plan",
+    "sampleHint": "Just looking around? Start with a small sample pantry. You can remove it again at any time.",
+    "addSamples": "Add sample data",
+    "samplesAdded": "Sample data added",
+    "samplesFailed": "Couldn't add the sample data",
+    "firstSync": "Getting your pantry from your account…"
+  },
+  "sample": {
+    "notice": "You're looking at sample data.",
+    "remove": "Remove sample data",
+    "removeTitle": "Remove the sample data?",
+    "removeMessage": "This removes the sample items, recipes and meals, with any changes you made to them. Everything you added yourself stays.",
+    "removed": "Sample data removed",
+    "removeFailed": "Couldn't remove the sample data",
+    "milk": "Milk",
+    "eggs": "Eggs",
+    "tomatoes": "Tomatoes",
+    "pasta": "Pasta",
+    "cheese": "Parmesan",
+    "oil": "Olive oil",
+    "rice": "Rice",
+    "tomatoPasta": {
+      "name": "Tomato pasta",
+      "step1": "Boil the pasta in salted water.",
+      "step2": "Cook the chopped tomatoes in the olive oil for 10 minutes.",
+      "step3": "Mix the two and top with the grated parmesan."
+    },
+    "omelette": {
+      "name": "Cheese omelette",
+      "step1": "Beat the eggs with the milk.",
+      "step2": "Cook them in a hot pan until almost set.",
+      "step3": "Add the cheese, fold and serve."
+    }
+  },
+  "label": {
+    "title": "Label",
+    "make": "Make a label",
+    "show": "Show label",
+    "print": "Print label",
+    "qrCode": "QR code",
+    "hint": "Stick it on the jar, box or bag. When you scan it in Inventory, this item opens.",
+    "saveItem": "Save the item too, or the label won't lead anywhere.",
+    "useBy": "Use by {{date}}",
+    "unused": "This label isn't in use. Say what's in it now."
+  },
+  "cook": {
+    "cook": "Cook",
+    "cookItem": "Cook {{ name }}",
+    "amount": "Amount",
+    "less": "Less",
+    "more": "More",
+    "times": "×{{ times }}",
+    "status": {
+      "enough": "You have {{have}}, {{left}} will be left",
+      "shared": "Enough together with a housemate's, which only they can update",
+      "short": "You have {{have}}, {{missing}} missing",
+      "none": "Not in your inventory",
+      "units": "You have {{other}}, which can't be converted: update it yourself",
+      "free": "To taste"
+    },
+    "take": "Take from inventory",
+    "completeOnly": "Only mark complete",
+    "updated": "Inventory updated",
+    "updatedPartly": "Inventory updated. Check these yourself: {{names}}",
+    "failed": "Couldn't update the inventory"
   }
 }

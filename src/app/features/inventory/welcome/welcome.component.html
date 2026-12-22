@@ -1,0 +1,58 @@
+<ng-container *transloco="let t">
+  @if (firstSync()) {
+    <p class="first-sync" role="status">{{ t('welcome.firstSync') }}</p>
+    <pp-skeleton [count]="6" />
+  } @else {
+    <section class="welcome" aria-labelledby="welcome-title">
+      <h2 id="welcome-title" tabindex="-1" data-sample-focus>{{ t('welcome.title') }}</h2>
+      <p class="intro">{{ t('welcome.intro') }}</p>
+
+      <ol>
+        <li>
+          <h3>{{ t('welcome.stepPantry') }}</h3>
+          <p>{{ t('welcome.stepPantryHint') }}</p>
+          <div class="actions">
+            <button mat-flat-button type="button" (click)="addItem.emit()">
+              <mat-icon>add</mat-icon>
+              {{ t('inventory.addItem') }}
+            </button>
+            <button mat-stroked-button type="button" (click)="scan.emit()">
+              <mat-icon>qr_code_scanner</mat-icon>
+              {{ t('welcome.scan') }}
+            </button>
+          </div>
+        </li>
+        <li>
+          <h3>{{ t('welcome.stepRecipes') }}</h3>
+          <p>{{ t('welcome.stepRecipesHint') }}</p>
+          <div class="actions">
+            <a mat-stroked-button routerLink="/home/recipes">
+              <mat-icon>restaurant_menu</mat-icon>
+              {{ t('welcome.openRecipes') }}
+            </a>
+          </div>
+        </li>
+        <li>
+          <h3>{{ t('welcome.stepPlan') }}</h3>
+          <p>{{ t('welcome.stepPlanHint') }}</p>
+          <div class="actions">
+            <a mat-stroked-button routerLink="/home/meal-plan">
+              <mat-icon>calendar_today</mat-icon>
+              {{ t('welcome.openPlan') }}
+            </a>
+          </div>
+        </li>
+      </ol>
+
+      @if (accountKnown()) {
+        <div class="samples">
+          <p>{{ t('welcome.sampleHint') }}</p>
+          <button mat-stroked-button type="button" (click)="addSamples()">
+            <mat-icon>science</mat-icon>
+            {{ t('welcome.addSamples') }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+</ng-container>

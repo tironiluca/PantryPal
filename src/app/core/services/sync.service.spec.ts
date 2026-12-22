@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { SyncService, SyncStatus } from './sync.service';
+import { SyncFailure, SyncService, SyncStatus, syncFailureReason } from './sync.service';
 
 const SYNC_TABLES = ['ingredient_categories', 'ingredients', 'inventory', 'recipes', 'recipe_ingredients', 'meal_plans'];
 
@@ -31,6 +31,7 @@ function makeDb(overrides: Record<string, any> = {}) {
     getHouseholdBackfill: vi.fn(() => []),
     clearHouseholdBackfill: vi.fn(),
     pruneSyncLog: vi.fn(),
+    setLastCompleteSync: vi.fn(),
     claimDemoIngredient: vi.fn(),
     execBatch: vi.fn().mockResolvedValue(undefined),
     logSync: vi.fn(),
@@ -49,6 +50,9 @@ function bare(): SyncService & Record<string, any> {
   service.syncStatus = service.syncStatusSignal.asReadonly();
   service.lastSyncTime = service.lastSyncTimeSignal.asReadonly();
   service.isSyncing = service.isSyncingSignal.asReadonly();
+  service.failuresSignal = signal<SyncFailure[]>([]);
+  service.failures = service.failuresSignal.asReadonly();
+  service.router = { navigate: vi.fn() };
   service.SYNC_TABLES = SYNC_TABLES;
   service.CHILD_TABLES = new Set(['recipe_ingredients']);
   service.syncIntervalHandle = null;
@@ -213,8 +217,62 @@ describe('SyncService', () => {
       expect(service.db.logSync).toHaveBeenCalledWith('ingredients', 'push', '', false, 'Failed to push ingredients: upsert failed');
       expect(result.success).toBe(false);
       expect(service.syncStatus()).toBe('error');
-      expect(service.snackbar.error).toHaveBeenCalledWith('sync.incomplete {"count":1}');
+      expect(service.snackbar.error).toHaveBeenCalledWith('sync.incomplete', expect.objectContaining({ label: 'sync.details' }));
       expect(service.profileService.updateLastSync).not.toHaveBeenCalled();
+      expect(service.db.setLastCompleteSync).not.toHaveBeenCalled();
+      expect(service.failures()).toEqual([{ table: 'ingredients', reason: 'unknown' }]);
+
+      // The toast leads to the card that explains it.
+      service.snackbar.error.mock.calls[0][1].run();
+      expect(service.router.navigate).toHaveBeenCalledWith(['/home/settings']);
+    });
+
+    it('stops at the first table when the server is out of reach, but not when it refuses one', async () => {
+      const failOn = async (error: object) => {
+        const service = bare();
+        service.auth = { getCurrentUserId: () => 'u1' };
+        service.db = makeDb({ getChangedRecords: vi.fn(() => [{ id: 'x1', userId: 'u1' }]) });
+        routeTables(service, Object.fromEntries(SYNC_TABLES.map(table => [table, supabaseTable({ upsertError: error })])));
+        await service.syncNow();
+        return service.failures().map((f: SyncFailure) => f.table);
+      };
+
+      expect(await failOn({ code: '', message: 'TypeError: Failed to fetch' })).toEqual(['ingredient_categories']);
+      expect(await failOn({ code: '42501', message: 'refused' })).toEqual(SYNC_TABLES);
+    });
+
+    it('forgets the failures and records the time once a sync completes', async () => {
+      const service = bare();
+      service.auth = { getCurrentUserId: () => 'u1' };
+      service.failuresSignal.set([{ table: 'recipes', reason: 'refused' }]);
+
+      await service.syncNow();
+
+      expect(service.failures()).toEqual([]);
+      expect(service.db.setLastCompleteSync).toHaveBeenCalledWith('u1', service.lastSyncTime()?.toISOString());
+    });
+
+    it('keeps a failure that is not about one table', async () => {
+      const service = bare();
+      service.auth = { getCurrentUserId: () => 'u1' };
+      service.householdService.getHouseholdUserIds = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+
+      await service.syncNow();
+
+      expect(service.failures()).toEqual([{ table: null, reason: 'network' }]);
+    });
+
+    it.each([
+      [{ code: '42501', message: 'new row violates row-level security policy' }, 'refused'],
+      [{ code: '23505', message: 'duplicate key value' }, 'refused'],
+      [{ code: 'PGRST204', message: "Could not find the 'x' column" }, 'refused'],
+      [{ code: 'PGRST301', message: 'JWT expired' }, 'signedOut'],
+      [{ code: '', message: 'TypeError: Failed to fetch' }, 'network'],
+      [new TypeError('NetworkError when attempting to fetch resource.'), 'network'],
+      [{ message: 'something else' }, 'unknown'],
+      [undefined, 'unknown'],
+    ])('sorts %o as %s', (error, reason) => {
+      expect(syncFailureReason(error)).toBe(reason);
     });
 
     it('reports a repeated background failure once, but always for a manual sync', async () => {

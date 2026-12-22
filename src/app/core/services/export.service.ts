@@ -5,7 +5,7 @@ import { PluralService } from './plural.service';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ShoppingListItem } from './meal-plan.service';
-import { qrPath } from '../utils/item-code';
+import { escapeHtml, PRINT_COLORS, PrintService } from './print.service';
 
 export interface ExportOptions {
   title?: string;
@@ -15,38 +15,13 @@ export interface ExportOptions {
   showRecipes?: boolean;
 }
 
-/**
- * Print and export colours. Paper is always light, so these are the light
- * values of the theme tokens in src/styles/_tokens.scss (U9).
- */
-const PRINT_COLORS = {
-  text: '#3b3b3b',
-  textStrong: '#1f1f1f',
-  muted: '#616161',
-  border: '#e5e5e5',
-  borderStrong: '#cecece',
-  surface: '#f8f8f8',
-  accent: '#005fb8',
-  accentHover: '#004a8f',
-  onAccent: '#ffffff',
-  accentSubtle: '#e1ecf8',
-} as const;
-
-/** What a printed label says about an item. */
-export interface ItemLabel {
-  name: string;
-  /** The item's barcode. The label shows it as a QR code. */
-  code: string;
-  /** Short lines under the name, such as the quantity and the expiry date. */
-  details: string[];
-}
-
 @Injectable({
   providedIn: 'root',
 })
 export class ExportService {
   private transloco = inject(TranslocoService);
   private plural = inject(PluralService);
+  private printer = inject(PrintService);
 
   /** Export text follows the app language, like the screen it was exported from (U7). */
   private t(key: string, params?: Record<string, unknown>): string {
@@ -241,7 +216,7 @@ export class ExportService {
       <html>
       <head>
         <meta charset="UTF-8">
-        <title>${this.escapeHtml(title)}</title>
+        <title>${escapeHtml(title)}</title>
         <style>
           @media print {
             body { margin: 0; padding: 20px; }
@@ -339,19 +314,19 @@ export class ExportService {
         </style>
       </head>
       <body>
-        <button class="print-button no-print" onclick="window.print()">🖨️ ${this.escapeHtml(this.t('print'))}</button>
+        <button class="print-button no-print" onclick="window.print()">🖨️ ${escapeHtml(this.t('print'))}</button>
 
-        <h1>${this.escapeHtml(title)}</h1>
+        <h1>${escapeHtml(title)}</h1>
         <div class="date">${dateStr}</div>
 
         <table>
           <thead>
             <tr>
               <th style="width: 40px;">☐</th>
-              <th>${this.escapeHtml(this.t('item'))}</th>
-              <th style="width: 120px;">${this.escapeHtml(this.t('quantity'))}</th>
-              ${showInventory ? `<th style="width: 100px;">${this.escapeHtml(this.t('inStock'))}</th>` : ''}
-              ${showRecipes ? `<th>${this.escapeHtml(this.t('forRecipes'))}</th>` : ''}
+              <th>${escapeHtml(this.t('item'))}</th>
+              <th style="width: 120px;">${escapeHtml(this.t('quantity'))}</th>
+              ${showInventory ? `<th style="width: 100px;">${escapeHtml(this.t('inStock'))}</th>` : ''}
+              ${showRecipes ? `<th>${escapeHtml(this.t('forRecipes'))}</th>` : ''}
             </tr>
           </thead>
           <tbody>
@@ -362,7 +337,7 @@ export class ExportService {
       html += `
         <tr>
           <td><span class="checkbox"></span></td>
-          <td><strong>${this.escapeHtml(item.ingredientName)}</strong></td>
+          <td><strong>${escapeHtml(item.ingredientName)}</strong></td>
           <td>${this.formatQuantity(needToBuy ? item.needed : item.totalQuantity, item.unit)}</td>
           ${
             showInventory
@@ -375,7 +350,7 @@ export class ExportService {
           }
           ${
             showRecipes
-              ? `<td style="font-size: 12px; color: ${PRINT_COLORS.muted};">${this.escapeHtml(
+              ? `<td style="font-size: 12px; color: ${PRINT_COLORS.muted};">${escapeHtml(
                   item.mealPlans.slice(0, 3).join(', ')
                 )}</td>`
               : ''
@@ -389,10 +364,10 @@ export class ExportService {
         </table>
 
         <div class="summary">
-          <h3>${this.escapeHtml(this.t('summary'))}</h3>
-          <p><strong>${this.escapeHtml(this.t('totalItems'))}</strong> ${items.length}</p>
-          <p><strong>${this.escapeHtml(this.t('needToBuyLabel'))}</strong> ${items.filter(i => i.needed > 0).length}</p>
-          <p><strong>${this.escapeHtml(this.t('alreadyInStock'))}</strong> ${items.filter(i => i.needed === 0).length}</p>
+          <h3>${escapeHtml(this.t('summary'))}</h3>
+          <p><strong>${escapeHtml(this.t('totalItems'))}</strong> ${items.length}</p>
+          <p><strong>${escapeHtml(this.t('needToBuyLabel'))}</strong> ${items.filter(i => i.needed > 0).length}</p>
+          <p><strong>${escapeHtml(this.t('alreadyInStock'))}</strong> ${items.filter(i => i.needed === 0).length}</p>
         </div>
       </body>
       </html>
@@ -405,55 +380,7 @@ export class ExportService {
    * Open print dialog with shopping list
    */
   printShoppingList(items: ShoppingListItem[], options: ExportOptions = {}): void {
-    this.print(this.generatePrintHtml(items, options));
-  }
-
-  /** Print one label, on its own small page or at the top of a sheet (F8). */
-  printLabel(label: ItemLabel): void {
-    const { path, size } = qrPath(label.code);
-    this.print(`
-      <!DOCTYPE html>
-      <html lang="${this.transloco.getActiveLang()}">
-      <head>
-        <meta charset="UTF-8">
-        <title>${this.escapeHtml(label.name)}</title>
-        <style>
-          @page { margin: 2mm; }
-          body { margin: 0; font-family: system-ui, sans-serif; font-size: 9pt; color: ${PRINT_COLORS.textStrong}; }
-          .label { display: flex; align-items: center; gap: 2mm; max-width: 70mm; break-inside: avoid; }
-          .label svg { flex: 0 0 24mm; width: 24mm; height: 24mm; }
-          .label div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-          .label strong { font-size: 12pt; }
-          .label code { font-size: 8pt; }
-        </style>
-      </head>
-      <body>
-        <div class="label">
-          <svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path d="${path}" fill="black" /></svg>
-          <div>
-            <strong>${this.escapeHtml(label.name)}</strong>
-            ${label.details.map(line => `<span>${this.escapeHtml(line)}</span>`).join('\n            ')}
-            <code>${this.escapeHtml(label.code)}</code>
-          </div>
-        </div>
-      </body>
-      </html>
-    `);
-  }
-
-  private print(html: string): void {
-    const printWindow = window.open('', '_blank', 'width=800,height=600');
-    if (printWindow) {
-      printWindow.document.write(html);
-      printWindow.document.close();
-      printWindow.focus();
-      // Auto-print after a short delay to ensure content is loaded
-      setTimeout(() => {
-        printWindow.print();
-      }, 250);
-    } else {
-      alert(this.t('allowPopups'));
-    }
+    this.printer.print(this.generatePrintHtml(items, options));
   }
 
   /**
@@ -525,14 +452,5 @@ export class ExportService {
       return `"${value.replace(/"/g, '""')}"`;
     }
     return value;
-  }
-
-  /**
-   * Helper: Escape HTML
-   */
-  private escapeHtml(text: string): string {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 }

@@ -487,6 +487,8 @@ A Sync card in Settings says whether everything is in the account, how many chan
 - **A QR code with letters (`PP-` and 8 characters), not a made-up EAN.** Product barcodes are digits only, so a label can never match a product, and the product lookup skips it. The bundled `@zxing/library` can write QR codes but no EAN or Code 128, so no new library was needed.
 - **The scanner now looks for QR codes in every browser,** and ignores those with a web address, which packages carry next to their barcode. The fallback scanner used to take that address as the barcode.
 - **Scanning something the user already has opens it.** It used to start a new item that could not be saved, because the barcode was in use.
+- **Only digits go to the product database,** from every scanner. A code that another item has is refused as soon as it is scanned, not at Save.
+- **Printing has its own service** (`PrintService`). `ExportService` loads jsPDF, which would have added 142 kB to opening Inventory.
 - **A label can be reused.** After its item is deleted, scanning it starts a new item with the same code.
 
 ### F5: backup and restore (2026-12-22)

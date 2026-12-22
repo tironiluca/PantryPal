@@ -293,4 +293,14 @@ describe('InventoryEditDialog labels', () => {
     expect(component.snackbar.info).toHaveBeenCalledWith('label.unused');
     expect(component.isProductBarcode).toBe(false);
   });
+
+  it('says at once when a scanned code belongs to another item', () => {
+    for (const barcode of ['PP-7K3M9Q2X', '8001234567890']) {
+      const component = labelled({ barcode });
+      component.db.queryByUser.mockReturnValue([{ id: 'other' }]);
+      component.lookUpBarcode();
+      expect(component.snackbar.error).toHaveBeenCalledWith('inventory.barcodeAlreadyInUse');
+      expect(component.products.byBarcode).not.toHaveBeenCalled();
+    }
+  });
 });

@@ -118,17 +118,30 @@ describe('SampleDataService (real SQLite schema)', () => {
     it('takes everything out as deletions that sync, and can be undone by adding again', () => {
       service.add();
       expect(service.hasSamples()).toBe(true);
-      TABLES.forEach(table => db.exec(`UPDATE ${table} SET syncedAt = '2999-01-01T00:00:00.000Z'`));
+      const pushed = () =>
+        TABLES.forEach(table =>
+          db.exec(
+            `UPDATE ${table} SET syncedAt = '2026-01-02T00:00:00.000Z', updatedAt = '2026-01-02T00:00:00.000Z'`
+          )
+        );
+      const queued = () =>
+        TABLES.map(table => db.getChangedRecords(table).map(row => row.isDeleted));
+      const all = (deleted: number) => [7, 7, 2, 7, 2].map(count => Array(count).fill(deleted));
+      pushed();
+      expect(queued()).toEqual(TABLES.map(() => []));
 
       service.remove();
+      expect(queued()).toEqual(all(1));
 
       expect(counts()).toEqual([0, 0, 0, 0, 0]);
       expect(service.hasSamples()).toBe(false);
       expect(service.isNewAccount()).toBe(true);
       expect(db.query('SELECT id FROM inventory WHERE isDeleted = 1')).toHaveLength(7);
 
+      pushed();
       service.add();
       expect(counts()).toEqual([7, 7, 2, 7, 2]);
+      expect(queued()).toEqual(all(0));
     });
 
     it("keeps the user's own rows, and the samples those need", () => {

@@ -27,6 +27,11 @@ export function isLabelCode(code: string | null | undefined): boolean {
   return !!code?.startsWith(LABEL_PREFIX);
 }
 
+/** Whether a product can have this barcode: digits only, as EAN, UPC and GTIN are. */
+export function isProductBarcode(code: string | null | undefined): boolean {
+  return /^\d+$/.test(code?.trim() ?? '');
+}
+
 /**
  * Whether a scanned code can name an item. Packaging often carries a second, QR code with a web
  * address, which is not what the user means to scan.

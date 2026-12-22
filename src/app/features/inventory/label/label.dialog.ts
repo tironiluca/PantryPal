@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoModule } from '@jsverse/transloco';
-import { ExportService, ItemLabel } from '../../../core/services/export.service';
+import { ItemLabel, PrintService } from '../../../core/services/print.service';
 import { qrPath } from '../../../core/utils/item-code';
 
 export interface LabelDialogData {
@@ -21,12 +21,12 @@ export interface LabelDialogData {
   styleUrls: ['./label.dialog.scss'],
 })
 export class LabelDialog {
-  private exporter = inject(ExportService);
+  private printer = inject(PrintService);
 
   readonly data = inject<LabelDialogData>(MAT_DIALOG_DATA);
   readonly qr = qrPath(this.data.label.code);
 
   print(): void {
-    this.exporter.printLabel(this.data.label);
+    this.printer.printLabel(this.data.label);
   }
 }

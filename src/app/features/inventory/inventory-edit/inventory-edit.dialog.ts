@@ -36,7 +36,7 @@ import { catchError, of } from 'rxjs';
 import { BarcodeScannerDialog } from '../barcode-scanner.dialog';
 import { LabelDialog, LabelDialogData } from '../label/label.dialog';
 import { PluralService } from '../../../core/services/plural.service';
-import { isLabelCode, newLabelCode } from '../../../core/utils/item-code';
+import { isLabelCode, isProductBarcode, newLabelCode } from '../../../core/utils/item-code';
 
 @Component({
   standalone: true,
@@ -194,16 +194,9 @@ export class InventoryEditDialog implements OnInit {
         return;
       }
 
-      if (this.model.barcode) {
-        const existing = this.db.queryByUser<any>(
-          'inventory',
-          'barcode = ? AND id != ?',
-          [this.model.barcode, this.model.id || '']
-        );
-        if (existing.length > 0) {
-          this.snackbar.error(this.transloco.translate('inventory.barcodeAlreadyInUse'));
-          return;
-        }
+      if (this.barcodeTaken()) {
+        this.snackbar.error(this.transloco.translate('inventory.barcodeAlreadyInUse'));
+        return;
       }
 
       const now = new Date().toISOString();
@@ -294,16 +287,28 @@ export class InventoryEditDialog implements OnInit {
 
   /** Whether the barcode can be in the product database. A label's own code never is. */
   get isProductBarcode(): boolean {
-    return !!this.model.barcode && !isLabelCode(this.model.barcode);
+    return isProductBarcode(this.model.barcode);
   }
 
   private lookUpBarcode() {
-    if (!this.isProductBarcode) {
+    if (this.barcodeTaken()) {
+      this.snackbar.error(this.transloco.translate('inventory.barcodeAlreadyInUse'));
+      return;
+    }
+    if (isLabelCode(this.model.barcode)) {
       this.snackbar.info(this.transloco.translate('label.unused'));
       return;
     }
     this.snackbar.info(this.transloco.translate('inventory.fetchingProduct'));
     this.doFetchProduct();
+  }
+
+  /** Whether another item has this barcode. */
+  private barcodeTaken(): boolean {
+    return (
+      !!this.model.barcode &&
+      this.db.queryByUser('inventory', 'barcode = ? AND id != ?', [this.model.barcode, this.model.id || '']).length > 0
+    );
   }
 
   /** What the item is called on its label: the text in the name field. */

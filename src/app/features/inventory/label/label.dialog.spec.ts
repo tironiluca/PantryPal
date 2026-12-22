@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { ExportService } from '../../../core/services/export.service';
+import { PrintService } from '../../../core/services/print.service';
 import { translocoTesting } from '../../../../testing/transloco-testing';
 import { LabelDialog } from './label.dialog';
 
@@ -14,7 +14,7 @@ describe('LabelDialog', () => {
       imports: [LabelDialog, MatIconTestingModule, translocoTesting()],
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: { label, unsaved } },
-        { provide: ExportService, useValue: { printLabel } },
+        { provide: PrintService, useValue: { printLabel } },
       ],
     });
     const fixture = TestBed.createComponent(LabelDialog);

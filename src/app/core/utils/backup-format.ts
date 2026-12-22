@@ -68,8 +68,6 @@ export interface BackupFile {
   format: typeof BACKUP_FORMAT;
   version: number;
   exportedAt: string;
-  /** Id of the account the backup was made from. */
-  owner: string;
   tables: Record<BackupTable, BackupRow[]>;
 }
 
@@ -95,8 +93,8 @@ export function parseBackup(text: string): BackupFile {
   const version = file['version'];
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) throw new BackupError('damaged', 'Bad version');
   if (version > BACKUP_VERSION) throw new BackupError('newerVersion', `Version ${version}`);
-  const { owner, exportedAt, tables } = file;
-  if (typeof owner !== 'string' || typeof exportedAt !== 'string' || !isRecord(tables)) {
+  const { exportedAt, tables } = file;
+  if (typeof exportedAt !== 'string' || !isRecord(tables)) {
     throw new BackupError('damaged', 'Bad header');
   }
 
@@ -106,7 +104,7 @@ export function parseBackup(text: string): BackupFile {
     if (!Array.isArray(rows)) throw new BackupError('damaged', `${table} is not a list`);
     parsed[table] = rows.map((row, index) => parseRow(table, row, index));
   }
-  return { format: BACKUP_FORMAT, version, owner, exportedAt, tables: parsed };
+  return { format: BACKUP_FORMAT, version, exportedAt, tables: parsed };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

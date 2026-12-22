@@ -471,7 +471,9 @@ Settings downloads a JSON backup and restores one. The profile page offers the d
 - **A restore only adds.** It brings back what is missing, including what was deleted since, and never changes or removes a row the user has. A second restore of the same file adds nothing.
 - **It syncs first and refuses to run if it cannot.** A sync pushes before it pulls, so a device that is behind would push old rows over newer ones.
 - **Every value is checked against its server column.** One row the server refuses stops its whole table from syncing. One bad row refuses the file; the write is one transaction.
-- **Another account's backup gets new ids,** derived from the account and the old id. Checked on plain PostgreSQL with the real policies: every row was accepted and the first account's rows were unchanged.
+- **A row this device does not have gets a new id,** derived from the account and the old id. It may belong to another account: the backup may be theirs, or it may be a former housemate's ingredient. Pushing it under their id would block the table.
+- **Checked once by hand, not in CI,** on plain PostgreSQL with migrations 001, 002 and 004: a second account restored the first one's backup, and one of its own that used the first one's ingredient. Every row was accepted and the first account's rows were unchanged.
+- **Not repaired:** an item the user still has, which uses an ingredient of a housemate they no longer share with, goes on showing that ingredient's id. The restore adds the ingredient under a new id and does not touch the item.
 
 ### Bugs found while building it (2026-12-22)
 

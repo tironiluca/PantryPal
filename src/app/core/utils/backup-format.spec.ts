@@ -2,7 +2,7 @@ import { BACKUP_TABLES, BackupError, parseBackup } from './backup-format';
 
 const empty = () => Object.fromEntries(BACKUP_TABLES.map(table => [table, [] as unknown[]]));
 const file = (tables: object = {}, header: object = {}) =>
-  JSON.stringify({ format: 'pantrypal-backup', version: 1, owner: 'u1', exportedAt: '2026-01-01T00:00:00.000Z', tables: { ...empty(), ...tables }, ...header });
+  JSON.stringify({ format: 'pantrypal-backup', version: 1, exportedAt: '2026-01-01T00:00:00.000Z', tables: { ...empty(), ...tables }, ...header });
 const problem = (text: string) => {
   try {
     parseBackup(text);
@@ -27,7 +27,7 @@ describe('parseBackup', () => {
     ['a bare null', 'null', 'notABackup'],
     ['a newer format', file({}, { version: 2 }), 'newerVersion'],
     ['a version that is not a number', file({}, { version: '1' }), 'damaged'],
-    ['a missing owner', file({}, { owner: undefined }), 'damaged'],
+    ['a missing export time', file({}, { exportedAt: undefined }), 'damaged'],
     ['tables that are a list', file({}, { tables: [] }), 'damaged'],
     ['a table that is not a list', file({ recipes: { id: 'r1' } }), 'damaged'],
     ['a row that is not an object', file({ recipes: ['r1'] }), 'damaged'],

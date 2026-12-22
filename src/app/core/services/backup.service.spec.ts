@@ -54,7 +54,8 @@ describe('BackupService', () => {
       seedPantry(db, ME);
       const backup = TestBed.inject(BackupService).create();
 
-      expect(backup).toEqual(expect.objectContaining({ format: 'pantrypal-backup', version: 1, owner: ME }));
+      expect(backup).toEqual(expect.objectContaining({ format: 'pantrypal-backup', version: 1 }));
+      expect(JSON.stringify(backup)).not.toContain(ME);
       expect(Object.values(backup.tables).map(rows => rows.length)).toEqual([1, 2, 1, 2, 1, 1, 1, 1]);
       expect(backup.tables.inventory[0]).toEqual({
         id: 'inv-milk', ingredientId: 'ing-milk', quantity: 2, unit: 'l', minRestock: 1, expiry: '2026-02-01',
@@ -115,6 +116,11 @@ describe('BackupService', () => {
     const asFile = (backup: unknown) => new Blob([JSON.stringify(backup)]);
     const restore = (backup: unknown) => TestBed.inject(BackupService).restore(asFile(backup));
 
+    /** Every value in the backup but the ids, which a restore may change. */
+    const contents = (backup: { tables: Record<string, object[]> }) => JSON.parse(
+      JSON.stringify(backup.tables, (key, value) => (/^(id|\w+Id)$/.test(key) ? undefined : value))
+    );
+
     /** A backup of a full pantry that belongs to `owner`. */
     async function backupOf(owner: string, change: (db: DbService) => void = () => undefined) {
       const db = await open(owner);
@@ -133,7 +139,7 @@ describe('BackupService', () => {
         added: { ingredient_categories: 1, ingredients: 2, recipes: 1, recipe_ingredients: 2, inventory: 1, meal_plans: 1, nutrition_goals: 1, nutrition_logs: 1 },
         barcodesDropped: 0,
       });
-      expect(TestBed.inject(BackupService).create().tables).toEqual(backup.tables);
+      expect(contents(TestBed.inject(BackupService).create())).toEqual(contents(backup));
       expect(SYNCED.map(table => db.getChangedRecords(table).length)).toEqual([1, 2, 1, 2, 1, 1]);
     });
 
@@ -201,9 +207,9 @@ describe('BackupService', () => {
       expect(dump(db)).toEqual(before);
     });
 
-    describe('from another account', () => {
-      it('gives every row a new id of this account\'s own, keeps the links, and is still the same file the second time', async () => {
-        const backup = await backupOf(OTHER);
+    describe('rows this device does not have', () => {
+      it.each([['this account', ME], ['another account', OTHER]])('get new ids and keep their links, from a backup of %s', async (_, owner) => {
+        const backup = await backupOf(owner);
         const db = await open(ME);
         await restore(backup);
 
@@ -244,6 +250,25 @@ describe('BackupService', () => {
       });
     });
 
+    it('gives a housemate\'s ingredient an id of this account\'s own once the household is gone', async () => {
+      const db = await open(ME);
+      seedPantry(db, OTHER, 'p-');
+      db.setHouseholdMembers([OTHER]);
+      insertRow(db, 'inventory', { id: 'inv-mine', ingredientId: 'p-ing-rice', quantity: 1, unit: 'kg', minRestock: 0, userId: ME, createdAt: AT, updatedAt: AT });
+      const backup = TestBed.inject(BackupService).create();
+      db.setHouseholdMembers([]); // left the household: their rows leave this device, not the server
+      expect(db.query('SELECT id FROM ingredients')).toEqual([]);
+      db.softDelete('inventory', 'inv-mine');
+
+      expect((await restore(backup)).added).toEqual({ ingredients: 1, inventory: 1 });
+
+      // Under the old id, the server would refuse the whole ingredient push from now on.
+      const [rice] = db.getChangedRecords<any>('ingredients');
+      expect(rice).toEqual(expect.objectContaining({ name: 'Rice', userId: ME }));
+      expect(rice.id).not.toBe('p-ing-rice');
+      expect(db.query('SELECT id, ingredientId FROM inventory')).toEqual([{ id: 'inv-mine', ingredientId: rice.id }]);
+    });
+
     it('never pushes the demo ingredient under its shared id', async () => {
       const backup = await backupOf(ME, db => {
         insertRow(db, 'ingredients', { id: 'ing-eggs', name: 'Eggs', userId: ME, updatedAt: AT });
@@ -265,8 +290,8 @@ describe('BackupService', () => {
       const result = await restore(backup);
 
       expect(result.barcodesDropped).toBe(1);
-      expect(db.query('SELECT id, barcode FROM inventory ORDER BY id')).toEqual([
-        { id: 'inv-milk', barcode: null }, { id: 'inv-new', barcode: '800123' }, { id: 'inv-rice', barcode: '555' },
+      expect(db.query('SELECT quantity, unit, barcode FROM inventory ORDER BY quantity, unit')).toEqual([
+        { quantity: 1, unit: 'kg', barcode: '555' }, { quantity: 1, unit: 'l', barcode: '800123' }, { quantity: 2, unit: 'l', barcode: null },
       ]);
     });
 

@@ -8,9 +8,6 @@ import {
 
 const LIVE = '(isDeleted IS NULL OR isDeleted = 0)';
 
-/** Ids the app itself makes. Another id could break the filters that sync puts ids in. */
-const SAFE_ID = /^[\w.:-]{1,200}$/;
-
 /** Tables whose rows have an id of their own, which other rows refer to or which syncs. */
 type IdTable = Exclude<BackupTable, 'recipe_ingredients' | 'nutrition_goals'>;
 
@@ -46,7 +43,6 @@ export class BackupService {
       format: BACKUP_FORMAT,
       version: BACKUP_VERSION,
       exportedAt: new Date().toISOString(),
-      owner: userId,
       tables: {
         ingredient_categories: rows('ingredient_categories', `userId = ? AND ${LIVE}`),
         // An item or recipe of the user's can use a housemate's ingredient. Without it, it would have no name.
@@ -116,9 +112,13 @@ export class BackupService {
   }
 
   /**
-   * The id each row gets when it cannot keep its own. Server ids are shared by all accounts, so a
-   * row from another account's backup needs a new one. It is derived from the account and the old
-   * id, so restoring the same file again finds the rows it added.
+   * The id a row gets when this device does not have it. After the sync, everything the account
+   * owns in the cloud is here, so a missing row may be another account's: from their backup, or a
+   * former housemate's ingredient. Server ids are shared by all accounts, and pushing a row under
+   * someone else's id is refused together with every other change to its table.
+   *
+   * The new id is derived from the account and the old id, so restoring the same file again finds
+   * the rows it added.
    */
   private async freshIds(backup: BackupFile, userId: string): Promise<Map<string, string>> {
     const ids = new Set(Object.values(backup.tables).flat().map(row => row['id']).filter((id): id is string => typeof id === 'string'));
@@ -132,12 +132,11 @@ export class BackupService {
 
   private write(backup: BackupFile, userId: string, freshIds: Map<string, string>): RestoreResult {
     const now = new Date().toISOString();
-    const sameOwner = backup.owner === userId;
     const added: RestoreResult['added'] = {};
     let barcodesDropped = 0;
     const count = (table: BackupTable) => { added[table] = (added[table] ?? 0) + 1; };
 
-    /** Where a row of the file belongs: its id here, and whether it still has to be written. */
+    /** Where a row of the file belongs: its id here, and whether it has to be written. */
     const place = (table: IdTable, id: string): { id: string; missing: boolean } => {
       const shared = table !== 'nutrition_logs';
       const find = (rowId: string) => this.db.query<{ userId: string | null; isDeleted: number | null }>(
@@ -147,7 +146,6 @@ export class BackupService {
       if (existing?.userId === userId) return { id, missing: !!existing.isDeleted };
       // A housemate's row that this account can see: the user's rows go on using it.
       if (existing && !existing.isDeleted && this.db.queryByUser(table, 'id = ?', [id]).length > 0) return { id, missing: false };
-      if (!existing && sameOwner && id !== DEMO_INGREDIENT_ID && SAFE_ID.test(id)) return { id, missing: true };
       const fresh = freshIds.get(id)!;
       const restored = find(fresh);
       return { id: fresh, missing: !restored || !!restored.isDeleted };

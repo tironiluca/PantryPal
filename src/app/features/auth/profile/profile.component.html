@@ -137,6 +137,11 @@
             {{ t('auth.signOut') }}
           </button>
 
+          <button mat-stroked-button class="full-width action-button" (click)="downloadBackup()">
+            <mat-icon>download</mat-icon>
+            {{ t('backup.download') }}
+          </button>
+
           <button
             mat-stroked-button
             color="warn"

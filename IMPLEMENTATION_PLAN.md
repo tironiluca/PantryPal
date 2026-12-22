@@ -84,7 +84,7 @@ These cannot be done from the repository. Until they are, the related features s
 | U6 Meal-plan calendar on phones | **Done 2026-12-15** | Phones open on a new week view with every day listed. Day and month names follow the app language, and the week starts where the locale starts it (Monday for Italian). Every toolbar control is labelled. The weekly shopping list's "this week" follows the same week start |
 | U7 Copy and i18n | **Done 2026-12-16** | An Italian session shows no English on any `/home` screen, the account menu, the toasts or the page titles. `npm run lint` (CI) fails on new literal UI text, a key missing from either language, mismatched `{{ params }}` or an unknown key. Plurals, unit labels, plain reminder copy, and the language survives a quick reload |
 | U8 Accessibility | **Done 2026-12-16** | axe reports no serious or critical issue on any `/home` screen or edit dialog, in both themes, on Desktop Chrome and a new `mobile` (Pixel 7) Playwright project, with seeded data. Cards, meal slots and cart items are reachable with Tab and work with Enter or Space. The template lint rules for clickable elements are errors again. The month grid works by keyboard, every screen has one `h1`, and the signed-out screens are scanned (2026-12-22). A manual screen-reader pass (F9) remains |
-| U0 Shared primitives | **Mostly done through U1-U8** | Page header, empty state, filter bar and FAB menu are shared (U2, U4). The tests are in place: the `mobile` project and the axe gate (U8), and the navigation e2e (U1, URLs and the current tab). The rail from 600 px is done (U1); `AppShellComponent` is not: the bar and the rail live in `HomeComponent` |
+| U0 Shared primitives | **Done 2026-12-22** | Page header, empty state, filter bar and FAB menu are shared (U2, U4). The tests are in place: the `mobile` project and the axe gate (U8), and the navigation e2e (U1, URLs and the current tab). The bar and the rail live in `AppShellComponent`; `HomeComponent` keeps the routed page and the background sync |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -456,12 +456,31 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | F2 | Sync status panel: last sync, pending count, errors, retry, conflict review | Users cannot tell whether data is safe. U3 fixes the indicator and toast noise first | A1, U3 |
 | F3 | Shared shopping list with live check-off | Strongest household use case | A1, A2 |
 | F4 | Expiry reminders via Web Push, not only while the app is open | Core pantry value; polling only runs in an open tab | A4 |
-| F5 | Data export and import (JSON backup), offered before account deletion | Trust, portability, GDPR-style deletion | B6 |
+| ~~F5~~ | ~~Data export and import (JSON backup), offered before account deletion~~ **Done 2026-12-22**, see below | Trust, portability, GDPR-style deletion | B6 |
 | F6 | First-run onboarding and sample data | Empty app after sign-up; the seed adds one stray "Eggs" row. Builds on U2's empty states | U2 |
 | F7 | Waste and consumption analytics | Original task 3.4; needs a product decision on metrics and retention | A1 |
 | F8 | Barcode/label generation for homemade or bulk items | Original future enhancement, never built | - |
 | F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part (U8) is done 2026-12-16; a manual screen-reader pass remains | U8 |
 | F10 | Recipe scaling by servings and "cook this" inventory deduction preview | Builds on unit conversions | - |
+
+### F5: backup and restore (2026-12-22)
+
+Settings downloads a JSON backup and restores one. The profile page offers the download above Delete account. The format is in `core/utils/backup-format.ts`, the rules in `core/services/backup.service.ts`.
+
+- **In the file:** the user's own categories, ingredients, inventory, recipes, meal plans, nutrition goals and logs, plus any housemate's ingredient that one of the user's items or recipes uses. Not the account, the household, settings, logs or sync state. A meal planned from a housemate's recipe keeps its link, but the recipe itself is not in the file.
+- **A restore only adds.** It brings back what is missing, including what was deleted since, and never changes or removes a row the user has. A second restore of the same file adds nothing.
+- **It syncs first and refuses to run if it cannot.** A sync pushes before it pulls, so a device that is behind would push old rows over newer ones.
+- **Every value is checked against its server column.** One row the server refuses stops its whole table from syncing. One bad row refuses the file; the write is one transaction.
+- **A row this device does not have gets a new id,** derived from the account and the old id. It may belong to another account: the backup may be theirs, or it may be a former housemate's ingredient. Pushing it under their id would block the table.
+- **Checked once by hand, not in CI,** on plain PostgreSQL with migrations 001, 002 and 004: a second account restored the first one's backup, and one of its own that used the first one's ingredient. Every row was accepted and the first account's rows were unchanged.
+- **Not repaired:** an item the user still has, which uses an ingredient of a housemate they no longer share with, goes on showing that ingredient's id. The restore adds the ingredient under a new id and does not touch the item.
+
+### Bugs found while building it (2026-12-22)
+
+- **Editing a recipe lost its ingredients.** The edit marked the old ingredient rows deleted, then inserted the new list. Any ingredient it kept hit the primary key, so the save failed after the old rows were gone. Fixed with an upsert in one transaction. Mocked specs had hidden it. A recipe already hit still has its old rows, marked deleted, so they can be recovered by hand; there is no automatic repair, because a recipe emptied on purpose looks the same.
+- **Only the first account could sync ingredients.** Every device starts with a demo ingredient under the fixed id `ing-eggs`, and server ids are shared by all accounts, so row-level security refused every other account's whole ingredient push. The demo row now gets an id of the account's own before the first push, and stuck accounts repair themselves on their next sync. The account that already owns `ing-eggs` gets a second "Eggs" when it signs in on a new device.
+- **Imported recipes could not be edited** (their steps are plain text, and the form expected JSON), and an import that named one ingredient twice failed. Both fixed.
+- **Known and left alone:** writes reach disk up to 250 ms later, so a page reload within that time loses the last change.
 
 ## Part 5 - UX Review And Refactor
 
@@ -541,7 +560,7 @@ U5 can land at any point.
 - **Two different screens are called "Shopping List".** The "Cart" tab's page title is "Shopping List" (restock from inventory). The meal plan also has "Shopping List from Meal Plan" at `/home/meal-plan/shopping-list` (from planned meals). Navigation, page titles and voice commands should use one name for each.
 
 **Fix:**
-- Build `AppShellComponent` (U0).
+- ~~Build `AppShellComponent` (U0).~~ Done 2026-12-22.
 - On phones, use a bottom bar with four or five primary destinations plus "More". **[External]** the owner chooses the primary set; the suggestion is Inventory, Recipes, Meal plan, Cart (restock list), plus More (Ingredients, Nutrition, Settings, Profile). The owner also picks the names for the two shopping lists.
 - Use a rail at 600 px and up.
 - Make the wordmark navigate to `/home`.
@@ -572,7 +591,7 @@ U5 can land at any point.
 - **Not done:**
   - ~~the navigation rail at 600 px and up~~ Done 2026-12-16, see below;
   - ~~keeping only one theme control~~ Done 2026-12-22: the toolbar button. It is one tap from every screen and the only one that works signed out. It is labelled with what it does ("Switch to light theme"). The switches in Settings and Profile are gone;
-  - the shared `AppShellComponent` primitive (U0). The bar and the rail live in `HomeComponent` for now.
+  - ~~the shared `AppShellComponent` primitive (U0).~~ Done 2026-12-22 (`shared/components/app-shell`).
   - while a toast shows, it overlaps the lower FABs on phones. It clears the bar, but toast and FAB placement belongs to U3 and U4.
 
 **What was built (2026-12-16): the rail from 600 px.**
@@ -869,7 +888,7 @@ These appeared in English in the Italian session, as did the household descripti
 - **Voice commands are English-only.** The parser matches English phrases, so the overlay's suggestions stay English, and the Italian prompt says "Prova a dire (in inglese):". The help list logged to the console is English.
 - ~~**Number formats.**~~ Done 2026-12-22. `ppNumber`, `ppQuantity` and `ppDateTime` (`shared/pipes/number.pipe.ts`, `NumberFormatService`) format with `Intl` in the active language: "1,5 L", "5 dic 2026, 14:30". Angular's `number` and `date` pipes use a `LOCALE_ID` fixed at start-up, so the i18n check now rejects them, and `toFixed`, in templates. The PDF, the print view and the copied text use the same quantities; the CSV keeps plain numbers ("1.5"), so a decimal comma cannot split a column. The Profile dates were English in Italian too; the seeded walk had not seen them, because the seed had no profile row.
 - **User data is not translated.** This covers ingredient and recipe names, including the demo "Eggs". An imported recipe without instructions saves "No instructions available" in the language active at import time.
-- ~~**Household load error.**~~ Not a bug (checked 2026-12-22). A language switch rebuilds the Settings page, which loads the household again, so the text follows. `e2e/italian.spec.ts` checks it.
+- ~~**Household load error.**~~ Fixed 2026-12-22. Its text was fixed when the load failed; the service now keeps the error and translates it when it is read. (An earlier note here called this "not a bug": the first test passed only because the start-up sync reloaded the household just after the switch.) The sync button's label had the same flaw, from a `computed()` that called `translate()`, and now re-renders with the rest of the app.
 - **Limits of the guard.** Dynamic keys (`'mealPlan.' + type`) cannot be checked statically. English built in TypeScript outside the checked calls is not caught: the diet advice was found by a sweep, not by the guard. The seeded walk covers what renders with that data.
 - **Datepicker outside click (checked 2026-12-16: not a bug).** The U7 testing recorded that a calendar ignores a click outside it. A timed check showed the calendar does close on an outside click and on Escape. Material ignores `close()` only during its 120 ms opening animation, so a click about 50 ms after opening does nothing and the next one closes it. The tests had clicked inside that window. No change was made.
 
@@ -1152,33 +1171,34 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
    - U2 and U4: page header, empty state, filter bar, FAB menu.
    - U3, U5, U6.
    - ~~U7 i18n sweep~~ Done 2026-12-16.
-   - ~~U8 accessibility~~ Done 2026-12-16. ~~The rail from 600 px~~ Done 2026-12-16. Left in U0: `AppShellComponent`.
+   - ~~U8 accessibility~~ Done 2026-12-16. ~~The rail from 600 px~~ Done 2026-12-16. ~~`AppShellComponent`~~ Done 2026-12-22.
 6. **Phase 5: features**
    - F2 to F10, in table order, unless product priorities say otherwise. F2, F6 and F9 build on U3, U2 and U8.
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,012 tests in 77 spec files (2026-12-22), run in CI on every push. The latest `npm run test:coverage` measured:
+- Unit suite: 1,107 tests in 83 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 84.91% |
-  | Branches | 76.37% |
-  | Functions | 85.03% |
-  | Lines | 85.43% |
+  | Statements | 88.06% |
+  | Branches | 80.38% |
+  | Functions | 87.33% |
+  | Lines | 88.63% |
 
   The gate in `vitest.config.mts` is now 78/70/76/78 (statements/branches/functions/lines).
 - SQL: `scripts/test-supabase-sql.sh` runs 34 RLS and function checks for migration 004 on three schema starting points, in CI.
-- Lowest-covered files, next in line for the 80% stage:
+- All four figures are now above 80%, so the gate can move to the 80% stage.
+- Lowest-covered files, next in line:
 
   | File | Statement coverage |
   | --- | --- |
-  | `inventory-edit.dialog.ts` | 29% |
-  | `db.service.ts` | 32% before this pass; now has a real sql.js harness covering sync, sharing, persistence and nutrition reads |
-  | `nutrition.service.ts` | 51% |
+  | `nutrition.service.ts` | 50% |
+  | `ingredient-list.component.ts` | 56% |
   | `products.service.ts` | 58% |
   | `cache.service.ts` | 58% |
-  | `ingredient-list.component.ts` | 58% |
+  | `ingredient-edit.dialog.ts` | 61% |
+  | `db.service.ts` | 76% |
 
 - Add tests where current mocks hide real failures:
   - **sync:** two-device scenarios against a local Supabase stack (B3 is covered with mocks and real SQLite so far);

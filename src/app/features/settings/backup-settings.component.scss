@@ -1,0 +1,18 @@
+mat-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+mat-card-content {
+  padding: var(--spacing-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-secondary);
+}

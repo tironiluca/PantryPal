@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { LanguageService } from '../../core/services/language.service';
 import { TranslocoModule } from '@jsverse/transloco';
 import { HouseholdSettingsComponent } from './household-settings.component';
+import { BackupSettingsComponent } from './backup-settings.component';
 
 @Component({
   standalone: true,
@@ -17,6 +18,7 @@ import { HouseholdSettingsComponent } from './household-settings.component';
     MatIconModule,
     TranslocoModule,
     HouseholdSettingsComponent,
+    BackupSettingsComponent,
   ],
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.scss']

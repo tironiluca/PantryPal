@@ -13,6 +13,8 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { AuthService, UserProfile } from '../../../core/services/auth.service';
 import { UserProfileService } from '../../../core/services/user-profile.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { BackupService } from '../../../core/services/backup.service';
+import { ErrorHandlerService } from '../../../core/services/error-handler.service';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialogs/confirm/confirm.dialog';
@@ -47,6 +49,8 @@ export class ProfileComponent implements OnInit {
   private snackbar = inject(SnackbarService);
   private transloco = inject(TranslocoService);
   private dialog = inject(MatDialog);
+  private backup = inject(BackupService);
+  private errorHandler = inject(ErrorHandlerService);
 
 
   profile = signal<UserProfile | null>(null);
@@ -152,6 +156,16 @@ export class ProfileComponent implements OnInit {
 
   async signOut(): Promise<void> {
     await this.auth.signOut();
+  }
+
+  /** Offered next to Delete account, which also clears the data on this device. */
+  downloadBackup(): void {
+    try {
+      this.backup.download();
+      this.snackbar.success(this.transloco.translate('backup.downloaded'));
+    } catch (error) {
+      this.errorHandler.handle(error, this.transloco.translate('backup.downloadFailed'));
+    }
   }
 
   async deleteAccount(): Promise<void> {

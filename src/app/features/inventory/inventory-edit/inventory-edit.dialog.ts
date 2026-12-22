@@ -129,7 +129,9 @@ export class InventoryEditDialog implements OnInit {
     }
   }
 
-  filterIngredients(search: string) {
+  filterIngredients(search: string | { id: string; name: string }) {
+    // Picking a suggestion puts the option itself in the model; onIngredientSelected() handles that.
+    if (typeof search !== 'string') return;
     const term = search.toLowerCase();
     this.filteredIngredients = term.trim() ? this.matchIngredients(term) : [];
     // Treat free-form text as ingredientId fallback

@@ -632,6 +632,118 @@ describe('DbService rows created while signed in (real SQLite schema)', () => {
   });
 });
 
+describe('DbService demo ingredient (real SQLite schema)', () => {
+  let service: DbService;
+  const ids = (sql: string) => service.query<any>(sql).map(r => Object.values(r).join(' '));
+
+  beforeEach(async () => {
+    const SQL = await initSqlJs({ locateFile: (file: string) => `${process.cwd()}/node_modules/sql.js/dist/${file}` });
+    TestBed.configureTestingModule({
+      providers: [DbService, { provide: AuthService, useValue: { getCurrentUserId: () => 'user-1' } }],
+    });
+    service = TestBed.inject(DbService);
+    (service as any).db = new SQL.Database();
+    (service as any).migrate();
+    vi.spyOn(service, 'persist').mockResolvedValue(undefined);
+    service.exec("INSERT INTO ingredients (id, name, categoryId) VALUES ('ing-eggs', 'Eggs', 'cat-fridge')");
+    service.migrateLocalDataToUser('user-1');
+  });
+
+  it('is pushed under an id of the account\'s own, the same on each of its devices', () => {
+    service.claimDemoIngredient('user-1');
+    service.claimDemoIngredient('user-1');
+    expect(service.getChangedRecords<any>('ingredients').map(r => r.id)).toEqual(['ing-eggs-user-1']);
+  });
+
+  it('keeps the inventory and recipes that use it, and corrects what was already pushed', () => {
+    const at = '2026-01-01T00:00:00.000Z';
+    service.exec("INSERT INTO inventory (id, ingredientId, quantity, unit, minRestock, userId, createdAt, updatedAt, syncedAt) VALUES ('inv-1', 'ing-eggs', 6, 'pcs', 1, 'user-1', ?, ?, ?)", [at, at, at]);
+    for (const recipeId of ['new', 'pushed']) {
+      service.addRecipeIngredient({ recipeId, ingredientId: 'ing-eggs', quantity: 2, unit: 'pcs', userId: 'user-1', createdAt: at, updatedAt: at });
+    }
+    service.exec("UPDATE recipe_ingredients SET syncedAt = ? WHERE recipeId = 'pushed'", [at]);
+
+    service.claimDemoIngredient('user-1');
+
+    expect(ids('SELECT ingredientId FROM inventory')).toEqual(['ing-eggs-user-1']);
+    expect(service.getChangedRecords<any>('inventory')).toHaveLength(1);
+    expect(ids('SELECT recipeId, ingredientId, quantity, isDeleted FROM recipe_ingredients ORDER BY recipeId, ingredientId')).toEqual([
+      'new ing-eggs-user-1 2 0',
+      'pushed ing-eggs 2 1',
+      'pushed ing-eggs-user-1 2 0',
+    ]);
+    expect(service.getChangedRecords('recipe_ingredients')).toHaveLength(3);
+  });
+
+  it('reads the ingredients again from the start, for a housemate\'s row the old id had blocked', () => {
+    service.setSyncCursor('user-1', 'ingredients', '2026-01-01T00:00:00.000Z');
+    service.setSyncCursor('user-1', 'inventory', '2026-01-01T00:00:00.000Z');
+    expect(service.claimDemoIngredient('user-1')).toBe(true);
+    expect(service.getSyncCursor('user-1', 'ingredients')).toBe('1970-01-01T00:00:00.000Z');
+    expect(service.getSyncCursor('user-1', 'inventory')).toBe('2026-01-01T00:00:00.000Z');
+    expect(service.claimDemoIngredient('user-1')).toBe(false);
+  });
+
+  it('leaves a row this account already pushed alone, and another account\'s', () => {
+    service.exec("UPDATE ingredients SET syncedAt = '2026-01-01T00:00:00.000Z'");
+    service.claimDemoIngredient('user-1');
+    expect(ids('SELECT id FROM ingredients')).toEqual(['ing-eggs']);
+
+    service.exec("UPDATE ingredients SET syncedAt = NULL, userId = 'partner'");
+    service.claimDemoIngredient('user-1');
+    expect(ids('SELECT id, userId FROM ingredients')).toEqual(['ing-eggs partner']);
+  });
+});
+
+describe('DbService recipe edits (real SQLite schema)', () => {
+  let service: DbService;
+  const line = (ingredientId: string, quantity: number, updatedAt = '2026-01-02T00:00:00.000Z') =>
+    ({ recipeId: 'rec-1', ingredientId, quantity, unit: 'g', userId: 'user-1', createdAt: updatedAt, updatedAt });
+  const rows = () => service.query<any>('SELECT ingredientId, quantity, isDeleted FROM recipe_ingredients ORDER BY ingredientId');
+
+  beforeEach(async () => {
+    const SQL = await initSqlJs({ locateFile: (file: string) => `${process.cwd()}/node_modules/sql.js/dist/${file}` });
+    TestBed.configureTestingModule({
+      providers: [DbService, { provide: AuthService, useValue: { getCurrentUserId: () => 'user-1' } }],
+    });
+    service = TestBed.inject(DbService);
+    (service as any).db = new SQL.Database();
+    (service as any).migrate();
+    vi.spyOn(service, 'persist').mockResolvedValue(undefined);
+    service.exec("INSERT INTO recipes (id, name, userId) VALUES ('rec-1', 'Soup', 'user-1')");
+    service.addRecipeIngredient(line('carrot', 100));
+    service.addRecipeIngredient(line('leek', 50));
+    service.exec("UPDATE recipe_ingredients SET syncedAt = '2026-01-03T00:00:00.000Z'");
+  });
+
+  it('keeps an ingredient the edit still lists, drops one it does not, and queues both for sync', () => {
+    service.transaction(() => {
+      service.clearRecipeIngredients('rec-1', '2026-01-04T00:00:00.000Z');
+      service.addRecipeIngredient(line('carrot', 300, '2026-01-04T00:00:00.000Z'));
+    });
+
+    expect(rows()).toEqual([
+      { ingredientId: 'carrot', quantity: 300, isDeleted: 0 },
+      { ingredientId: 'leek', quantity: 50, isDeleted: 1 },
+    ]);
+    expect(service.getChangedRecords<any>('recipe_ingredients').map(r => r.ingredientId).sort()).toEqual(['carrot', 'leek']);
+  });
+
+  it('leaves the recipe as it was when the save fails part-way', () => {
+    expect(() => service.transaction(() => {
+      service.clearRecipeIngredients('rec-1', '2026-01-04T00:00:00.000Z');
+      service.addRecipeIngredient(line('carrot', null as any));
+    })).toThrow(/NOT NULL/);
+
+    expect(rows()).toEqual([
+      { ingredientId: 'carrot', quantity: 100, isDeleted: 0 },
+      { ingredientId: 'leek', quantity: 50, isDeleted: 0 },
+    ]);
+    service.exec("UPDATE recipes SET name = 'Stew' WHERE id = 'rec-1'"); // and the database still takes writes
+    expect(service.query<any>('SELECT name FROM recipes')).toEqual([{ name: 'Stew' }]);
+  });
+});
+
 describe('DbService household sharing on this device (real SQLite schema)', () => {
   let service: DbService;
 

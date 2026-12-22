@@ -20,7 +20,7 @@ function bare(): HouseholdService & Record<string, any> {
   service.members = signal([]);
   service.invitations = signal([]);
   service.loading = signal(false);
-  service.loadError = signal(null);
+  service.loadFailure = signal(null);
   service.snackbar = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
   service.transloco = fakeTransloco();
   service.errorHandler = Object.assign(Object.create(ErrorHandlerService.prototype), {
@@ -126,6 +126,17 @@ describe('HouseholdService', () => {
       expect(service.loadError()).toBe('Failed to load household. Please try again.');
       expect(console.error).toHaveBeenCalledWith('Failed to load household:', expect.anything());
       expect(service.loading()).toBe(false);
+    });
+
+    it('translates the error when it is read, so it follows a language switch', async () => {
+      const service = bare();
+      service.supabase.from = vi.fn(() => chainable({ error: { message: 'boom' } }));
+      await service.loadHousehold();
+      expect(service.loadError()).toBe('Failed to load household. Please try again.');
+
+      service.transloco = fakeTransloco('it');
+      service.errorHandler.transloco = service.transloco;
+      expect(service.loadError()).toBe('Caricamento del nucleo familiare non riuscito. Riprova.');
     });
 
     it('reports a pending migration when the invitation function is missing', async () => {

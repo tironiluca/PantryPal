@@ -15,6 +15,8 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { DbService } from '../../core/services/db.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
+import { UnitConverterService } from '../../core/services/unit-converter.service';
+import { recipeSteps } from '../../core/utils/recipe-steps';
 
 interface Ingredient {
   id: string;
@@ -50,6 +52,7 @@ export class RecipeEditDialog implements OnInit {
   private transloco = inject(TranslocoService);
   private dialogRef = inject(MatDialogRef<RecipeEditDialog>);
   private dataEvents = inject(DataEventsService);
+  private units = inject(UnitConverterService);
 
   recipeForm!: FormGroup;
   saving = signal(false);
@@ -106,8 +109,7 @@ export class RecipeEditDialog implements OnInit {
     if (!recipe) return;
 
     // Parse steps
-    const steps = JSON.parse(recipe.steps || '[]');
-    steps.forEach((step: string) => this.addStep(step));
+    recipeSteps(recipe.steps).forEach(step => this.addStep(step));
 
     // Load ingredients
     const recipeIngredients = this.db.getRecipeIngredients(this.data.id);
@@ -166,6 +168,15 @@ export class RecipeEditDialog implements OnInit {
       return;
     }
 
+    const { lines, conflict } = this.units.combineLines<{ ingredientId: string; quantity: number; unit: string }>(
+      this.recipeForm.value.ingredients
+    );
+    if (conflict) {
+      const name = this.availableIngredients().find(i => i.id === conflict.ingredientId)?.name ?? conflict.ingredientId;
+      this.snackbar.error(this.transloco.translate('recipes.duplicateIngredient', { name }));
+      return;
+    }
+
     this.saving.set(true);
 
     try {
@@ -192,24 +203,27 @@ export class RecipeEditDialog implements OnInit {
         notes: formValue.notes || null,
       };
 
-      if (this.isEditMode()) {
-        this.db.updateRecipeDetails(recipeId, { ...details, updatedAt: now });
-        this.db.clearRecipeIngredients(recipeId, now);
-      } else {
-        this.db.createRecipe({ id: recipeId, ...details, userId, createdAt: now, updatedAt: now });
-      }
+      // All or nothing: a failure must not leave the recipe without its ingredients.
+      this.db.transaction(() => {
+        if (this.isEditMode()) {
+          this.db.updateRecipeDetails(recipeId, { ...details, updatedAt: now });
+          this.db.clearRecipeIngredients(recipeId, now);
+        } else {
+          this.db.createRecipe({ id: recipeId, ...details, userId, createdAt: now, updatedAt: now });
+        }
 
-      for (const ing of formValue.ingredients) {
-        this.db.addRecipeIngredient({
-          recipeId,
-          ingredientId: ing.ingredientId,
-          quantity: ing.quantity,
-          unit: ing.unit,
-          userId,
-          createdAt: now,
-          updatedAt: now,
-        });
-      }
+        for (const ing of lines) {
+          this.db.addRecipeIngredient({
+            recipeId,
+            ingredientId: ing.ingredientId,
+            quantity: ing.quantity,
+            unit: ing.unit,
+            userId,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      });
 
       const msgKey = this.isEditMode() ? 'recipes.recipeUpdated' : 'recipes.recipeCreated';
       this.snackbar.success(this.transloco.translate(msgKey, { name: formValue.name }));

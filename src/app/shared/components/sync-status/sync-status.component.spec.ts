@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { signal } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { SyncStatusComponent } from './sync-status.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { SyncService, SyncStatus } from '../../../core/services/sync.service';
@@ -63,6 +64,23 @@ describe('SyncStatusComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.sync-button')).toBeTruthy();
+  });
+
+  it('names its button in the new language after a switch', async () => {
+    await setup();
+    fixture.detectChanges();
+    const label = () => fixture.nativeElement.querySelector('button').getAttribute('aria-label');
+    expect(label()).toBe('Click to sync');
+    TestBed.inject(TranslocoService).setActiveLang('it');
+    fixture.detectChanges();
+    expect(label()).toBe('Clicca per sincronizzare');
+
+    authSpy.isAuthenticated.set(false);
+    fixture.detectChanges();
+    expect(label()).toBe('Accedi per sincronizzare tra dispositivi');
+    TestBed.inject(TranslocoService).setActiveLang('en');
+    fixture.detectChanges();
+    expect(label()).toBe('Sign in to sync across devices');
   });
 
   describe('unsyncedCount', () => {

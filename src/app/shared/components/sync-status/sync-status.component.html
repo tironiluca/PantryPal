@@ -1,5 +1,5 @@
 
-<div class="sync-status">
+<div class="sync-status" *transloco="let t">
   @if (isAuthenticated()) {
     <button
       mat-icon-button
@@ -31,8 +31,8 @@
     <!-- Sign In Button -->
     <button
       mat-icon-button
-      [matTooltip]="signInLabel()"
-      [attr.aria-label]="signInLabel()"
+      [matTooltip]="t('sync.signInToSync')"
+      [attr.aria-label]="t('sync.signInToSync')"
       routerLink="/auth/login"
       class="signin-button"
     >

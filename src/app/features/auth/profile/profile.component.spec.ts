@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserProfileService } from '../../../core/services/user-profile.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { BackupService } from '../../../core/services/backup.service';
 import { of } from 'rxjs';
 import { ProfileComponent } from './profile.component';
 import { fakeTransloco, translocoTesting } from '../../../../testing/transloco-testing';
@@ -27,7 +28,9 @@ function bare(): ProfileComponent & Record<string, any> {
     deleteAccount: vi.fn().mockResolvedValue(true),
   };
   component.router = { navigate: vi.fn().mockResolvedValue(true) };
-  component.snackbar = { error: vi.fn(), info: vi.fn() };
+  component.snackbar = { error: vi.fn(), info: vi.fn(), success: vi.fn() };
+  component.backup = { download: vi.fn() };
+  component.errorHandler = { handle: vi.fn() };
   component.transloco = fakeTransloco();
   component.dialog = { open: vi.fn(() => ({ afterClosed: () => of(true) })) };
   return component;
@@ -211,6 +214,23 @@ describe('ProfileComponent', () => {
     });
   });
 
+  describe('downloadBackup', () => {
+    it('saves the file and says so', () => {
+      const component = bare();
+      component.downloadBackup();
+      expect(component.backup.download).toHaveBeenCalledTimes(1);
+      expect(component.snackbar.success).toHaveBeenCalledWith('Backup downloaded');
+    });
+
+    it('reports a backup that could not be made', () => {
+      const component = bare();
+      component.backup.download.mockImplementation(() => { throw new Error('no database'); });
+      component.downloadBackup();
+      expect(component.errorHandler.handle).toHaveBeenCalledWith(expect.any(Error), "Couldn't create the backup");
+      expect(component.snackbar.success).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getInitials', () => {
     it('uses the first letters of up to two name parts', () => {
       const component = bare();
@@ -240,6 +260,7 @@ describe('ProfileComponent', () => {
           { provide: UserProfileService, useValue: { getProfile } },
           { provide: SnackbarService, useValue: { error: vi.fn(), info: vi.fn(), success: vi.fn() } },
           { provide: MatDialog, useValue: { open: vi.fn() } },
+          { provide: BackupService, useValue: { download: vi.fn() } },
         ],
       }).compileComponents();
       const fixture = TestBed.createComponent(ProfileComponent);

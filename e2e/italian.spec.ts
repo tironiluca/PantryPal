@@ -23,6 +23,9 @@ test.describe('Italian session (U7)', () => {
     await useItalian(page);
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
 
+    // The sync button kept its first language until its status changed.
+    await expect(page.locator('.sync-button')).toHaveAttribute('aria-label', /sincronizza/i);
+
     await page.getByRole('button', { name: 'Menu utente' }).click();
     const menu = page.getByRole('menu');
     await expect(menu.getByRole('menuitem', { name: 'Profilo' })).toBeVisible();
@@ -35,17 +38,22 @@ test.describe('Italian session (U7)', () => {
   });
 
   test('a household load error follows a language switch', async ({ authenticatedPage: page }) => {
-    // The language field is on the same page. A switch rebuilds the page, which loads the household again.
-    await page.route('**/rest/v1/household_members**', route =>
-      route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' })
-    );
+    let lastLoad = 0;
+    await page.route('**/rest/v1/household_members**', route => {
+      lastLoad = Date.now();
+      return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' });
+    });
     await openAuthenticated(page, '/home/settings');
     const error = page.getByTestId('household-load-error');
     await expect(error).toContainText('Failed to load household. Please try again.');
+    // The start-up sync loads the household again, which would translate the text by itself.
+    await expect.poll(() => Date.now() - lastLoad, { timeout: 15_000 }).toBeGreaterThan(2_500);
+    const loadedAt = lastLoad;
 
     await page.getByRole('combobox', { name: /language/i }).click();
     await page.getByRole('option', { name: 'Italiano' }).click();
     await expect(error).toContainText('Caricamento del nucleo familiare non riuscito. Riprova.');
+    expect(lastLoad, 'the text changed without another request').toBe(loadedAt);
   });
 
   test('an ingredient card, its delete dialog and the toast read in Italian', async ({ authenticatedPage: page }) => {

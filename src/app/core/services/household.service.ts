@@ -57,8 +57,15 @@ export class HouseholdService {
   /** Pending invitations addressed to the signed-in user's email. */
   invitations = signal<HouseholdInvitation[]>([]);
   loading = signal(false);
-  /** Last load failure, shown instead of silently presenting "no household". */
-  loadError = signal<string | null>(null);
+  /** What the last load threw. Kept as the error, not its text, so the text can follow the language. */
+  private loadFailure = signal<unknown>(null);
+
+  /** Last load failure in the current language, shown instead of silently presenting "no household". */
+  loadError(): string | null {
+    const failure = this.loadFailure();
+    if (failure === null) return null;
+    return `${this.transloco.translate('household.failedLoad')}. ${this.errorHandler.detail(failure)}`;
+  }
 
   async init(): Promise<void> {
     await this.loadHousehold();
@@ -75,7 +82,7 @@ export class HouseholdService {
     if (!userId) return;
 
     this.loading.set(true);
-    this.loadError.set(null);
+    this.loadFailure.set(null);
     try {
       // Find household the user belongs to
       const { data: memberRow, error: memberError } = await this.supabase
@@ -112,7 +119,7 @@ export class HouseholdService {
       }
     } catch (err) {
       console.error('Failed to load household:', err);
-      this.loadError.set(`${this.transloco.translate('household.failedLoad')}. ${this.errorHandler.detail(err)}`);
+      this.loadFailure.set(err ?? new Error('Unknown error'));
     } finally {
       this.loading.set(false);
     }

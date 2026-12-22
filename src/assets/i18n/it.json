@@ -113,7 +113,7 @@
     "signOut": "Esci",
     "deleteAccount": "Elimina Account",
     "confirmRemoveAvatar": "Sei sicuro di voler rimuovere il tuo avatar?",
-    "confirmDeleteAccount": "Sei sicuro di voler eliminare il tuo account? Questa azione non può essere annullata e tutti i tuoi dati saranno eliminati permanentemente.",
+    "confirmDeleteAccount": "Sei sicuro di voler eliminare il tuo account? Questa azione non può essere annullata e tutti i tuoi dati saranno eliminati permanentemente. Per conservare una copia di dispensa, ricette e piani pasto, scarica prima un backup.",
     "typeDeleteToConfirm": "Digita \"ELIMINA\" per confermare l'eliminazione dell'account:",
     "accountDeletionCancelled": "Eliminazione account annullata",
     "profileLoadFailed": "Impossibile caricare il profilo",
@@ -324,6 +324,7 @@
     "recipeCreated": "Ricetta \"{{name}}\" creata con successo!",
     "recipeUpdated": "Ricetta \"{{name}}\" aggiornata con successo!",
     "failedSave": "Salvataggio ricetta fallito",
+    "duplicateIngredient": "\"{{name}}\" compare più volte, con unità che non si possono sommare. Unisci prima quelle righe.",
     "importFromWeb": "Importa Ricetta dal Web",
     "enterRecipeUrl": "Inserisci URL Ricetta",
     "recipeUrl": "URL Ricetta",
@@ -544,6 +545,33 @@
   "useItUp": {
     "title": "Usa prima che scada! Articoli in scadenza",
     "recipeSuggestions": "Prova a cucinare:"
+  },
+  "backup": {
+    "title": "I tuoi dati",
+    "hint": "Un backup è un file con la tua dispensa, le ricette, i piani pasto e la nutrizione. Non include il tuo account né il tuo nucleo familiare.",
+    "download": "Scarica backup",
+    "downloaded": "Backup scaricato",
+    "downloadFailed": "Impossibile creare il backup",
+    "restore": "Ripristina un backup",
+    "restoring": "Ripristino…",
+    "restoreHint": "Il ripristino aggiunge ciò che è nel file e qui manca, incluso ciò che hai eliminato nel frattempo. Quello che hai ora non viene modificato né rimosso.",
+    "restored": {
+      "one": "1 elemento ripristinato.",
+      "other": "{{ count }} elementi ripristinati."
+    },
+    "barcodesDropped": {
+      "one": "1 è tornato senza codice a barre, perché lo usa un altro articolo.",
+      "other": "{{ count }} sono tornati senza codice a barre, perché li usano altri articoli."
+    },
+    "nothingToRestore": "Tutto ciò che è in questo backup è già presente.",
+    "restoreFailed": "Impossibile ripristinare il backup",
+    "needsSync": "PantryPal non è riuscito a sincronizzare, quindi non è stato ripristinato nulla. Controlla la connessione e riprova.",
+    "problem": {
+      "tooLarge": "Questo file è troppo grande per essere un backup di PantryPal.",
+      "notABackup": "Questo file non è un backup di PantryPal.",
+      "newerVersion": "Questo backup è stato creato da una versione più recente di PantryPal. Aggiorna l'app e riprova.",
+      "damaged": "Questo backup è danneggiato, quindi non è stato ripristinato nulla."
+    }
   },
   "settings": {
     "language": "Lingua",

@@ -24,6 +24,7 @@ import {
 } from '../../core/services/ingredient-matching.service';
 import { DbService } from '../../core/services/db.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
+import { UnitConverterService } from '../../core/services/unit-converter.service';
 
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
@@ -69,6 +70,7 @@ export class RecipeImportDialog {
   private transloco = inject(TranslocoService);
   private errorHandler = inject(ErrorHandlerService);
   private dialogRef = inject(MatDialogRef<RecipeImportDialog>);
+  private units = inject(UnitConverterService);
 
   urlForm!: FormGroup;
   loading = signal(false);
@@ -124,6 +126,22 @@ export class RecipeImportDialog {
     const recipe = this.importedRecipe();
     if (!recipe) return;
 
+    // "2 cups flour" and "1 tbsp flour, for dusting" can match the same ingredient. A line that
+    // becomes a new ingredient never clashes; its placeholder id is replaced when it is created.
+    const { lines, conflict } = this.units.combineLines(
+      this.ingredientMappings().map((mapping, index) => ({
+        ingredientId: mapping.selectedIngredientId || `new-${index}`,
+        isNew: !mapping.selectedIngredientId,
+        name: mapping.original.ingredientName,
+        quantity: mapping.original.quantity,
+        unit: mapping.original.unit,
+      }))
+    );
+    if (conflict) {
+      this.snackbar.error(this.transloco.translate('recipes.duplicateIngredient', { name: conflict.name }));
+      return;
+    }
+
     this.saving.set(true);
 
     try {
@@ -136,36 +154,36 @@ export class RecipeImportDialog {
       const recipeId = `rec-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
       const now = new Date().toISOString();
 
-      this.db.createImportedRecipe({
-        id: recipeId,
-        name: recipe.name,
-        steps: recipe.instructions,
-        userId,
-        sourceUrl: recipe.sourceUrl,
-        sourceName: recipe.sourceName || null,
-        importedAt: now,
-        imageUrl: recipe.imageUrl || null,
-        prepTime: recipe.prepTime || null,
-        cookTime: recipe.cookTime || null,
-        servings: recipe.servings || null,
-        createdAt: now,
-        updatedAt: now,
-      });
-
-      for (const mapping of this.ingredientMappings()) {
-        const ingredientId = mapping.selectedIngredientId
-          || this.ingredientMatcher.createIngredientFromImport(mapping.original.ingredientName);
-
-        this.db.addRecipeIngredient({
-          recipeId,
-          ingredientId,
-          quantity: mapping.original.quantity,
-          unit: mapping.original.unit,
+      // All or nothing: a failure leaves neither half a recipe nor stray new ingredients.
+      this.db.transaction(() => {
+        this.db.createImportedRecipe({
+          id: recipeId,
+          name: recipe.name,
+          steps: recipe.instructions,
           userId,
+          sourceUrl: recipe.sourceUrl,
+          sourceName: recipe.sourceName || null,
+          importedAt: now,
+          imageUrl: recipe.imageUrl || null,
+          prepTime: recipe.prepTime || null,
+          cookTime: recipe.cookTime || null,
+          servings: recipe.servings || null,
           createdAt: now,
           updatedAt: now,
         });
-      }
+
+        for (const line of lines) {
+          this.db.addRecipeIngredient({
+            recipeId,
+            ingredientId: line.isNew ? this.ingredientMatcher.createIngredientFromImport(line.name) : line.ingredientId,
+            quantity: line.quantity,
+            unit: line.unit,
+            userId,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      });
 
       this.snackbar.success(this.transloco.translate('recipes.recipeImported', { name: recipe.name }));
       this.dialogRef.close(recipeId);

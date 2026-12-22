@@ -142,6 +142,30 @@ export class UnitConverterService {
   }
 
   /**
+   * One line per ingredient: lines for the same ingredient are added up in the first one's unit.
+   * A recipe stores one quantity per ingredient, so `conflict` is the first line that cannot be
+   * added to an earlier one (100 g and 1 cup).
+   */
+  combineLines<T extends { ingredientId: string; quantity: number; unit: string }>(
+    lines: T[]
+  ): { lines: T[]; conflict: T | null } {
+    const byIngredient = new Map<string, T>();
+    for (const line of lines) {
+      const first = byIngredient.get(line.ingredientId);
+      if (!first) {
+        byIngredient.set(line.ingredientId, { ...line });
+        continue;
+      }
+      const quantity = first.unit === line.unit
+        ? line.quantity
+        : this.convert(line.quantity, line.unit as Unit, first.unit as Unit);
+      if (quantity === null) return { lines, conflict: line };
+      first.quantity += quantity;
+    }
+    return { lines: [...byIngredient.values()], conflict: null };
+  }
+
+  /**
    * Sum quantities of the same ingredient with different units
    * @param items Array of {quantity, unit} objects
    * @param targetUnit Unit to sum into

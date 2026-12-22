@@ -130,6 +130,10 @@ export class SyncService {
         await this.householdService.loadHousehold();
       }
 
+      if (this.db.claimDemoIngredient(userId)) {
+        (['ingredients', 'inventory', 'recipe_ingredients'] as const).forEach(table => this.dataEvents.emit(table, 'sync'));
+      }
+
       // Push local changes to cloud
       const pushResult = await this.pushChanges(userId);
       result.pushedCount = pushResult.count;

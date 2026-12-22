@@ -113,7 +113,7 @@
     "signOut": "Sign Out",
     "deleteAccount": "Delete Account",
     "confirmRemoveAvatar": "Are you sure you want to remove your avatar?",
-    "confirmDeleteAccount": "Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted.",
+    "confirmDeleteAccount": "Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted. To keep a copy of your pantry, recipes and meal plans, download a backup first.",
     "typeDeleteToConfirm": "Type \"DELETE\" to confirm account deletion:",
     "accountDeletionCancelled": "Account deletion cancelled",
     "profileLoadFailed": "We couldn't load your profile",
@@ -324,6 +324,7 @@
     "recipeCreated": "Recipe \"{{name}}\" created successfully!",
     "recipeUpdated": "Recipe \"{{name}}\" updated successfully!",
     "failedSave": "Failed to save recipe",
+    "duplicateIngredient": "\"{{name}}\" is listed more than once, in units that can't be added together. Combine those lines first.",
     "importFromWeb": "Import Recipe from Website",
     "enterRecipeUrl": "Enter Recipe URL",
     "recipeUrl": "Recipe URL",
@@ -544,6 +545,33 @@
   "useItUp": {
     "title": "Use it up! Items expiring soon",
     "recipeSuggestions": "Try cooking:"
+  },
+  "backup": {
+    "title": "Your data",
+    "hint": "A backup is a file with your pantry, recipes, meal plans and nutrition. It doesn't include your account or your household.",
+    "download": "Download backup",
+    "downloaded": "Backup downloaded",
+    "downloadFailed": "Couldn't create the backup",
+    "restore": "Restore a backup",
+    "restoring": "Restoring…",
+    "restoreHint": "Restoring adds back what is in the file and missing here, including things you've deleted since. Nothing you have now is changed or removed.",
+    "restored": {
+      "one": "1 item restored.",
+      "other": "{{ count }} items restored."
+    },
+    "barcodesDropped": {
+      "one": "1 came back without its barcode, because another item uses it.",
+      "other": "{{ count }} came back without their barcodes, because other items use them."
+    },
+    "nothingToRestore": "Everything in this backup is already here.",
+    "restoreFailed": "Couldn't restore the backup",
+    "needsSync": "PantryPal couldn't sync, so nothing was restored. Check your connection and try again.",
+    "problem": {
+      "tooLarge": "This file is too large to be a PantryPal backup.",
+      "notABackup": "This file isn't a PantryPal backup.",
+      "newerVersion": "This backup was made by a newer version of PantryPal. Update the app and try again.",
+      "damaged": "This backup is damaged, so nothing was restored."
+    }
   },
   "settings": {
     "language": "Language",

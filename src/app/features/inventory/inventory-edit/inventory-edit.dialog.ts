@@ -17,6 +17,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
 import { provideDatepickerIntl } from '../../../core/services/transloco-datepicker-intl';
+import { PhoneDatepickerDirective } from '../../../shared/directives/phone-datepicker.directive';
 import { DateAdapter, MAT_DATE_FORMATS, MatDateFormats } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
@@ -48,6 +49,7 @@ import { BarcodeScannerDialog } from '../barcode-scanner.dialog';
     MatDatepicker,
     MatDatepickerInput,
     MatDatepickerToggle,
+    PhoneDatepickerDirective,
     MatIconModule,
     MatDividerModule,
     TranslocoModule,

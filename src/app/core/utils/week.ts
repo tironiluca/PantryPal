@@ -9,6 +9,13 @@ export function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
+/** The same day `months` months later, or that month's last day when it is shorter (31 Jan to 28 Feb). */
+export function addMonths(date: Date, months: number): Date {
+  const [year, month] = [date.getFullYear(), date.getMonth() + months];
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(date.getDate(), lastDay));
+}
+
 /** Local midnight of the first day of the week that contains `date`. */
 export function startOfWeek(date: Date, firstDayOfWeek: number): Date {
   const offset = (date.getDay() - firstDayOfWeek + 7) % 7;

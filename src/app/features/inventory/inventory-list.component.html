@@ -72,10 +72,10 @@
 
           <div class="list-card__meta">
             <mat-chip-set>
-              <mat-chip class="qty-chip">{{ r.quantity }} {{ r.unit | ppUnit: r.quantity }}</mat-chip>
+              <mat-chip class="qty-chip">{{ r.quantity | ppQuantity: r.unit : 3 }}</mat-chip>
 
               <mat-chip [class.low-stock-chip]="isLowStock(r)">
-                {{ t('inventory.minRestock') }}: {{ r.minRestock }} {{ r.unit | ppUnit: r.minRestock }}
+                {{ t('inventory.minRestock') }}: {{ r.minRestock | ppQuantity: r.unit : 3 }}
               </mat-chip>
 
               @if (r.barcode) {

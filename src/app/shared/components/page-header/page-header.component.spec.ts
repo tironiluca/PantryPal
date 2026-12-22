@@ -29,7 +29,7 @@ describe('PageHeaderComponent', () => {
   it('puts the title and stats on one row and the actions, with their labels, below', async () => {
     const el = await render();
     const row = el.querySelector('.pp-page-header__row')!;
-    expect(row.querySelector('h2')?.textContent).toBe('Recipes');
+    expect(row.querySelector('h1')?.textContent).toBe('Recipes');
     expect(row.querySelector('[ppStat]')?.textContent).toBe('3 items');
     expect(el.querySelector('.pp-page-header__actions button')?.textContent).toBe('Import Recipe');
   });

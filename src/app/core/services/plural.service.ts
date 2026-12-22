@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
+import { NumberFormatService } from './number-format.service';
 
 /**
  * Plural messages without a runtime message compiler (U7).
@@ -17,6 +18,7 @@ import { TranslocoService } from '@jsverse/transloco';
 @Injectable({ providedIn: 'root' })
 export class PluralService {
   private transloco = inject(TranslocoService);
+  private numberFormat = inject(NumberFormatService);
   private rules = new Map<string, Intl.PluralRules>();
 
   /** The message for `count`, with `{{ count }}` and any other params filled in. */
@@ -42,10 +44,13 @@ export class PluralService {
     return unit;
   }
 
-  /** `quantity` and its unit label, with up to two decimals: "1.5 kg". */
-  quantity(quantity: number, unit: string): string {
-    const rounded = Number(quantity.toFixed(2));
-    return `${rounded} ${this.unit(unit, rounded)}`;
+  /**
+   * `quantity` and its unit label, with up to two decimals: "1.5 kg", or
+   * "1,5 kg" in Italian. No thousands separator: "1500 g".
+   */
+  quantity(quantity: number, unit: string, maxDecimals = 2): string {
+    const rounded = Number(quantity.toFixed(maxDecimals));
+    return `${this.numberFormat.number(rounded, maxDecimals, false)} ${this.unit(unit, rounded)}`.trimEnd();
   }
 
   private rulesFor(lang: string): Intl.PluralRules {

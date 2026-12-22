@@ -10,11 +10,12 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { DietAdviceService, DietAdvice } from '../../core/services/diet-advice.service';
 import { NutritionService } from '../../core/services/nutrition.service';
 import { DataEventsService } from '../../core/services/data-events.service';
+import { NumberPipe } from '../../shared/pipes/number.pipe';
 
 @Component({
   selector: 'pp-diet-advice',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatChipsModule, MatProgressBarModule, TranslocoModule],
+  imports: [NumberPipe, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatChipsModule, MatProgressBarModule, TranslocoModule],
   templateUrl: './diet-advice.component.html',
   styleUrls: ['./diet-advice.component.scss']
 })

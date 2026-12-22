@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
 import { test, expect, openAuthenticated } from './fixtures';
+import { seedRemote } from './seed';
 
 // U7 (IMPLEMENTATION_PLAN.md): an Italian session shows no English. Each check
 // below was English, or lost, before the i18n sweep.
@@ -31,6 +32,20 @@ test.describe('Italian session (U7)', () => {
     await menu.getByRole('menuitem', { name: 'Profilo' }).click();
     await expect(page).toHaveURL(/\/home\/profile$/);
     await expect(page).toHaveTitle('Profilo - PantryPal');
+  });
+
+  test('a household load error follows a language switch', async ({ authenticatedPage: page }) => {
+    // The language field is on the same page. A switch rebuilds the page, which loads the household again.
+    await page.route('**/rest/v1/household_members**', route =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' })
+    );
+    await openAuthenticated(page, '/home/settings');
+    const error = page.getByTestId('household-load-error');
+    await expect(error).toContainText('Failed to load household. Please try again.');
+
+    await page.getByRole('combobox', { name: /language/i }).click();
+    await page.getByRole('option', { name: 'Italiano' }).click();
+    await expect(error).toContainText('Caricamento del nucleo familiare non riuscito. Riprova.');
   });
 
   test('an ingredient card, its delete dialog and the toast read in Italian', async ({ authenticatedPage: page }) => {
@@ -100,5 +115,16 @@ test.describe('Italian session (U7)', () => {
     await page.reload();
     await expect(page.getByRole('combobox', { name: /lingua/i })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+  });
+
+  test('decimal quantities use a comma', async ({ authenticatedPage: page }) => {
+    await page.addInitScript(key => localStorage.setItem(key, 'it'), 'pp-language');
+    const rows = await seedRemote(page);
+    Object.assign(rows['inventory'].find(r => r['id'] === 'seed-inv-milk')!, { quantity: 1.5, min_restock: 2.25 });
+    await page.goto('/home/inventory');
+
+    const card = page.locator('.list-card').filter({ hasText: 'Milk' });
+    await expect(card).toContainText('1,5 L');
+    await expect(card).toContainText('2,25 L');
   });
 });

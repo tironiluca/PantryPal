@@ -15,7 +15,9 @@
           }
           <pp-sync-status></pp-sync-status>
         }
-        <button mat-icon-button (click)="toggleTheme()" class="theme-toggle" [attr.aria-label]="t('app.toggleTheme')">
+        <!-- The app's only theme control. It is in the toolbar so it also works signed out. -->
+        @let themeLabel = t(theme.mode() === 'light' ? 'app.useDarkTheme' : 'app.useLightTheme');
+        <button mat-icon-button (click)="toggleTheme()" class="theme-toggle" [matTooltip]="themeLabel" [attr.aria-label]="themeLabel">
           <mat-icon>{{ theme.mode() === 'light' ? 'dark_mode' : 'light_mode' }}</mat-icon>
         </button>
         @if (auth.isAuthenticated()) {

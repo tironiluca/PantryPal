@@ -67,7 +67,7 @@
           <mat-chip-set>
             <mat-chip color="primary" highlighted>
               <mat-icon matChipAvatar>local_fire_department</mat-icon>
-              {{ model.energyKcal | number:'1.0-0' }} {{ t('ingredients.kcalPer100g') }}
+              {{ model.energyKcal | ppNumber }} {{ t('ingredients.kcalPer100g') }}
             </mat-chip>
           </mat-chip-set>
         }

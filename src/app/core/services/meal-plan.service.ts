@@ -75,19 +75,6 @@ export class MealPlanService {
   }
 
   /**
-   * Get meal plans for a specific month
-   */
-  getPlanForMonth(year: number, month: number): MealPlanWithRecipe[] {
-    const startDate = new Date(year, month, 1);
-    const endDate = new Date(year, month + 1, 0); // Last day of month
-
-    const start = this.formatDate(startDate);
-    const end = this.formatDate(endDate);
-
-    return this.getPlanForDateRange(start, end);
-  }
-
-  /**
    * Add a meal to the plan
    */
   addMeal(

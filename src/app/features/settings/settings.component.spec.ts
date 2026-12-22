@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { signal } from '@angular/core';
 import { SettingsComponent } from './settings.component';
-import { ThemeService } from '../../core/services/theme.service';
 import { LanguageService } from '../../core/services/language.service';
 import { HouseholdService } from '../../core/services/household.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
@@ -11,11 +10,9 @@ import { translocoTesting } from '../../../testing/transloco-testing';
 describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
   let component: SettingsComponent;
-  let themeSpy: { mode: ReturnType<typeof signal>; set: ReturnType<typeof vi.fn> };
   let langSpy: { currentLang: ReturnType<typeof signal>; availableLanguages: unknown[]; setLanguage: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    themeSpy = { mode: signal<'light' | 'dark'>('light'), set: vi.fn() };
     langSpy = {
       currentLang: signal('en'),
       availableLanguages: [{ code: 'en', label: 'English' }, { code: 'it', label: 'Italiano' }],
@@ -29,7 +26,6 @@ describe('SettingsComponent', () => {
         translocoTesting(),
       ],
       providers: [
-        { provide: ThemeService, useValue: themeSpy },
         { provide: LanguageService, useValue: langSpy },
         { provide: HouseholdService, useValue: { household: signal(null), members: signal([]), loading: signal(false), loadHousehold: vi.fn(), invitations: signal([]), loadError: signal(null) } },
         { provide: ErrorHandlerService, useValue: { handle: vi.fn() } },
@@ -41,16 +37,12 @@ describe('SettingsComponent', () => {
     fixture.detectChanges();
   });
 
-  it('exposes the injected theme and language services', () => {
-    expect(component.theme).toBe(themeSpy);
+  it('exposes the injected language service', () => {
     expect(component.lang).toBe(langSpy);
   });
 
-  it('toggles the theme to dark when the slide toggle changes', () => {
-    const toggle: HTMLElement = fixture.nativeElement.querySelector('mat-slide-toggle');
-    toggle.dispatchEvent(new CustomEvent('change', { detail: { checked: true } }));
-    component.theme.set('dark');
-    expect(themeSpy.set).toHaveBeenCalledWith('dark');
+  it('leaves the theme to the toolbar button', () => {
+    expect(fixture.nativeElement.querySelector('mat-slide-toggle')).toBeNull();
   });
 
   it('renders an option for every available language once the select opens', () => {

@@ -5,6 +5,8 @@
 // 1. Templates: literal text, literal text around interpolations, literal
 //    user-facing attributes (aria-label, placeholder, matTooltip, ...) and
 //    string literals that a binding displays (`[matTooltip]="x ? 'A' : 'B'"`).
+//    Angular's `number`, `date`, `percent` and `currency` pipes and `toFixed`
+//    also fail: they stay English after a language switch.
 //    Templates are parsed with Angular's own compiler, so control flow,
 //    structural directives and inline `template:` strings are all covered.
 // 2. TypeScript: string literals passed straight to the snackbar, the error
@@ -143,6 +145,12 @@ function checkTemplate({ file, source, offset }, report) {
   const { nodes, errors } = parseTemplate(source, file, { preserveWhitespaces: false });
   for (const e of errors ?? []) report(file, offset + e.span.start.line + 1, 'parse error', e.msg);
 
+  // LOCALE_ID is fixed at start-up, so these format as English in every language.
+  for (const m of source.matchAll(/(?<!\|)\|\s*(number|date|percent|currency)\b|\.toFixed\(/g)) {
+    const line = offset + source.slice(0, m.index).split('\n').length;
+    report(file, line, 'English-only format, use ppNumber, ppQuantity or ppDateTime', m[0]);
+  }
+
   const at = span => offset + span.start.line + 1;
   const visit = (list, inIcon) => {
     for (const node of list ?? []) {
@@ -212,8 +220,14 @@ function checkTypeScript(dir, report) {
     // A component that shows a datepicker provides the translated ones itself:
     // providing them at the root would pull the datepicker into the initial bundle.
     const datepicker = /^import\s*\{[^}]*\b(?:MatDatepickerModule|MatDatepickerToggle|MatDatepicker|MatDateRangePicker)\b[^}]*\}\s*from\s*'@angular\/material\/datepicker'/m.exec(ts);
-    if (datepicker && !ts.includes('provideDatepickerIntl()')) {
-      report(path, ts.slice(0, datepicker.index).split('\n').length, 'datepicker', 'add providers: [provideDatepickerIntl()] so the datepicker labels are translated');
+    if (datepicker && ts.includes('@Component(')) {
+      const line = ts.slice(0, datepicker.index).split('\n').length;
+      if (!ts.includes('provideDatepickerIntl()')) {
+        report(path, line, 'datepicker', 'add providers: [provideDatepickerIntl()] so the datepicker labels are translated');
+      }
+      if (!/imports:\s*\[[^\]]*\bPhoneDatepickerDirective\b/.test(ts)) {
+        report(path, line, 'datepicker', 'add PhoneDatepickerDirective to imports so the calendar fits a phone');
+      }
     }
     for (const { what, re } of TS_CHECKS) {
       for (const m of ts.matchAll(re)) {

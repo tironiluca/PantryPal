@@ -30,7 +30,7 @@ describe('EmptyStateComponent', () => {
 
   it('shows the title, message and projected actions', async () => {
     const el = await render();
-    expect(el.querySelector('h3')?.textContent).toBe('No items yet');
+    expect(el.querySelector('h2')?.textContent).toBe('No items yet');
     expect(el.querySelector('p')?.textContent).toBe('Start by adding your first pantry item');
     expect(el.querySelector('.empty-state__actions button.add')?.textContent).toBe('Add item');
   });

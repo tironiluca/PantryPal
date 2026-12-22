@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
 import { test, expect, openAuthenticated } from './fixtures';
+import { openSeeded } from './seed';
 
 // U1 (IMPLEMENTATION_PLAN.md): on a phone every screen is reachable from
 // visible navigation in at most two taps, and the current section is marked.
@@ -224,4 +225,17 @@ test.describe('navigation rail on a very short touch screen (700x300)', () => {
     const touchActions = await rail.getByRole('link').evaluateAll(els => els.map(e => getComputedStyle(e).touchAction));
     expect(touchActions).not.toContain('none');
   });
+});
+
+// The toolbar button is on every screen. Settings and Profile had copies of it.
+test('the toolbar has the only theme control, and it says what it does', async ({ authenticatedPage: page }) => {
+  await openSeeded(page, '/home/settings');
+  await expect(page.locator('html')).toHaveClass(/dark-theme/);
+  await expect(page.getByText(/dark theme/i)).toHaveCount(0);
+  await page.goto('/home/profile');
+  await expect(page.getByRole('heading', { name: 'Profile Settings' })).toBeVisible();
+  await expect(page.getByText(/dark theme/i)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await expect(page.locator('html')).toHaveClass(/light-theme/);
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
 });

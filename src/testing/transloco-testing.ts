@@ -1,4 +1,5 @@
 import { TranslocoService, TranslocoTestingModule, TranslocoTestingOptions } from '@jsverse/transloco';
+import { NumberFormatService } from '../app/core/services/number-format.service';
 import { PluralService } from '../app/core/services/plural.service';
 import en from '../assets/i18n/en.json';
 import it from '../assets/i18n/it.json';
@@ -51,8 +52,11 @@ export function fakeTransloco(lang: 'en' | 'it' = 'en'): TranslocoService {
 
 /** A PluralService over `transloco`, for the same specs. */
 export function fakePlural(transloco: TranslocoService = fakeTransloco()): PluralService {
+  const numberFormat = Object.create(NumberFormatService.prototype) as NumberFormatService & Record<string, unknown>;
+  Object.assign(numberFormat, { transloco, numbers: new Map(), dates: new Map() });
   const plural = Object.create(PluralService.prototype) as PluralService & Record<string, unknown>;
   plural['transloco'] = transloco;
+  plural['numberFormat'] = numberFormat;
   plural['rules'] = new Map();
   return plural;
 }

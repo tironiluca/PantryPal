@@ -56,20 +56,6 @@ describe('MealPlanService', () => {
         ['2026-06-01', '2026-06-07']
       );
     });
-
-    it('computes the first and last day of the given month', () => {
-      const service = bare();
-      const queryByUser = vi.fn(() => []);
-      service.db = { queryByUser, getRecipe: vi.fn() };
-
-      service.getPlanForMonth(2026, 1); // February 2026 (zero-indexed month)
-
-      expect(queryByUser).toHaveBeenCalledWith(
-        'meal_plans',
-        'date >= ? AND date <= ?',
-        ['2026-02-01', '2026-02-28']
-      );
-    });
   });
 
   describe('addMeal', () => {

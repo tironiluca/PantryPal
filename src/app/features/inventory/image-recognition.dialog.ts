@@ -11,10 +11,12 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { PluralService } from '../../core/services/plural.service';
+import { NumberPipe } from '../../shared/pipes/number.pipe';
 @Component({
   selector: 'pp-image-recognition-dialog',
   standalone: true,
   imports: [
+    NumberPipe,
     TranslocoModule,
     CommonModule,
     MatDialogModule,

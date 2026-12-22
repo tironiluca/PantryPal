@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "PantryPal",
-    "toggleTheme": "Cambia tema",
+    "useDarkTheme": "Passa al tema scuro",
+    "useLightTheme": "Passa al tema chiaro",
     "userMenu": "Menu utente",
     "storageUnavailable": "Archivio locale non disponibile",
     "storageUnavailableHint": "PantryPal non è riuscito ad avviare il database sul dispositivo in questo browser, quindi nulla di ciò che inserisci può essere salvato. Prova una versione aggiornata di Chrome, Edge, Firefox o Safari fuori dalla navigazione privata, poi ricarica.",
@@ -108,8 +109,6 @@
     "accountInfo": "Informazioni Account",
     "accountCreated": "Account Creato:",
     "lastSynced": "Ultima Sincronizzazione:",
-    "appSettings": "Impostazioni App",
-    "darkTheme": "Tema Scuro",
     "accountActions": "Azioni Account",
     "signOut": "Esci",
     "deleteAccount": "Elimina Account",
@@ -429,6 +428,7 @@
     "deductedPartial": "Completato — dedotti {{deducted}}, saltati {{skipped}} (unità incompatibili o scorta insufficiente)",
     "noIngredientsToDeduct": "Completato (nessun ingrediente da dedurre)",
     "addSlot": "Aggiungi {{ type }}",
+    "addOn": "Aggiungi un pasto {{ date }}",
     "addSlotOn": "Aggiungi {{ type }} il {{ date }}",
     "mealActions": "Azioni per {{ meal }}",
     "noMealsIn": "Nessun pasto pianificato per {{ month }}",
@@ -546,7 +546,6 @@
     "recipeSuggestions": "Prova a cucinare:"
   },
   "settings": {
-    "darkTheme": "Tema scuro",
     "language": "Lingua",
     "english": "English",
     "italian": "Italiano",

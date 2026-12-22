@@ -28,7 +28,7 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { PluralPipe } from '../../shared/pipes/plural.pipe';
-import { UnitPipe } from '../../shared/pipes/unit.pipe';
+import { QuantityPipe } from '../../shared/pipes/number.pipe';
 interface IngredientMapping {
   original: ParsedIngredient;
   matchResult: IngredientMappingResult;
@@ -40,7 +40,7 @@ interface IngredientMapping {
   selector: 'pp-recipe-import-dialog',
   standalone: true,
   imports: [
-    UnitPipe,
+    QuantityPipe,
     PluralPipe,
     TranslocoModule,
     ReactiveFormsModule,

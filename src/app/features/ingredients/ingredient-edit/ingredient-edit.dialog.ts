@@ -16,11 +16,12 @@ import { Ingredient } from '../../../core/models/ingredient.model';
 import { DataEventsService } from '../../../core/services/data-events.service';
 import { NutritionEditDialog } from '../nutrition-edit.dialog';
 import { NutritionService, NutritionData } from '../../../core/services/nutrition.service';
+import { NumberPipe } from '../../../shared/pipes/number.pipe';
 
 @Component({
   standalone: true,
   selector: 'pp-ingredient-edit',
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, MatChipsModule, MatDividerModule, TranslocoModule],
+  imports: [NumberPipe, CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, MatChipsModule, MatDividerModule, TranslocoModule],
   templateUrl: './ingredient-edit.dialog.html',
   styleUrls: ['./ingredient-edit.dialog.scss']
 })

@@ -10,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
 import { provideDatepickerIntl } from '../../core/services/transloco-datepicker-intl';
+import { PhoneDatepickerDirective } from '../../shared/directives/phone-datepicker.directive';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
@@ -43,6 +44,7 @@ interface Recipe {
     MatDatepicker,
     MatDatepickerInput,
     MatDatepickerToggle,
+    PhoneDatepickerDirective,
     MatCheckboxModule,
     TranslocoModule,
   ],

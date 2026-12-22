@@ -17,7 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-icon class="empty-state__icon" aria-hidden="true">{{ icon() }}</mat-icon>
-    <h3 class="empty-state__title">{{ title() }}</h3>
+    <h2 class="empty-state__title">{{ title() }}</h2>
     @if (message()) {
       <p class="empty-state__message">{{ message() }}</p>
     }

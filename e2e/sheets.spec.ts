@@ -134,6 +134,37 @@ test.describe('Sheets at 390 x 844 (U5)', () => {
     await expect(page.locator('.mat-calendar-period-button')).toContainText(/dic/i);
   });
 
+  test('the calendar opens as a centred dialog that fits a small phone, and Escape closes only it', async ({ authenticatedPage: page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openAuthenticated(page, '/home/inventory');
+    await openAddItem(page);
+    const sheet = page.locator('mat-dialog-container');
+    const expiry = sheet.getByTestId('expiry-input');
+    const calendar = page.locator('.mat-datepicker-dialog .mat-datepicker-content');
+
+    // Taps, like a finger: a mouse left over a calendar arrow shows its tooltip, which takes the first Escape.
+    await sheet.locator('mat-datepicker-toggle button').tap();
+    await expect(calendar).toBeVisible();
+    await expect(async () => {
+      const box = (await calendar.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(360);
+      expect(box.y + box.height).toBeLessThanOrEqual(640);
+    }).toPass();
+    // Material ignores Escape while the calendar is still animating open.
+    await expect(calendar).not.toHaveClass(/mat-datepicker-content-animating/);
+    await page.keyboard.press('Escape');
+    await expect(calendar).toBeHidden();
+    await expect(sheet).toBeVisible();
+
+    await sheet.locator('mat-datepicker-toggle button').tap();
+    await calendar.locator('.mat-calendar-next-button').tap();
+    await calendar.locator('.mat-calendar-body-cell').filter({ hasText: /^\s*15\s*$/ }).tap();
+    await expect(calendar).toBeHidden();
+    await expect(expiry).toHaveValue(/^\d{1,2}\/15\/\d{4}$/);
+  });
+
   test('text that is not a date blocks saving instead of dropping the expiry', async ({ authenticatedPage: page }) => {
     await openAuthenticated(page, '/home/inventory');
     await openAddItem(page);

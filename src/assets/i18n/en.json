@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "PantryPal",
-    "toggleTheme": "Toggle theme",
+    "useDarkTheme": "Switch to dark theme",
+    "useLightTheme": "Switch to light theme",
     "userMenu": "User menu",
     "storageUnavailable": "Local storage is unavailable",
     "storageUnavailableHint": "PantryPal could not start its on-device database in this browser, so nothing you enter can be saved. Try a current version of Chrome, Edge, Firefox or Safari outside private browsing, then reload.",
@@ -108,8 +109,6 @@
     "accountInfo": "Account Information",
     "accountCreated": "Account Created:",
     "lastSynced": "Last Synced:",
-    "appSettings": "App Settings",
-    "darkTheme": "Dark Theme",
     "accountActions": "Account Actions",
     "signOut": "Sign Out",
     "deleteAccount": "Delete Account",
@@ -429,6 +428,7 @@
     "deductedPartial": "Marked as complete — deducted {{deducted}}, skipped {{skipped}} (unit mismatch or low stock)",
     "noIngredientsToDeduct": "Marked as complete (no ingredients to deduct)",
     "addSlot": "Add {{ type }}",
+    "addOn": "Add a meal on {{ date }}",
     "addSlotOn": "Add {{ type }} on {{ date }}",
     "mealActions": "Actions for {{ meal }}",
     "noMealsIn": "No meals planned for {{ month }}",
@@ -546,7 +546,6 @@
     "recipeSuggestions": "Try cooking:"
   },
   "settings": {
-    "darkTheme": "Dark theme",
     "language": "Language",
     "english": "English",
     "italian": "Italian",

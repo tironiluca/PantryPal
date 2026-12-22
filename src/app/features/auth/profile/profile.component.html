@@ -111,33 +111,15 @@
 
           <div class="info-row">
             <span class="info-label">{{ t('auth.accountCreated') }}</span>
-            <span class="info-value">{{ profile()?.createdAt | date: 'medium' }}</span>
+            <span class="info-value">{{ profile()?.createdAt | ppDateTime }}</span>
           </div>
 
           @if (profile()?.lastSyncAt) {
             <div class="info-row">
               <span class="info-label">{{ t('auth.lastSynced') }}</span>
-              <span class="info-value">{{ profile()?.lastSyncAt | date: 'medium' }}</span>
+              <span class="info-value">{{ profile()?.lastSyncAt | ppDateTime }}</span>
             </div>
           }
-        </div>
-
-        <mat-divider class="section-divider"></mat-divider>
-
-        <!-- App Settings -->
-        <div class="app-settings">
-          <h2>{{ t('auth.appSettings') }}</h2>
-
-          <div class="setting-row">
-            <div class="setting-label">
-              <mat-icon>dark_mode</mat-icon>
-              <span>{{ t('auth.darkTheme') }}</span>
-            </div>
-            <mat-slide-toggle
-              [checked]="theme.mode() === 'dark'"
-              (change)="theme.set($event.checked ? 'dark' : 'light')"
-            ></mat-slide-toggle>
-          </div>
         </div>
 
         <mat-divider class="section-divider"></mat-divider>
@@ -169,6 +151,7 @@
       </mat-card-content>
     </mat-card>
   } @else {
+    <h1 class="pp-visually-hidden">{{ t('auth.profile') }}</h1>
     <!-- No profile: the request failed or the users row is missing. Never a blank page (U2). -->
     <mat-card class="profile-card">
       <pp-empty-state icon="cloud_off" [title]="t('auth.profileLoadFailed')" [message]="t('auth.profileLoadFailedHint')">

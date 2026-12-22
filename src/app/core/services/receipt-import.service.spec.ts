@@ -5,7 +5,7 @@ import { Ingredient } from '../models/ingredient.model';
 import { ReceiptItem } from '../utils/receipt-parser';
 import { DataEvent, DataEventsService } from './data-events.service';
 import { DbService } from './db.service';
-import { ReceiptImportService } from './receipt-import.service';
+import { DuplicateReceiptError, ReceiptImportService } from './receipt-import.service';
 
 const ME = 'user-1';
 const AT = '2026-01-01T00:00:00.000Z';
@@ -29,23 +29,37 @@ describe('ReceiptImportService (real SQLite schema)', () => {
     insertRow(db, 'ingredients', { id: 'milk', name: 'Milk', ...own });
     insertRow(db, 'ingredients', { id: 'shared', name: 'Eggs', ...own, userId: 'user-2' });
     insertRow(db, 'inventory', {
-      id: 'old-milk', ingredientId: 'milk', quantity: 2, unit: 'l',
-      minRestock: 1, expiry: '2027-01-01', location: 'fridge', ...own,
+      id: 'old-milk',
+      ingredientId: 'milk',
+      quantity: 2,
+      unit: 'l',
+      minRestock: 1,
+      expiry: '2027-01-01',
+      location: 'fridge',
+      ...own,
     });
     service = TestBed.inject(ReceiptImportService);
     events = [];
-    TestBed.inject(DataEventsService).on('inventory', 'ingredients').subscribe(event => events.push(event));
+    TestBed.inject(DataEventsService)
+      .on('inventory', 'ingredients')
+      .subscribe(event => events.push(event));
   });
 
   it('creates new owned stock without changing old batches and reuses an exact owned ingredient', () => {
     expect(service.importItems([item(' milk ', 3), item('Rice'), item('RICE', 2)], ME)).toBe(3);
     const rows = stock();
     expect(rows.find(row => row.id === 'old-milk')).toMatchObject({
-      quantity: 2, unit: 'l', expiry: '2027-01-01', location: 'fridge',
+      quantity: 2,
+      unit: 'l',
+      expiry: '2027-01-01',
+      location: 'fridge',
     });
-    expect(rows.filter(row => row.ingredientId === 'milk' && row.id !== 'old-milk'))
-      .toMatchObject([{ quantity: 3, unit: 'pcs', userId: ME, expiry: null, barcode: null }]);
-    const rice = db.queryByUser<Ingredient>('ingredients').filter(ingredient => ingredient.name === 'Rice');
+    expect(rows.filter(row => row.ingredientId === 'milk' && row.id !== 'old-milk')).toMatchObject([
+      { quantity: 3, unit: 'pcs', userId: ME, expiry: null, barcode: null },
+    ]);
+    const rice = db
+      .queryByUser<Ingredient>('ingredients')
+      .filter(ingredient => ingredient.name === 'Rice');
     expect(rice).toHaveLength(1);
     expect(rows.filter(row => row.ingredientId === rice[0].id)).toHaveLength(2);
     expect(events.map(event => event.table)).toEqual(['ingredients', 'inventory']);
@@ -57,8 +71,11 @@ describe('ReceiptImportService (real SQLite schema)', () => {
     service.importItems([item('Eggs')], ME);
     const newStock = stock().find(row => row.id !== 'old-milk')!;
     expect(newStock.ingredientId).not.toBe('shared');
-    expect(db.queryByUser<Ingredient>('ingredients').find(ingredient => ingredient.id === newStock.ingredientId))
-      .toMatchObject({ name: 'Eggs', userId: ME });
+    expect(
+      db
+        .queryByUser<Ingredient>('ingredients')
+        .find(ingredient => ingredient.id === newStock.ingredientId)
+    ).toMatchObject({ name: 'Eggs', userId: ME });
   });
 
   it('rejects invalid quantities, empty selections and an account change before writing', () => {
@@ -73,11 +90,60 @@ describe('ReceiptImportService (real SQLite schema)', () => {
     const original = db.createInventoryItem.bind(db);
     vi.spyOn(db, 'createInventoryItem')
       .mockImplementationOnce(original)
-      .mockImplementationOnce(() => { throw new Error('write failed'); });
+      .mockImplementationOnce(() => {
+        throw new Error('write failed');
+      });
     expect(() => service.importItems([item('Rice'), item('Flour')], ME)).toThrow('write failed');
     expect(stock()).toHaveLength(1);
-    expect(db.queryByUser<Ingredient>('ingredients').map(ingredient => ingredient.name).sort())
-      .toEqual(['Eggs', 'Milk']);
+    expect(
+      db
+        .queryByUser<Ingredient>('ingredients')
+        .map(ingredient => ingredient.name)
+        .sort()
+    ).toEqual(['Eggs', 'Milk']);
     expect(events).toEqual([]);
+  });
+
+  it('detects the same file or equivalent text, including after removing all imported lots', () => {
+    const file = 'a'.repeat(64);
+    const text = 'b'.repeat(64);
+    service.importItems([item('Rice'), item('Flour')], ME, { file, text });
+    expect(service.isDuplicate({ file })).toBe(true);
+    expect(service.isDuplicate({ text })).toBe(true);
+    expect(service.isDuplicate({ file: 'c'.repeat(64) })).toBe(false);
+    const imported = stock().filter(row => row.id !== 'old-milk');
+    imported.forEach(row => db.softDelete('inventory', row.id));
+    expect(stock()).toHaveLength(1);
+    expect(() => service.importItems([item('Rice')], ME, { text })).toThrow(DuplicateReceiptError);
+    expect(stock()).toHaveLength(1);
+  });
+
+  it("does not mistake another household member's synced receipt for the user's own", () => {
+    const file = 'a'.repeat(64);
+    insertRow(db, 'inventory', {
+      id: `inv-rcpt-${file}-none-user-2-0`,
+      ingredientId: 'shared',
+      quantity: 1,
+      unit: 'pcs',
+      minRestock: 0,
+      ...own,
+      userId: 'user-2',
+    });
+    expect(service.isDuplicate({ file })).toBe(false);
+    expect(service.importItems([item('Eggs')], ME, { file })).toBe(1);
+    expect(service.isDuplicate({ file })).toBe(true);
+  });
+
+  it('records a fingerprint only if the whole stock transaction commits', () => {
+    const fingerprint = { text: 'b'.repeat(64) };
+    const original = db.createInventoryItem.bind(db);
+    vi.spyOn(db, 'createInventoryItem')
+      .mockImplementationOnce(original)
+      .mockImplementationOnce(() => {
+        throw new Error('write failed');
+      });
+    expect(() => service.importItems([item('Rice'), item('Flour')], ME, fingerprint)).toThrow();
+    expect(service.isDuplicate(fingerprint)).toBe(false);
+    expect(service.importItems([item('Rice')], ME, fingerprint)).toBe(1);
   });
 });

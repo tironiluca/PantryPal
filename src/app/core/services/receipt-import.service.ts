@@ -1,5 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Ingredient } from '../models/ingredient.model';
+import { InventoryItem } from '../models/inventory.model';
+import {
+  ReceiptFingerprint,
+  receiptIdPatterns,
+  receiptInventoryId,
+  validFingerprint,
+} from '../utils/receipt-fingerprint';
 import {
   MAX_RECEIPT_ITEMS,
   ReceiptItem,
@@ -9,6 +16,8 @@ import {
 import { DataEventsService } from './data-events.service';
 import { DbService } from './db.service';
 
+export class DuplicateReceiptError extends Error {}
+
 @Injectable({ providedIn: 'root' })
 export class ReceiptImportService {
   private db = inject(DbService);
@@ -17,8 +26,24 @@ export class ReceiptImportService {
   /** Match only owned ingredients, never silently change another household member's data. */
   ownIngredients(): Ingredient[] {
     const userId = this.db.getCurrentUserId();
-    return this.db.queryByUser<Ingredient>('ingredients')
+    return this.db
+      .queryByUser<Ingredient>('ingredients')
       .filter(ingredient => (ingredient.userId ?? null) === userId);
+  }
+
+  /** Detect receipts in the current account, including synced/deleted batches. */
+  isDuplicate(fingerprint: ReceiptFingerprint): boolean {
+    const patterns = receiptIdPatterns(fingerprint);
+    if (!patterns.length) return false;
+    const userId = this.db.getCurrentUserId();
+    return this.db
+      .queryByUser<InventoryItem>(
+        'inventory',
+        '(' + patterns.map(() => 'id LIKE ?').join(' OR ') + ')',
+        patterns,
+        true
+      )
+      .some(row => (row.userId ?? null) === userId);
   }
 
   /**
@@ -26,9 +51,14 @@ export class ReceiptImportService {
    * batches (and their expiry dates, locations and barcodes). No raw receipt
    * content or prices are written to the database.
    */
-  importItems(items: readonly ReceiptItem[], expectedUserId: string | null): number {
+  importItems(
+    items: readonly ReceiptItem[],
+    expectedUserId: string | null,
+    fingerprint: ReceiptFingerprint = {}
+  ): number {
     if (
       this.db.getCurrentUserId() !== expectedUserId ||
+      !validFingerprint(fingerprint) ||
       items.length === 0 ||
       items.length > MAX_RECEIPT_ITEMS ||
       items.some(item => !validReceiptItem(item))
@@ -40,13 +70,15 @@ export class ReceiptImportService {
     let createdIngredients = false;
 
     this.db.transaction(() => {
+      // Repeat the check inside the stock transaction: a later import cannot race a review.
+      if (this.isDuplicate(fingerprint)) throw new DuplicateReceiptError();
       const byName = new Map(
         this.ownIngredients()
           .sort((a, b) => a.id.localeCompare(b.id))
           .map(ingredient => [normalizedReceiptName(ingredient.name), ingredient.id])
       );
 
-      for (const item of items) {
+      for (const [index, item] of items.entries()) {
         const name = item.name.trim().replace(/\s+/g, ' ');
         const key = normalizedReceiptName(name);
         let ingredientId = byName.get(key);
@@ -65,7 +97,7 @@ export class ReceiptImportService {
         }
 
         this.db.createInventoryItem({
-          id: `inv-${crypto.randomUUID()}`,
+          id: receiptInventoryId(fingerprint, expectedUserId, index),
           ingredientId,
           quantity: item.quantity,
           unit: item.unit,

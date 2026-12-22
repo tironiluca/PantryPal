@@ -31,6 +31,7 @@ function makeDb(overrides: Record<string, any> = {}) {
     getHouseholdBackfill: vi.fn(() => []),
     clearHouseholdBackfill: vi.fn(),
     pruneSyncLog: vi.fn(),
+    claimDemoIngredient: vi.fn(),
     execBatch: vi.fn().mockResolvedValue(undefined),
     logSync: vi.fn(),
     query: vi.fn(() => []),
@@ -163,6 +164,22 @@ describe('SyncService', () => {
       expect(result.pushedCount).toBe(1);
       expect(result.success).toBe(true);
       expect(service.syncStatus()).toBe('success');
+    });
+
+    it('gives the demo ingredient the account\'s own id before anything is pushed, and reloads the lists', async () => {
+      const service = bare();
+      service.auth = { isAuthenticated: () => true, getCurrentUserId: () => 'user-1' };
+      const steps: string[] = [];
+      service.db = makeDb({
+        claimDemoIngredient: vi.fn((userId: string) => { steps.push(`claim ${userId}`); return true; }),
+        getChangedRecords: vi.fn((table: string) => { steps.push(`read ${table}`); return []; }),
+      });
+      service.supabase = { from: vi.fn(() => supabaseTable()) };
+
+      await service.syncNow();
+
+      expect(steps.slice(0, 2)).toEqual(['claim user-1', 'read ingredient_categories']);
+      expect(service.dataEvents.emit.mock.calls).toEqual([['ingredients', 'sync'], ['inventory', 'sync'], ['recipe_ingredients', 'sync']]);
     });
 
     it('pushes a child-table record without a user_id column', async () => {

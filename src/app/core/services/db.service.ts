@@ -45,6 +45,9 @@ export const HOUSEHOLD_SHARED_TABLES: ReadonlySet<string> = new Set([
 export const SHARED_ROW_READ_ONLY_MESSAGE =
   'This item belongs to another household member, so only they can change it.';
 
+/** The ingredient every new device starts with. claimDemoIngredient() gives it an id of the account's own before it syncs. */
+export const DEMO_INGREDIENT_ID = 'ing-eggs';
+
 /** Pseudo-table names in sync_state that remember the household member set and members to backfill. */
 const HOUSEHOLD_STATE_KEY = '_household_members';
 const HOUSEHOLD_BACKFILL_KEY = '_household_backfill';
@@ -157,7 +160,7 @@ export class DbService {
       this.migrate();
       // seed minimal ingredient to demo
       if (this.query<any>('SELECT * FROM ingredients').length === 0) {
-        this.exec("INSERT INTO ingredients (id, name, categoryId) VALUES (?,?,?)", ['ing-eggs', 'Eggs', 'cat-fridge']);
+        this.exec("INSERT INTO ingredients (id, name, categoryId) VALUES (?,?,?)", [DEMO_INGREDIENT_ID, 'Eggs', 'cat-fridge']);
       }
       // Mark initialized only after all async work succeeds
       this.initialized = true;
@@ -1342,6 +1345,43 @@ export class DbService {
 
     this.execBatch(statements);
     console.log(`Migrated local data to user ${userId}`);
+  }
+
+  /**
+   * Give the demo ingredient an id of this account's own before it is first pushed.
+   *
+   * Server ids are shared by all accounts, so only the first account to push `ing-eggs` could own
+   * it. Row-level security refused every other account's whole ingredient push, and kept refusing.
+   * The new id is the same on each of the account's devices, so they do not add an "Eggs" each.
+   * A row that was already pushed belongs to this account and keeps its id.
+   * @returns true when ids changed, so open lists must reload
+   */
+  claimDemoIngredient(userId: string): boolean {
+    const unsynced = this.query('SELECT id FROM ingredients WHERE id = ? AND userId = ? AND syncedAt IS NULL', [DEMO_INGREDIENT_ID, userId]);
+    if (unsynced.length === 0) return false;
+
+    const from = DEMO_INGREDIENT_ID;
+    const to = `${DEMO_INGREDIENT_ID}-${userId}`;
+    const now = new Date().toISOString();
+    this.transaction(() => {
+      if (this.query('SELECT id FROM ingredients WHERE id = ?', [to]).length > 0) {
+        this.exec('DELETE FROM ingredients WHERE id = ?', [from]);
+      } else {
+        this.exec('UPDATE ingredients SET id = ? WHERE id = ?', [to, from]);
+      }
+      this.exec('UPDATE inventory SET ingredientId = ?, updatedAt = ? WHERE ingredientId = ? AND userId = ?', [to, now, from, userId]);
+      // The ingredient is part of this table's key: a row that was already pushed has to be deleted there and added again.
+      this.exec(
+        `INSERT OR IGNORE INTO recipe_ingredients (recipeId, ingredientId, quantity, unit, userId, version, isDeleted, createdAt, updatedAt)
+         SELECT recipeId, ?, quantity, unit, userId, 1, isDeleted, createdAt, ? FROM recipe_ingredients WHERE ingredientId = ? AND userId = ?`,
+        [to, now, from, userId]
+      );
+      this.exec('DELETE FROM recipe_ingredients WHERE ingredientId = ? AND userId = ? AND syncedAt IS NULL', [from, userId]);
+      this.exec('UPDATE recipe_ingredients SET isDeleted = 1, updatedAt = ? WHERE ingredientId = ? AND userId = ?', [now, from, userId]);
+      // A housemate's own `ing-eggs` was skipped as a conflict with this row: read the table again from the start.
+      this.exec("UPDATE sync_state SET pullCursor = ? WHERE userId = ? AND tableName = 'ingredients'", [new Date(0).toISOString(), userId]);
+    });
+    return true;
   }
 
   private assertAllowedTable(table: string): void {

@@ -76,14 +76,14 @@ These cannot be done from the repository. Until they are, the related features s
 | A7 Headers | **Done**; CSP report-only | The policy has no report endpoint, so violations appear only in each browser's console. Enforcing it needs a manual pass over OCR, image recognition and recipe import (or a `report-to` endpoint) first |
 | B10 Meal of the Day link | **Done 2026-12-15** | Link fixed. An e2e test clicks the button and asserts the URL: it fails on the old link and passes on the fix |
 | U9 Palette and tokens | **Done 2026-11-18** | VS Code-style dark theme, dark by default. `npm run lint` now runs `scripts/check-theme.mjs` (no raw colours, no `light-dark()`, defined variables only, 70 contrast pairs, bar colours in sync). Checked locally with lint, unit tests, build and Playwright, plus a screen-by-screen pass in both themes; CI has not run on it yet. The screens not rendered are listed in U9 |
-| U1 Phone navigation | **Phone bar done 2026-12-15; rail done 2026-12-16** | Owner chose Pantry-first. The bar, More menu, Profile under `/home` and the wordmark link are done, with an e2e test at 390 px. From 600 px a navigation rail on the left replaces the bottom bar, with e2e tests at 599/600 px, 1280 px and 844×390 and a no-sideways-scroll sweep. One theme control is not done |
+| U1 Phone navigation | **Phone bar done 2026-12-15; rail done 2026-12-16** | Owner chose Pantry-first. The bar, More menu, Profile under `/home` and the wordmark link are done, with an e2e test at 390 px. From 600 px a navigation rail on the left replaces the bottom bar, with e2e tests at 599/600 px, 1280 px and 844×390 and a no-sideways-scroll sweep. The toolbar has the only theme control (2026-12-22) |
 | U2 Dead ends | **Done 2026-12-15** | Shared `pp-empty-state` with actions on every list screen. Profile has an error state. Cart tells "pantry empty" apart from "nothing to buy". Dialogs have `role="dialog"` again |
 | U3 Status and feedback | **Done 2026-12-15** | Background sync is quiet. Error toasts say what failed without raw server text. The sync badge updates, and the button is labelled. Toasts clear the bar, and the FABs move up for them |
 | U4 Phone list screens | **Done 2026-12-15** | Page header, filter bar and FAB menu are shared. At 390 px the controls above the list went from 555 to 139 px, and the FAB never covers a card action. Desktop is unchanged |
-| U5 Sheets and forms | **Done 2026-12-15** | No sheet clips its first label. One Escape closes an untouched add-item sheet. Every datepicker follows the app language (Italian: dd/mm/yyyy, Monday first) and reads typed dates in that order. The add-item expiry uses it. The OCR date order is a follow-up (see U5) |
+| U5 Sheets and forms | **Done 2026-12-15** | No sheet clips its first label. One Escape closes an untouched add-item sheet. Every datepicker follows the app language (Italian: dd/mm/yyyy, Monday first) and reads typed dates in that order. The add-item expiry uses it. Scanned expiry dates are read in the right order (2026-12-22) |
 | U6 Meal-plan calendar on phones | **Done 2026-12-15** | Phones open on a new week view with every day listed. Day and month names follow the app language, and the week starts where the locale starts it (Monday for Italian). Every toolbar control is labelled. The weekly shopping list's "this week" follows the same week start |
 | U7 Copy and i18n | **Done 2026-12-16** | An Italian session shows no English on any `/home` screen, the account menu, the toasts or the page titles. `npm run lint` (CI) fails on new literal UI text, a key missing from either language, mismatched `{{ params }}` or an unknown key. Plurals, unit labels, plain reminder copy, and the language survives a quick reload |
-| U8 Accessibility | **Done 2026-12-16** | axe reports no serious or critical issue on any `/home` screen or edit dialog, in both themes, on Desktop Chrome and a new `mobile` (Pixel 7) Playwright project, with seeded data. Cards, meal slots and cart items are reachable with Tab and work with Enter or Space. The template lint rules for clickable elements are errors again. A manual screen-reader pass (F9) remains |
+| U8 Accessibility | **Done 2026-12-16** | axe reports no serious or critical issue on any `/home` screen or edit dialog, in both themes, on Desktop Chrome and a new `mobile` (Pixel 7) Playwright project, with seeded data. Cards, meal slots and cart items are reachable with Tab and work with Enter or Space. The template lint rules for clickable elements are errors again. The month grid works by keyboard, every screen has one `h1`, and the signed-out screens are scanned (2026-12-22). A manual screen-reader pass (F9) remains |
 | U0 Shared primitives | **Mostly done through U1-U8** | Page header, empty state, filter bar and FAB menu are shared (U2, U4). The tests are in place: the `mobile` project and the axe gate (U8), and the navigation e2e (U1, URLs and the current tab). The rail from 600 px is done (U1); `AppShellComponent` is not: the bar and the rail live in `HomeComponent` |
 
 ### Bugs found and fixed during the pass (not in the original review)
@@ -527,7 +527,7 @@ U5 can land at any point.
 
 ### U1. Phone navigation is hidden - P1, Local
 
-**Status: Phone bar done 2026-12-15. Rail from 600 px done 2026-12-16 (owner go-ahead the same day). The single theme control is not done.**
+**Status: Phone bar done 2026-12-15. Rail from 600 px done 2026-12-16 (owner go-ahead the same day). Single theme control done 2026-12-22.**
 
 **Decision (owner, 2026-12-15):** "Pantry-first". The phone tabs are Inventory, Recipes, Meal plan and Cart. Ingredients, Nutrition, Settings and Profile sit under More. The Cart page is titled "Cart" ("Carrello"), matching its tab. The meal-plan list keeps "Shopping List from Meal Plan".
 
@@ -571,7 +571,7 @@ U5 can land at any point.
   - `home.component.spec.ts` covers the tab split, the More highlight and the document flag.
 - **Not done:**
   - ~~the navigation rail at 600 px and up~~ Done 2026-12-16, see below;
-  - keeping only one theme control;
+  - ~~keeping only one theme control~~ Done 2026-12-22: the toolbar button. It is one tap from every screen and the only one that works signed out. It is labelled with what it does ("Switch to light theme"). The switches in Settings and Profile are gone;
   - the shared `AppShellComponent` primitive (U0). The bar and the rail live in `HomeComponent` for now.
   - while a toast shows, it overlaps the lower FABs on phones. It clears the bar, but toast and FAB placement belongs to U3 and U4.
 
@@ -756,7 +756,7 @@ U5 can land at any point.
 - **Drag handle.** It sat at the sheet's left edge because it restyled Material's absolutely positioned `::before`, which Material uses for its forced-colors outline. It now lives on `::after`, centred.
 - **Tests.** `e2e/sheets.spec.ts` at 390 px, with an en-US browser in New York: labels on four sheets, one-press Escape, suggestions and Escape order, the Italian round trip (typed, saved, reopened, Monday-first calendar) and invalid text. Against the old code, 4 of the 5 fail; the typing test is a guard. Unit specs cover the adapter in en, en-GB and it, and the sheet's suggestions and expiry.
 
-**Found, not fixed (follow-up):** `OcrService.extractExpiry()` reads every `nn/nn/yyyy` label as month first, so an Italian "05/12/2026" becomes 12 May and "31/12/2026" is rejected. A label's order depends on the product's market, not the app language. Use day first when the first number is over 12, month first when the second is, and the app locale otherwise. It also compares UTC midnight with "now", so a label that expires today is rejected.
+**Scanned expiry dates (found in U5, fixed 2026-12-22).** `OcrService.extractExpiry()` read every `nn/nn/yyyy` label as month first, so an Italian "05/12/2026" became 12 May and "31/12/2026" was rejected. A label's order depends on the product's market, not the app language, so the numbers decide when they can: a number over 12 is the day. An ambiguous date follows the app locale's order (`LocaleDateAdapter.dateOrder()`). The range check counts local calendar days, so a label that expires today is accepted. Still open: only the first date on a label is read, so one that prints the packing date first is not recognised.
 
 **Also noticed during U5 (not fixed):**
 - **The calendar on phones** opens as a popup over the sheet header at 360 px. Typing a date now brings up the text keyboard, where the native input opened a picker. Consider `touchUi` under 600 px (U6).
@@ -792,7 +792,7 @@ U5 can land at any point.
 **Not done here:**
 - Meal-type labels ("DINNER"), the "Meal added to plan!" toast and the meal cards' action labels are still English in Italian. They are part of the U7 sweep.
 - The datepicker's `touchUi` on phones (noted in U5) is unchanged.
-- `MealPlanService.getPlanForMonth()` has no callers left.
+- ~~`MealPlanService.getPlanForMonth()` has no callers left.~~ Removed 2026-12-22.
 - In the month grid on a phone, a meal shows only its first letter. The week view is the readable view there.
 
 ### U7. Copy and i18n - P2, Local
@@ -867,7 +867,7 @@ These appeared in English in the Italian session, as did the household descripti
 
 **Not done here:**
 - **Voice commands are English-only.** The parser matches English phrases, so the overlay's suggestions stay English, and the Italian prompt says "Prova a dire (in inglese):". The help list logged to the console is English.
-- **Number formats.** Numbers use "." as the decimal separator in both languages: Angular's `number` pipe runs on the default `en-US` locale, and quantities use `toFixed`. Italian should use ",". This needs the Italian locale data and a `LOCALE_ID` that follows the language.
+- ~~**Number formats.**~~ Done 2026-12-22. `ppNumber`, `ppQuantity` and `ppDateTime` (`shared/pipes/number.pipe.ts`, `NumberFormatService`) format with `Intl` in the active language: "1,5 L", "5 dic 2026, 14:30". Angular's `number` and `date` pipes use a `LOCALE_ID` fixed at start-up, so the i18n check now rejects them, and `toFixed`, in templates. PDF and CSV exports use the same quantities. The Profile dates were English in Italian too; the seeded walk had not seen them, because the seed had no profile row.
 - **User data is not translated.** This covers ingredient and recipe names, including the demo "Eggs". An imported recipe without instructions saves "No instructions available" in the language active at import time.
 - **Household load error.** Its text is fixed when the load fails. It changes language on the next retry, not on a language switch.
 - **Limits of the guard.** Dynamic keys (`'mealPlan.' + type`) cannot be checked statically. English built in TypeScript outside the checked calls is not caught: the diet advice was found by a sweep, not by the guard. The seeded walk covers what renders with that data.
@@ -946,10 +946,11 @@ These appeared in English in the Italian session, as did the household descripti
 
 **Not done here:**
 - **A manual screen-reader pass** (F9). axe checks names, roles and contrast. It does not check reading order or announcements.
-- **Headings.** Nutrition, Settings, Meal of the Day and the shopping list have no page heading (`h1`/`h2`), only card titles. axe counts this as best practice, not WCAG, so the gate does not check it.
-- **Auth screens.** Login, register and password reset are outside `/home` and are not scanned.
+- ~~**Headings.**~~ Done 2026-12-22. Every `/home` screen has one `h1` and skips no level, checked in `e2e/accessibility.spec.ts`. The meal plan, Meal of the Day and Settings name themselves in a visually hidden `h1`, since their layout does not repeat the page name.
+- ~~**Auth screens.**~~ Scanned since 2026-12-22, in both themes; axe found nothing.
+- **Profile (found 2026-12-22).** The scan's marker for this page matched "We couldn't load your profile", so only the error state had been checked. The seed now serves a profile row, and the real page passes.
 - **Duplicate tab stops.** A card's title button and its edit button do the same thing, so keyboard users pass two stops per card. The edit button stays, for pointer users who look for it.
-- **Month grid by keyboard.** A keyboard user cannot pick a day in the grid itself; "Add Meal" asks for the day instead. Arrow keys between days (a roving tabindex) would make the grid navigable with one Tab stop.
+- ~~**Month grid by keyboard.**~~ Done 2026-12-22. The grid is one Tab stop, on today. Arrow keys, Home, End, Page Up and Page Down move between days and months, as in the datepicker, and Enter plans a meal on the day. Planned meals keep their own Tab stops.
 - **Found here, fixed after U8: lists did not refresh after a sync.** The seeding spike showed it. After the first sync pulled a row, the header said "Last synced just now", but the open list still showed the old rows until the next navigation. On a new device the first screen looked empty until you moved away and back. Fixed under A1: the sync now emits a data event for each table it changes.
 
 ### U9. Colour palette and tokens - P1, Local
@@ -1157,14 +1158,14 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 824 tests in 65 spec files, run in CI on every push. The latest `npm run test:coverage` measured:
+- Unit suite: 1,010 tests in 76 spec files (2026-12-22), run in CI on every push. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 81.34% |
-  | Branches | 73.28% |
-  | Functions | 79.33% |
-  | Lines | 82% |
+  | Statements | 84.9% |
+  | Branches | 76.37% |
+  | Functions | 85% |
+  | Lines | 85.41% |
 
   The gate in `vitest.config.mts` is now 78/70/76/78 (statements/branches/functions/lines).
 - SQL: `scripts/test-supabase-sql.sh` runs 34 RLS and function checks for migration 004 on three schema starting points, in CI.

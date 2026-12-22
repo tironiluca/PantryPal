@@ -1177,14 +1177,14 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,105 tests in 83 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
+- Unit suite: 1,107 tests in 83 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 88.07% |
-  | Branches | 80.44% |
+  | Statements | 88.06% |
+  | Branches | 80.38% |
   | Functions | 87.33% |
-  | Lines | 88.64% |
+  | Lines | 88.63% |
 
   The gate in `vitest.config.mts` is now 78/70/76/78 (statements/branches/functions/lines).
 - SQL: `scripts/test-supabase-sql.sh` runs 34 RLS and function checks for migration 004 on three schema starting points, in CI.

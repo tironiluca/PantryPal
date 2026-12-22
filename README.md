@@ -34,6 +34,13 @@ Set `PLAYWRIGHT_CHROMIUM_PATH` to use an already-installed Chromium for `npm run
 - Vercel deploys `main` to production and supplies the real `SUPABASE_URL`/`SUPABASE_ANON_KEY`.
 - Commit `package-lock.json` whenever dependencies change; CI uses `npm ci`.
 
+## Contributing
+
+Contributions are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md) and the issues labelled
+[`good first issue`](https://github.com/tironiluca/PantryPal/labels/good%20first%20issue) or
+[`help wanted`](https://github.com/tironiluca/PantryPal/labels/help%20wanted). For questions see [SUPPORT.md](SUPPORT.md), and report
+vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
 ## Notes
 
 - Recipe import fetches pages through third-party CORS proxies, which can log the requested URL. Don't import private or authenticated URLs. See `IMPLEMENTATION_PLAN.md` (A4) for the planned first-party proxy.

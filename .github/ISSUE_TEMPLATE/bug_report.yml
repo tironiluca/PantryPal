@@ -1,0 +1,58 @@
+name: Bug report
+description: Something does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. **Security problems do not go here**: report them privately as
+        [SECURITY.md](https://github.com/tironiluca/PantryPal/blob/main/SECURITY.md) describes.
+
+        Please leave out real names, e-mail addresses, keys and tokens, in the text and in screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected to see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Say if you were signed in, and if the device was offline.
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Pantry (inventory)
+        - Ingredients
+        - Recipes
+        - Meal plan
+        - Shopping list and cart
+        - Nutrition
+        - Household sharing
+        - Sync and offline use
+        - Sign-in and account
+        - Settings, backup and language
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, device and app language.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or console output
+      description: Remove any key, token or personal data first.
+      render: text

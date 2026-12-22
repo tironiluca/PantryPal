@@ -1,0 +1,32 @@
+name: Feature request
+description: Something the app does not do yet.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look at the [plan](https://github.com/tironiluca/PantryPal/blob/main/IMPLEMENTATION_PLAN.md) first: it may already be there.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you want to do in the kitchen or at the shop, and what you do today without it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: How it would work. Screens and examples help; implementation details are optional.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to work on this myself (see CONTRIBUTING.md).

@@ -1,4 +1,4 @@
-import { Component, inject, computed, signal } from '@angular/core';
+import { Component, inject, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { RouterLink } from '@angular/router';
@@ -24,6 +24,7 @@ import { DataEventsService } from '../../../core/services/data-events.service';
     TranslocoModule,
   ],
   templateUrl: './sync-status.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./sync-status.component.scss'],
 })
 export class SyncStatusComponent {

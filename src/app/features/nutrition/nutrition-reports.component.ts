@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,6 +13,7 @@ import { NumberPipe } from '../../shared/pipes/number.pipe';
   standalone: true,
   imports: [NumberPipe, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule, TranslocoModule],
   templateUrl: './nutrition-reports.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./nutrition-reports.component.scss']
 })
 export class NutritionReportsComponent {

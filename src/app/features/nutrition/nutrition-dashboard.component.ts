@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -40,6 +40,7 @@ import { NumberPipe } from '../../shared/pipes/number.pipe';
     DietAdviceComponent,
   ],
   templateUrl: './nutrition-dashboard.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./nutrition-dashboard.component.scss'],
 })
 export class NutritionDashboardComponent implements OnInit {

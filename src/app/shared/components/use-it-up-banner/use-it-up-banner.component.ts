@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,6 +13,7 @@ import { DataEventsService } from '../../../core/services/data-events.service';
   standalone: true,
   imports: [MatButtonModule, MatIconModule, MatChipsModule, RouterLink, TranslocoModule],
   templateUrl: './use-it-up-banner.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './use-it-up-banner.component.scss',
 })
 export class UseItUpBannerComponent implements OnInit {

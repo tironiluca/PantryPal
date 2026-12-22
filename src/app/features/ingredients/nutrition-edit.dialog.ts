@@ -1,4 +1,4 @@
-import { Component, inject, Inject, signal } from '@angular/core';
+import { Component, inject, Inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -45,6 +45,7 @@ interface SearchResult {
     TranslocoModule,
   ],
   templateUrl: './nutrition-edit.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./nutrition-edit.dialog.scss']
 })
 export class NutritionEditDialog {

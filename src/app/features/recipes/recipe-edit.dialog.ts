@@ -1,4 +1,4 @@
-import { Component, Inject, inject, signal, OnInit } from '@angular/core';
+import { Component, Inject, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -43,6 +43,7 @@ interface Ingredient {
     TranslocoModule,
   ],
   templateUrl: './recipe-edit.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./recipe-edit.dialog.scss'],
 })
 export class RecipeEditDialog implements OnInit {

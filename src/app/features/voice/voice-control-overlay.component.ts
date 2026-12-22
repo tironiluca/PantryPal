@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 
@@ -26,6 +26,7 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
   ],
   templateUrl: './voice-control-overlay.component.html',
   styleUrls: ['./voice-control-overlay.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class VoiceControlOverlayComponent implements OnInit {

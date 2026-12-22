@@ -1,8 +1,9 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'pp-skeleton',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './skeleton.component.html',
 })
 export class SkeletonComponent {

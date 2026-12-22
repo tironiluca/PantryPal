@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -34,6 +34,7 @@ export const MIN_PASSWORD_LENGTH = 6;
     MatProgressSpinnerModule,
   ],
   templateUrl: './reset-password.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['../forgot-password/forgot-password.component.scss'],
 })
 export class ResetPasswordComponent {

@@ -1,4 +1,4 @@
-import { Component, inject, signal, DestroyRef, ViewChild } from '@angular/core';
+import { Component, inject, signal, DestroyRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -47,6 +47,7 @@ import { FabMenuComponent } from '../../shared/components/fab-menu/fab-menu.comp
     SkeletonComponent,
   ],
   templateUrl: './recipe-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./recipe-list.component.scss'],
 })
 export class RecipeListComponent {

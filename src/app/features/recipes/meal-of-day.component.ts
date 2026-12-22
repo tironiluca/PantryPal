@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { daysUntilExpiry } from '../../core/utils/expiry';
 
@@ -27,6 +27,7 @@ interface ScoredRecipe {
   selector: 'pp-meal-of-day',
   imports: [MatCardModule, MatChipsModule, MatIconModule, MatButtonModule, TranslocoModule, PluralPipe],
   templateUrl: './meal-of-day.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./meal-of-day.component.scss'],
 })
 export class MealOfDayComponent {

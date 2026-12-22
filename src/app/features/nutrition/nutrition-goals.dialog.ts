@@ -1,4 +1,4 @@
-import { Component, inject, Inject } from '@angular/core';
+import { Component, inject, Inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -26,6 +26,7 @@ import { NutritionService } from '../../core/services/nutrition.service';
     TranslocoModule,
   ],
   templateUrl: './nutrition-goals.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./nutrition-goals.dialog.scss'],
 })
 export class NutritionGoalsDialog {

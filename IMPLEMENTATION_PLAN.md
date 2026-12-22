@@ -453,7 +453,7 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | # | Feature | Why | Depends on |
 | --- | --- | --- | --- |
 | F1 | Invitation inbox and join-by-link | Sharing is unusable without it | B5, A2, A4 |
-| F2 | Sync status panel: last sync, pending count, errors, retry, conflict review | Users cannot tell whether data is safe. U3 fixes the indicator and toast noise first | A1, U3 |
+| F2 | Sync status panel: last sync, pending count, errors, retry, conflict review. **Done 2026-12-22 except conflict review**, see below | Users cannot tell whether data is safe. U3 fixes the indicator and toast noise first | A1, U3 |
 | F3 | Shared shopping list with live check-off | Strongest household use case | A1, A2 |
 | F4 | Expiry reminders via Web Push, not only while the app is open | Core pantry value; polling only runs in an open tab | A4 |
 | ~~F5~~ | ~~Data export and import (JSON backup), offered before account deletion~~ **Done 2026-12-22**, see below | Trust, portability, GDPR-style deletion | B6 |
@@ -462,6 +462,16 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | F8 | Barcode/label generation for homemade or bulk items | Original future enhancement, never built | - |
 | F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part (U8) is done 2026-12-16; a manual screen-reader pass remains | U8 |
 | F10 | Recipe scaling by servings and "cook this" inventory deduction preview | Builds on unit conversions | - |
+
+### F2: sync status (2026-12-22)
+
+A Sync card in Settings says whether everything is in the account, how many changes wait and in which area, what failed and why, and when the last complete sync was. The toolbar button still syncs in one tap; the toast after a failed sync now has a Details button that opens Settings.
+
+- **Reasons are sorted, not quoted:** no connection, refused by the server, sign-in expired, or unknown (`syncFailureReason()`). The server's own text only goes to the console and `sync_log`.
+- **A recipe counts as waiting while one of its ingredient lines is.** The lines are pushed separately, so the badge could show nothing waiting while a recipe had arrived without its ingredients.
+- **The last complete sync is stored per account on the device,** so it survives a reload. A sync in which any table failed does not move it.
+- **A sync stops at the first table when the server is out of reach.** `supabase-js` retries each read for about 7 seconds, so going on through every table showed "Syncing..." for over 40 seconds.
+- **Left out:** conflict review, which needs the version-checked upserts of A1.
 
 ### F5: backup and restore (2026-12-22)
 

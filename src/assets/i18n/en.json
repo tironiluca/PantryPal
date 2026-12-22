@@ -602,7 +602,7 @@
     "daysAgo": "d ago",
     "signInFirst": "Sign in to sync your data.",
     "offlineWillRetry": "You're offline. Changes will sync when you're back online.",
-    "incomplete": "Sync incomplete: {{count}} table(s) failed. It will retry.",
+    "incomplete": "Some changes didn't sync. PantryPal will try again.",
     "syncedCounts": "Synced: {{sent}} sent, {{received}} received",
     "upToDate": "Everything is up to date",
     "conflictsFound": "{{count}} conflict(s) found during sync",
@@ -618,7 +618,29 @@
       "one": "1 item migrated to your account!",
       "other": "{{ count }} items migrated to your account!"
     },
-    "migrationFailed": "Failed to migrate local data. Please contact support."
+    "migrationFailed": "Failed to migrate local data. Please contact support.",
+    "details": "Details",
+    "panel": {
+      "title": "Sync",
+      "allSaved": "Everything here is saved to your account.",
+      "waiting": {
+        "one": "1 change is only on this device so far.",
+        "other": "{{ count }} changes are only on this device so far."
+      },
+      "offline": "You're offline. Changes are kept on this device and sent when you're back online.",
+      "stopped": "The last sync didn't finish.",
+      "lastComplete": "Last complete sync: {{ time }}",
+      "never": "This device hasn't finished a sync yet.",
+      "general": "Sync",
+      "waitingIn": "{{ count }} waiting",
+      "notSynced": "Nutrition goals and logs are kept on this device only.",
+      "reason": {
+        "network": "Couldn't reach the server. It will try again.",
+        "refused": "The server refused the data. If this keeps happening, download a backup below.",
+        "signedOut": "Your sign-in has expired. Sign out and sign in again.",
+        "unknown": "Something went wrong. It will try again."
+      }
+    }
   },
   "voice": {
     "voiceCommands": "Voice commands",

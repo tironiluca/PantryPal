@@ -48,9 +48,13 @@ export const SHARED_ROW_READ_ONLY_MESSAGE =
 /** The ingredient every new device starts with. claimDemoIngredient() gives it an id of the account's own before it syncs. */
 export const DEMO_INGREDIENT_ID = 'ing-eggs';
 
-/** Pseudo-table names in sync_state that remember the household member set and members to backfill. */
+/**
+ * Pseudo-table names in sync_state: the household member set, members to backfill, and the last
+ * complete sync. They start with `_`, which keeps them apart from the pull cursors.
+ */
 const HOUSEHOLD_STATE_KEY = '_household_members';
 const HOUSEHOLD_BACKFILL_KEY = '_household_backfill';
+const LAST_COMPLETE_SYNC_KEY = '_last_complete_sync';
 
 /** English fallback for the app.persistenceUnavailable toast, used before translations load. */
 const PERSISTENCE_UNAVAILABLE_MESSAGE =
@@ -1146,9 +1150,25 @@ export class DbService {
   /** True once this device has stored any pull cursor for the user (i.e. synced with the new protocol). */
   hasSyncCursors(userId: string): boolean {
     return this.query<{ n: number }>(
-      'SELECT COUNT(*) AS n FROM sync_state WHERE userId = ? AND tableName NOT IN (?, ?)',
-      [userId, HOUSEHOLD_STATE_KEY, HOUSEHOLD_BACKFILL_KEY]
+      "SELECT COUNT(*) AS n FROM sync_state WHERE userId = ? AND substr(tableName, 1, 1) <> '_'",
+      [userId]
     )[0]?.n > 0;
+  }
+
+  /** When this device last finished a sync in which no table failed, or null. */
+  getLastCompleteSync(userId: string): string | null {
+    return this.query<{ updatedAt: string | null }>(
+      'SELECT updatedAt FROM sync_state WHERE userId = ? AND tableName = ?',
+      [userId, LAST_COMPLETE_SYNC_KEY]
+    )[0]?.updatedAt ?? null;
+  }
+
+  setLastCompleteSync(userId: string, at: string): void {
+    this.exec(
+      `INSERT INTO sync_state (userId, tableName, updatedAt) VALUES (?, ?, ?)
+       ON CONFLICT(userId, tableName) DO UPDATE SET updatedAt = excluded.updatedAt`,
+      [userId, LAST_COMPLETE_SYNC_KEY, at]
+    );
   }
 
   private readStateList(userId: string, key: string): string[] {
@@ -1433,8 +1453,14 @@ export class DbService {
         [userId]
       )[0]?.count || 0;
 
+      // A recipe also waits while one of its ingredient lines does: the lines are pushed separately,
+      // so the recipe can arrive without them.
+      const orLines = table === 'recipes'
+        ? ` OR EXISTS (SELECT 1 FROM recipe_ingredients l WHERE l.recipeId = recipes.id AND l.userId = recipes.userId
+              AND (l.syncedAt IS NULL OR l.updatedAt > l.syncedAt))`
+        : '';
       const unsynced = this.query<any>(
-        `SELECT COUNT(*) as count FROM ${table} WHERE userId = ? AND (syncedAt IS NULL OR updatedAt > syncedAt)`,
+        `SELECT COUNT(*) as count FROM ${table} WHERE userId = ? AND (syncedAt IS NULL OR updatedAt > syncedAt${orLines})`,
         [userId]
       )[0]?.count || 0;
 

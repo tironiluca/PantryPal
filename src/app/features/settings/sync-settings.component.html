@@ -1,0 +1,60 @@
+<mat-card *transloco="let t">
+  <mat-card-header>
+    <mat-card-title>
+      <mat-icon>cloud_sync</mat-icon>
+      <h2 class="pp-card-heading">{{ t('sync.panel.title') }}</h2>
+    </mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="state" role="status" [attr.data-state]="state()">
+      <mat-icon aria-hidden="true">{{ icon() }}</mat-icon>
+      <div>
+        @switch (state()) {
+          @case ('syncing') {
+            <p>{{ t('sync.syncing') }}</p>
+          }
+          @case ('offline') {
+            <p>{{ t('sync.panel.offline') }}</p>
+          }
+          @case ('failed') {
+            <p>{{ t('sync.panel.stopped') }}</p>
+          }
+          @case ('saved') {
+            <p>{{ t('sync.panel.allSaved') }}</p>
+          }
+          @case ('never') {
+            <p>{{ t('sync.panel.never') }}</p>
+          }
+        }
+        @if (waiting() > 0) {
+          <p>{{ 'sync.panel.waiting' | ppPlural: waiting() }}</p>
+        }
+      </div>
+    </div>
+
+    @if (areas().length > 0) {
+      <ul class="areas">
+        @for (area of areas(); track area.label) {
+          <li>
+            <span class="area-name">{{ t(area.label) }}</span>
+            @if (area.waiting > 0) {
+              <span>{{ t('sync.panel.waitingIn', { count: area.waiting }) }}</span>
+            }
+            @if (area.reason) {
+              <span class="reason">{{ t('sync.panel.reason.' + area.reason) }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (lastComplete(); as time) {
+      <p class="hint">{{ t('sync.panel.lastComplete', { time: time | ppDateTime }) }}</p>
+    }
+    <button mat-stroked-button type="button" [disabled]="sync.isSyncing()" (click)="syncNow()">
+      <mat-icon>sync</mat-icon>
+      {{ t('sync.syncNow') }}
+    </button>
+    <p class="hint">{{ t('sync.panel.notSynced') }}</p>
+  </mat-card-content>
+</mat-card>

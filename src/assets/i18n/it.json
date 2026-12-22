@@ -602,7 +602,7 @@
     "daysAgo": " g fa",
     "signInFirst": "Accedi per sincronizzare i dati.",
     "offlineWillRetry": "Sei offline. Le modifiche verranno sincronizzate quando tornerai online.",
-    "incomplete": "Sincronizzazione incompleta: {{count}} tabelle non riuscite. Verrà ritentata.",
+    "incomplete": "Alcune modifiche non sono state sincronizzate. PantryPal riproverà.",
     "syncedCounts": "Sincronizzato: {{sent}} inviati, {{received}} ricevuti",
     "upToDate": "Tutto aggiornato",
     "conflictsFound": "{{count}} conflitti trovati durante la sincronizzazione",
@@ -618,7 +618,29 @@
       "one": "1 elemento trasferito sul tuo account!",
       "other": "{{ count }} elementi trasferiti sul tuo account!"
     },
-    "migrationFailed": "Trasferimento dei dati locali non riuscito. Contatta l'assistenza."
+    "migrationFailed": "Trasferimento dei dati locali non riuscito. Contatta l'assistenza.",
+    "details": "Dettagli",
+    "panel": {
+      "title": "Sincronizzazione",
+      "allSaved": "Tutto ciò che è qui è salvato nel tuo account.",
+      "waiting": {
+        "one": "1 modifica è per ora solo su questo dispositivo.",
+        "other": "{{ count }} modifiche sono per ora solo su questo dispositivo."
+      },
+      "offline": "Sei offline. Le modifiche restano su questo dispositivo e verranno inviate quando tornerai online.",
+      "stopped": "L'ultima sincronizzazione non è stata completata.",
+      "lastComplete": "Ultima sincronizzazione completa: {{ time }}",
+      "never": "Questo dispositivo non ha ancora completato una sincronizzazione.",
+      "general": "Sincronizzazione",
+      "waitingIn": "{{ count }} in attesa",
+      "notSynced": "Gli obiettivi e i diari nutrizionali restano solo su questo dispositivo.",
+      "reason": {
+        "network": "Impossibile raggiungere il server. Verrà riprovato.",
+        "refused": "Il server ha rifiutato i dati. Se continua a succedere, scarica un backup qui sotto.",
+        "signedOut": "L'accesso è scaduto. Esci e accedi di nuovo.",
+        "unknown": "Qualcosa è andato storto. Verrà riprovato."
+      }
+    }
   },
   "voice": {
     "voiceCommands": "Comandi vocali",

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from './fixtures';
+import { test, expect, settle } from './fixtures';
 import { openSeeded } from './seed';
 
 // F8 (IMPLEMENTATION_PLAN.md): homemade and bulk items get a label, and scanning it opens the item.
@@ -34,6 +34,7 @@ test('a label made for a homemade item opens that item when it is scanned', asyn
   const label = page.getByRole('dialog', { name: 'Label' });
   await expect(label).toContainText('Homemade pesto');
   await expect(label).toContainText('Save the item too');
+  await settle(page);
   const axe = await new AxeBuilder({ page }).include('pp-label-dialog').analyze();
   expect(axe.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 

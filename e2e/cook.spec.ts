@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from './fixtures';
+import { test, expect, settle } from './fixtures';
 import { keepPushes, openSeeded } from './seed';
 
 // F10 (IMPLEMENTATION_PLAN.md): scale a recipe, see what it takes from the inventory, and take it.
@@ -27,6 +27,7 @@ test('"Cook" scales a recipe and takes what it needs from the inventory', async 
   await dialog.getByRole('button', { name: 'More' }).click();
   await expect(dialog.locator('.amount')).toContainText('3 servings');
   await expect(line).toContainText('300 g Pasta');
+  await settle(page);
   const axe = await new AxeBuilder({ page }).include('pp-cook-dialog').analyze();
   expect(axe.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 

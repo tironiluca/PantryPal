@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from './fixtures';
+import { test, expect, settle } from './fixtures';
 import { openSeeded } from './seed';
 
 // The form used to close as if it had saved, without creating the ingredient.
@@ -30,6 +30,7 @@ test('a new ingredient keeps the nutrition chosen before it was saved, by keyboa
   await dialog.getByRole('button', { name: 'Search' }).press('Enter');
   const result = dialog.getByRole('button', { name: /Rolled oats/ });
   await result.focus();
+  await settle(page);
   const axe = await new AxeBuilder({ page }).include('pp-nutrition-edit-dialog').analyze();
   expect(axe.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   await result.press('Enter');

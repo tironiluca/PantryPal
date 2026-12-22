@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, openAuthenticated } from './fixtures';
+import { test, expect, openAuthenticated, settle } from './fixtures';
 import { keepPushes, seedRemote } from './seed';
 
 // F6 (IMPLEMENTATION_PLAN.md): a new account is shown how to start, and can look around with sample data.
@@ -18,6 +18,7 @@ test('a new account gets a guide, can try sample data and take it out again', as
   const guide = page.locator('pp-welcome');
   await expect(guide.getByRole('heading', { name: 'Welcome to PantryPal' })).toBeVisible();
   await expect(page.locator('.list-card')).toHaveCount(0);
+  await settle(page);
   const axe = await new AxeBuilder({ page }).include('pp-welcome').analyze();
   expect(axe.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 

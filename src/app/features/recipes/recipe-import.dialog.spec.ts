@@ -18,6 +18,7 @@ describe('RecipeImportDialog', () => {
     getCurrentUserId: ReturnType<typeof vi.fn>;
     createImportedRecipe: ReturnType<typeof vi.fn>;
     addRecipeIngredient: ReturnType<typeof vi.fn>;
+    transaction: ReturnType<typeof vi.fn>;
   };
   let snackbarSpy: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let dialogRefSpy: { close: ReturnType<typeof vi.fn> };
@@ -25,7 +26,7 @@ describe('RecipeImportDialog', () => {
   beforeEach(async () => {
     importServiceSpy = { importFromUrl: vi.fn(), parseIngredientsWithQuantities: vi.fn() };
     matcherSpy = { mapIngredients: vi.fn(), createIngredientFromImport: vi.fn() };
-    dbSpy = { getCurrentUserId: vi.fn().mockReturnValue('u1'), createImportedRecipe: vi.fn(), addRecipeIngredient: vi.fn() };
+    dbSpy = { getCurrentUserId: vi.fn().mockReturnValue('u1'), createImportedRecipe: vi.fn(), addRecipeIngredient: vi.fn(), transaction: vi.fn((write: () => void) => write()) };
     snackbarSpy = { success: vi.fn(), error: vi.fn() };
     dialogRefSpy = { close: vi.fn() };
 
@@ -168,6 +169,26 @@ describe('RecipeImportDialog', () => {
       expect(snackbarSpy.success).toHaveBeenCalledWith('Recipe "Pancakes" imported successfully!');
       expect(dialogRefSpy.close).toHaveBeenCalled();
       expect(component.saving()).toBe(false);
+    });
+
+    it('combines lines matched to the same ingredient, or asks to when their units do not add up', async () => {
+      const line = (quantity: number, unit: string) => ({
+        original: { original: '', quantity, unit, ingredientName: 'flour' },
+        matchResult: { original: 'flour', matches: [], bestMatch: null, needsReview: false },
+        selectedIngredientId: 'ing-1',
+        createNew: false,
+      });
+      component.importedRecipe.set({ name: 'Bread', ingredients: [], instructions: '' } as any);
+      component.ingredientMappings.set([line(1, 'kg'), line(500, 'g')]);
+      await component.saveRecipe();
+      expect(dbSpy.addRecipeIngredient).toHaveBeenCalledTimes(1);
+      expect(dbSpy.addRecipeIngredient).toHaveBeenCalledWith(expect.objectContaining({ quantity: 1.5, unit: 'kg' }));
+
+      dbSpy.transaction.mockClear();
+      component.ingredientMappings.set([line(1, 'kg'), line(2, 'cup')]);
+      await component.saveRecipe();
+      expect(snackbarSpy.error).toHaveBeenCalledWith(expect.stringContaining('"flour" is listed more than once'));
+      expect(dbSpy.transaction).not.toHaveBeenCalled();
     });
 
     it('creates a new ingredient when the mapping has no selected id', async () => {

@@ -632,6 +632,55 @@ describe('DbService rows created while signed in (real SQLite schema)', () => {
   });
 });
 
+describe('DbService recipe edits (real SQLite schema)', () => {
+  let service: DbService;
+  const line = (ingredientId: string, quantity: number, updatedAt = '2026-01-02T00:00:00.000Z') =>
+    ({ recipeId: 'rec-1', ingredientId, quantity, unit: 'g', userId: 'user-1', createdAt: updatedAt, updatedAt });
+  const rows = () => service.query<any>('SELECT ingredientId, quantity, isDeleted FROM recipe_ingredients ORDER BY ingredientId');
+
+  beforeEach(async () => {
+    const SQL = await initSqlJs({ locateFile: (file: string) => `${process.cwd()}/node_modules/sql.js/dist/${file}` });
+    TestBed.configureTestingModule({
+      providers: [DbService, { provide: AuthService, useValue: { getCurrentUserId: () => 'user-1' } }],
+    });
+    service = TestBed.inject(DbService);
+    (service as any).db = new SQL.Database();
+    (service as any).migrate();
+    vi.spyOn(service, 'persist').mockResolvedValue(undefined);
+    service.exec("INSERT INTO recipes (id, name, userId) VALUES ('rec-1', 'Soup', 'user-1')");
+    service.addRecipeIngredient(line('carrot', 100));
+    service.addRecipeIngredient(line('leek', 50));
+    service.exec("UPDATE recipe_ingredients SET syncedAt = '2026-01-03T00:00:00.000Z'");
+  });
+
+  it('keeps an ingredient the edit still lists, drops one it does not, and queues both for sync', () => {
+    service.transaction(() => {
+      service.clearRecipeIngredients('rec-1', '2026-01-04T00:00:00.000Z');
+      service.addRecipeIngredient(line('carrot', 300, '2026-01-04T00:00:00.000Z'));
+    });
+
+    expect(rows()).toEqual([
+      { ingredientId: 'carrot', quantity: 300, isDeleted: 0 },
+      { ingredientId: 'leek', quantity: 50, isDeleted: 1 },
+    ]);
+    expect(service.getChangedRecords<any>('recipe_ingredients').map(r => r.ingredientId).sort()).toEqual(['carrot', 'leek']);
+  });
+
+  it('leaves the recipe as it was when the save fails part-way', () => {
+    expect(() => service.transaction(() => {
+      service.clearRecipeIngredients('rec-1', '2026-01-04T00:00:00.000Z');
+      service.addRecipeIngredient(line('carrot', null as any));
+    })).toThrow(/NOT NULL/);
+
+    expect(rows()).toEqual([
+      { ingredientId: 'carrot', quantity: 100, isDeleted: 0 },
+      { ingredientId: 'leek', quantity: 50, isDeleted: 0 },
+    ]);
+    service.exec("UPDATE recipes SET name = 'Stew' WHERE id = 'rec-1'"); // and the database still takes writes
+    expect(service.query<any>('SELECT name FROM recipes')).toEqual([{ name: 'Stew' }]);
+  });
+});
+
 describe('DbService household sharing on this device (real SQLite schema)', () => {
   let service: DbService;
 

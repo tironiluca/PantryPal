@@ -759,13 +759,20 @@ export class DbService {
     this.exec('DELETE FROM recipe_ingredients WHERE recipeId = ?', [recipeId]);
   }
 
+  /**
+   * Add an ingredient to a recipe. An edit soft-deletes the old rows first and the row's key is
+   * (recipeId, ingredientId), so an ingredient the edit keeps revives its row.
+   */
   addRecipeIngredient(data: {
     recipeId: string; ingredientId: string; quantity: number; unit: string; userId: string;
     createdAt: string; updatedAt: string;
   }): void {
     this.exec(
       `INSERT INTO recipe_ingredients (recipeId, ingredientId, quantity, unit, userId, version, isDeleted, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(recipeId, ingredientId) DO UPDATE SET
+         quantity = excluded.quantity, unit = excluded.unit, userId = excluded.userId,
+         version = version + 1, isDeleted = 0, updatedAt = excluded.updatedAt`,
       [data.recipeId, data.ingredientId, data.quantity, data.unit, data.userId, 1, 0, data.createdAt, data.updatedAt]
     );
   }
@@ -779,6 +786,24 @@ export class DbService {
     stmt.step();
     stmt.free();
     return this.schedulePersist();
+  }
+
+  /**
+   * Run several writes as one: if any of them throws, none is kept. `write` must be synchronous.
+   */
+  transaction<T>(write: () => T): T {
+    if (!this.db) {
+      throw new Error(DATABASE_UNAVAILABLE_MESSAGE);
+    }
+    this.db.run('BEGIN TRANSACTION');
+    try {
+      const result = write();
+      this.db.run('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.run('ROLLBACK');
+      throw error;
+    }
   }
 
   /**

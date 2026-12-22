@@ -77,8 +77,8 @@
           <div class="recipe-preview">
             <h3>{{ t('mealPlan.recipePreview') }}</h3>
             <p class="recipe-name">{{ recipe.name }}</p>
-            @if (recipe.steps) {
-              <p class="recipe-steps">{{ recipe.steps }}</p>
+            @if (stepsText(recipe); as steps) {
+              <p class="recipe-steps">{{ steps }}</p>
             }
           </div>
         }

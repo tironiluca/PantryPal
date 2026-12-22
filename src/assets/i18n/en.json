@@ -324,6 +324,7 @@
     "recipeCreated": "Recipe \"{{name}}\" created successfully!",
     "recipeUpdated": "Recipe \"{{name}}\" updated successfully!",
     "failedSave": "Failed to save recipe",
+    "duplicateIngredient": "\"{{name}}\" is listed more than once, in units that can't be added together. Combine those lines first.",
     "importFromWeb": "Import Recipe from Website",
     "enterRecipeUrl": "Enter Recipe URL",
     "recipeUrl": "Recipe URL",

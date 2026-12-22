@@ -17,6 +17,7 @@ import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-pl
 import { DbService } from '../../core/services/db.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
+import { recipeSteps } from '../../core/utils/recipe-steps';
 
 export interface MealPlanDialogData {
   date?: string;
@@ -105,6 +106,11 @@ export class MealPlanAddDialog implements OnInit {
       const recipe = this.recipes().find(r => r.id === mealPlan.recipeId);
       this.selectedRecipe.set(recipe || null);
     }
+  }
+
+  /** The preview's steps, one per line. */
+  stepsText(recipe: Recipe): string {
+    return recipeSteps(recipe.steps).join('\n');
   }
 
   loadRecipes(): void {

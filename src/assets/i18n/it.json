@@ -324,6 +324,7 @@
     "recipeCreated": "Ricetta \"{{name}}\" creata con successo!",
     "recipeUpdated": "Ricetta \"{{name}}\" aggiornata con successo!",
     "failedSave": "Salvataggio ricetta fallito",
+    "duplicateIngredient": "\"{{name}}\" compare più volte, con unità che non si possono sommare. Unisci prima quelle righe.",
     "importFromWeb": "Importa Ricetta dal Web",
     "enterRecipeUrl": "Inserisci URL Ricetta",
     "recipeUrl": "URL Ricetta",

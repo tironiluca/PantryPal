@@ -19,6 +19,7 @@ describe('RecipeEditDialog', () => {
     updateRecipeDetails: ReturnType<typeof vi.fn>;
     clearRecipeIngredients: ReturnType<typeof vi.fn>;
     addRecipeIngredient: ReturnType<typeof vi.fn>;
+    transaction: ReturnType<typeof vi.fn>;
   };
   let snackbarSpy: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let dialogRefSpy: { close: ReturnType<typeof vi.fn> };
@@ -34,6 +35,7 @@ describe('RecipeEditDialog', () => {
       updateRecipeDetails: vi.fn(),
       clearRecipeIngredients: vi.fn(),
       addRecipeIngredient: vi.fn(),
+      transaction: vi.fn((write: () => void) => write()),
     };
     snackbarSpy = { success: vi.fn(), error: vi.fn() };
     dialogRefSpy = { close: vi.fn() };
@@ -181,6 +183,40 @@ describe('RecipeEditDialog', () => {
       expect(dataEventsSpy.emit).toHaveBeenCalledWith('recipes', 'update', 'rec-1');
       expect(snackbarSpy.success).toHaveBeenCalledWith('recipes.recipeUpdated');
       expect(dialogRefSpy.close).toHaveBeenCalledWith('rec-1');
+    });
+
+    it('adds up two lines for the same ingredient', async () => {
+      await setup(null);
+      component.recipeForm.patchValue({ name: 'Bread' });
+      component.addIngredient('ing-1', 1, 'kg');
+      component.addIngredient('ing-1', 250, 'g');
+
+      await component.save();
+
+      expect(dbSpy.addRecipeIngredient).toHaveBeenCalledTimes(1);
+      expect(dbSpy.addRecipeIngredient).toHaveBeenCalledWith(expect.objectContaining({ ingredientId: 'ing-1', quantity: 1.25, unit: 'kg' }));
+    });
+
+    it('asks for one line when the units cannot be added, and saves nothing', async () => {
+      await setup(null);
+      component.recipeForm.patchValue({ name: 'Bread' });
+      component.addIngredient('ing-1', 100, 'g');
+      component.addIngredient('ing-1', 1, 'cup');
+
+      await component.save();
+
+      expect(snackbarSpy.error).toHaveBeenCalledWith('recipes.duplicateIngredient');
+      expect(dbSpy.transaction).not.toHaveBeenCalled();
+      expect(dialogRefSpy.close).not.toHaveBeenCalled();
+      expect(component.saving()).toBe(false);
+    });
+
+    it('opens an imported recipe, whose steps are plain text', async () => {
+      await setup({ id: 'rec-1' });
+      dbSpy.getRecipe.mockReturnValue({ id: 'rec-1', name: 'Imported', steps: 'Mix.\nBake.', servings: 2 });
+      component.ngOnInit();
+
+      expect(component.recipeForm.value).toEqual(expect.objectContaining({ name: 'Imported', steps: ['Mix.', 'Bake.'] }));
     });
 
     it('refuses to save when no user is authenticated', async () => {

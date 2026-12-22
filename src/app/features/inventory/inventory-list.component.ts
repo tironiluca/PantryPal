@@ -13,6 +13,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { DbService } from '../../core/services/db.service';
 import { InventoryItem } from '../../core/models/inventory.model';
 import { InventoryEditDialog } from './inventory-edit/inventory-edit.dialog';
+import { ReceiptImportDialog } from './receipt-import.dialog';
 import { BarcodeScannerDialog } from './barcode-scanner.dialog';
 import { OcrService } from '../../core/services/ocr.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
@@ -302,6 +303,7 @@ export class InventoryListComponent {
     if (id === 'add') this.add();
     else if (id === 'scan-barcode') this.scanAndAdd();
     else if (id === 'scan-expiry') this.ocrInput?.nativeElement.click();
+    else if (id === 'import-receipt') this.importReceipt();
   }
 
   /**
@@ -317,6 +319,14 @@ export class InventoryListComponent {
   add() {
     this.dialog
       .open(InventoryEditDialog, { data: null })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(ok => ok && this.refresh());
+  }
+
+  importReceipt(): void {
+    this.dialog
+      .open(ReceiptImportDialog, { width: '640px', maxWidth: '95vw' })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(ok => ok && this.refresh());

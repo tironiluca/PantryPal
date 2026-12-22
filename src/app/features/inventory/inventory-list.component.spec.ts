@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { of } from 'rxjs';
+import { ReceiptImportDialog } from './receipt-import.dialog';
 import { InventoryListComponent } from './inventory-list.component';
 import { DbService } from '../../core/services/db.service';
 import { OcrService } from '../../core/services/ocr.service';
@@ -371,6 +372,27 @@ describe('InventoryListComponent', () => {
 
       expect(dialogSpy.open).toHaveBeenCalledWith(expect.anything(), { data: null });
       expect(refreshSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('receipt import', () => {
+    it('opens the receipt dialog from the FAB and refreshes after confirmation', async () => {
+      await setup();
+      dialogSpy.open.mockReturnValue({ afterClosed: () => of(true) });
+      const refreshSpy = vi.spyOn(component, 'refresh');
+      component.onFabAction('import-receipt');
+      expect(dialogSpy.open).toHaveBeenCalledWith(ReceiptImportDialog, {
+        width: '640px', maxWidth: '95vw',
+      });
+      expect(refreshSpy).toHaveBeenCalled();
+    });
+
+    it('does not refresh after dismissal', async () => {
+      await setup();
+      dialogSpy.open.mockReturnValue({ afterClosed: () => of(undefined) });
+      const refreshSpy = vi.spyOn(component, 'refresh');
+      component.importReceipt();
+      expect(refreshSpy).not.toHaveBeenCalled();
     });
   });
 

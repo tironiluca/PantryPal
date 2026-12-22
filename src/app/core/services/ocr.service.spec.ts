@@ -29,6 +29,14 @@ describe('OcrService', () => {
     vi.clearAllMocks();
   });
 
+  it('returns raw bilingual OCR text for receipt review', async () => {
+    const file = {} as File;
+    const text = 'LATTE 1,20\nTOTALE 1,20';
+    recognizeText(text);
+    await expect(service.extractReceiptText(file)).resolves.toBe(text);
+    expect(Tesseract.recognize).toHaveBeenCalledWith(file, 'eng+ita');
+  });
+
   it('returns null when no date-like text is found', async () => {
     recognizeText('best before: soon, no digits here');
     await expect(service.extractExpiry({} as File)).resolves.toBeNull();

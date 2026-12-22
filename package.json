@@ -70,6 +70,7 @@
     "baseline-browser-mapping": "^2.11.45",
     "cpy-cli": "^5.0.0",
     "eslint": "^9.39.5",
+    "fast-check": "^5.0.1",
     "jsdom": "^29.1.1",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",

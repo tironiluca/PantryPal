@@ -71,7 +71,7 @@ These cannot be done from the repository. Until they are, the related features s
 | A2 Household ownership | Read-only sharing done locally | Members' rows (including recipe ingredients) are visible and read-only; a new member's existing rows are back-filled. Shared editing needs `household_id`, which waits for the live schema |
 | A3 Supabase as code | Partly done | Migration tests in CI with an auth shim. Generated types and a local Supabase stack need the live schema |
 | A4 Edge Functions | `recipe-proxy` written, **not deployed** | `delete-account` is not needed (it is a database function); `send-invitation` is not started |
-| A5 Pipeline | Lint and lockfile done | Dependabot not enabled (it opens PRs); staging project and PR flow need the owner |
+| A5 Pipeline | Lint, lockfile and Dependabot done | Staging project and PR flow need the owner |
 | A6 Client structure | Coalesced, serialized writes done | Splitting `DbService` is deferred: specs reach into its internals |
 | A7 Headers | **Done**; CSP report-only | The policy has no report endpoint, so violations appear only in each browser's console. Enforcing it needs a manual pass over OCR, image recognition and recipe import (or a `report-to` endpoint) first |
 | B10 Meal of the Day link | **Done 2026-12-15** | Link fixed. An e2e test clicks the button and asserts the URL: it fails on the old link and passes on the fix |
@@ -427,7 +427,7 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 ### A5. Delivery pipeline and environments - Medium-High value, Local + [External]
 
 - Commit the lockfile and fix CI (B1). Add `ng lint` with ESLint and a `tsc --noEmit` check.
-- Add Dependabot or Renovate for dependency updates.
+- ~~Add Dependabot or Renovate for dependency updates.~~ Done: `.github/dependabot.yml`.
 - Make CI a required check on `main` and use PRs, with Vercel preview deploys.
 - Add a separate staging Supabase project for previews, so previews never touch production data.
 - Add a post-deploy smoke test (B2) and an uptime probe.

@@ -113,7 +113,7 @@
     "signOut": "Esci",
     "deleteAccount": "Elimina Account",
     "confirmRemoveAvatar": "Sei sicuro di voler rimuovere il tuo avatar?",
-    "confirmDeleteAccount": "Sei sicuro di voler eliminare il tuo account? Questa azione non può essere annullata e tutti i tuoi dati saranno eliminati permanentemente.",
+    "confirmDeleteAccount": "Sei sicuro di voler eliminare il tuo account? Questa azione non può essere annullata e tutti i tuoi dati saranno eliminati permanentemente. Per conservare una copia di dispensa, ricette e piani pasto, scarica prima un backup.",
     "typeDeleteToConfirm": "Digita \"ELIMINA\" per confermare l'eliminazione dell'account:",
     "accountDeletionCancelled": "Eliminazione account annullata",
     "profileLoadFailed": "Impossibile caricare il profilo",
@@ -545,6 +545,13 @@
   "useItUp": {
     "title": "Usa prima che scada! Articoli in scadenza",
     "recipeSuggestions": "Prova a cucinare:"
+  },
+  "backup": {
+    "title": "I tuoi dati",
+    "hint": "Un backup è un file con la tua dispensa, le ricette, i piani pasto e la nutrizione. Non include il tuo account né il tuo nucleo familiare.",
+    "download": "Scarica backup",
+    "downloaded": "Backup scaricato",
+    "downloadFailed": "Impossibile creare il backup"
   },
   "settings": {
     "language": "Lingua",

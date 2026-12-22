@@ -113,7 +113,7 @@
     "signOut": "Sign Out",
     "deleteAccount": "Delete Account",
     "confirmRemoveAvatar": "Are you sure you want to remove your avatar?",
-    "confirmDeleteAccount": "Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted.",
+    "confirmDeleteAccount": "Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted. To keep a copy of your pantry, recipes and meal plans, download a backup first.",
     "typeDeleteToConfirm": "Type \"DELETE\" to confirm account deletion:",
     "accountDeletionCancelled": "Account deletion cancelled",
     "profileLoadFailed": "We couldn't load your profile",
@@ -545,6 +545,13 @@
   "useItUp": {
     "title": "Use it up! Items expiring soon",
     "recipeSuggestions": "Try cooking:"
+  },
+  "backup": {
+    "title": "Your data",
+    "hint": "A backup is a file with your pantry, recipes, meal plans and nutrition. It doesn't include your account or your household.",
+    "download": "Download backup",
+    "downloaded": "Backup downloaded",
+    "downloadFailed": "Couldn't create the backup"
   },
   "settings": {
     "language": "Language",

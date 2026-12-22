@@ -27,7 +27,9 @@ function bare(): ProfileComponent & Record<string, any> {
     deleteAccount: vi.fn().mockResolvedValue(true),
   };
   component.router = { navigate: vi.fn().mockResolvedValue(true) };
-  component.snackbar = { error: vi.fn(), info: vi.fn() };
+  component.snackbar = { error: vi.fn(), info: vi.fn(), success: vi.fn() };
+  component.backup = { download: vi.fn() };
+  component.errorHandler = { handle: vi.fn() };
   component.transloco = fakeTransloco();
   component.dialog = { open: vi.fn(() => ({ afterClosed: () => of(true) })) };
   return component;
@@ -208,6 +210,23 @@ describe('ProfileComponent', () => {
       await component.deleteAccount();
 
       expect(component.router.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('downloadBackup', () => {
+    it('saves the file and says so', () => {
+      const component = bare();
+      component.downloadBackup();
+      expect(component.backup.download).toHaveBeenCalledTimes(1);
+      expect(component.snackbar.success).toHaveBeenCalledWith('Backup downloaded');
+    });
+
+    it('reports a backup that could not be made', () => {
+      const component = bare();
+      component.backup.download.mockImplementation(() => { throw new Error('no database'); });
+      component.downloadBackup();
+      expect(component.errorHandler.handle).toHaveBeenCalledWith(expect.any(Error), "Couldn't create the backup");
+      expect(component.snackbar.success).not.toHaveBeenCalled();
     });
   });
 

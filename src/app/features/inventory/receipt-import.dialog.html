@@ -6,12 +6,20 @@
       #fileInput
       hidden
       type="file"
-      accept="image/jpeg,image/png,image/webp,text/plain,.txt"
+      accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,text/plain,.txt"
       (change)="onFile($event)"
     />
-    <button mat-stroked-button type="button" [disabled]="reading() || saving()" (click)="fileInput.click()">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="reading() || saving()"
+      (click)="fileInput.click()"
+    >
       <mat-icon>upload_file</mat-icon>
       {{ t('receiptImport.upload') }}
+    </button>
+    <button mat-button type="button" [disabled]="reading() || saving()" (click)="clearReceipt()">
+      {{ t('receiptImport.startOver') }}
     </button>
     @if (reading()) {
       <p role="status">{{ t('receiptImport.reading') }}</p>
@@ -27,7 +35,12 @@
         [disabled]="reading() || saving()"
       ></textarea>
     </mat-form-field>
-    <button mat-stroked-button type="button" [disabled]="reading() || saving() || !receiptText.trim()" (click)="parse()">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="reading() || saving() || duplicate() || !receiptText.trim()"
+      (click)="parse()"
+    >
       {{ t('receiptImport.extract') }}
     </button>
 
@@ -44,8 +57,14 @@
         }
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ t('inventory.ingredientName') }}</mat-label>
-          <input matInput [(ngModel)]="row.name" [maxlength]="maxName"
-                 [disabled]="reading() || saving()" [matAutocomplete]="ingredientOptions" required />
+          <input
+            matInput
+            [(ngModel)]="row.name"
+            [maxlength]="maxName"
+            [disabled]="reading() || saving()"
+            [matAutocomplete]="ingredientOptions"
+            required
+          />
           <mat-autocomplete #ingredientOptions="matAutocomplete">
             @for (name of suggestions(row.name); track $index) {
               <mat-option [value]="name">{{ name }}</mat-option>
@@ -55,8 +74,15 @@
         <div class="receipt-quantity">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ t('inventory.quantity') }}</mat-label>
-            <input matInput type="number" [(ngModel)]="row.quantity" min="0" step="any"
-                   [disabled]="reading() || saving()" required />
+            <input
+              matInput
+              type="number"
+              [(ngModel)]="row.quantity"
+              min="0"
+              step="any"
+              [disabled]="reading() || saving()"
+              required
+            />
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ t('inventory.unit') }}</mat-label>
@@ -66,14 +92,24 @@
               }
             </mat-select>
           </mat-form-field>
-          <button mat-icon-button type="button" [attr.aria-label]="t('receiptImport.removeLine')"
-                  [disabled]="reading() || saving()" (click)="removeRow(row)">
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="t('receiptImport.removeLine')"
+            [disabled]="reading() || saving()"
+            (click)="removeRow(row)"
+          >
             <mat-icon>delete</mat-icon>
           </button>
         </div>
       </div>
     }
-    <button mat-stroked-button type="button" [disabled]="reading() || saving() || rows.length >= maxItems" (click)="addRow()">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="reading() || saving() || duplicate() || rows.length >= maxItems"
+      (click)="addRow()"
+    >
       <mat-icon>add</mat-icon>
       {{ t('receiptImport.addLine') }}
     </button>

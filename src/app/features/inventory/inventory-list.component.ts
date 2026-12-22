@@ -13,6 +13,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { DbService } from '../../core/services/db.service';
 import { InventoryItem } from '../../core/models/inventory.model';
 import { InventoryEditDialog } from './inventory-edit/inventory-edit.dialog';
+import { SharedReceipt, SharedReceiptInboxService } from '../../core/services/shared-receipt-inbox.service';
 import { ReceiptImportDialog } from './receipt-import.dialog';
 import { BarcodeScannerDialog } from './barcode-scanner.dialog';
 import { OcrService } from '../../core/services/ocr.service';
@@ -70,6 +71,7 @@ export class InventoryListComponent {
   private dialog = inject(MatDialog);
   private cdr = inject(ChangeDetectorRef);
   private ocr = inject(OcrService);
+  private sharedInbox = inject(SharedReceiptInboxService);
   private errorHandler = inject(ErrorHandlerService);
   private snackbar = inject(SnackbarService);
   private transloco = inject(TranslocoService);
@@ -100,6 +102,7 @@ export class InventoryListComponent {
 
   constructor() {
     this.refresh();
+    afterNextRender(() => void this.openSharedReceipt(), { injector: this.injector });
     this.dataEvents
       // Recipes and meals only decide between the first-run guide, the sample notice and the plain empty state.
       .on('inventory', 'ingredients', 'recipes', 'meal_plans')
@@ -324,9 +327,25 @@ export class InventoryListComponent {
       .subscribe(ok => ok && this.refresh());
   }
 
-  importReceipt(): void {
+  async openSharedReceipt(): Promise<void> {
+    const result = await this.sharedInbox.take();
+    if (this.destroyRef.destroyed || !result) return;
+    if ('error' in result) {
+      const keys = {
+        unsupported: 'receiptImport.shareUnsupported',
+        size: 'receiptImport.invalidFileSize',
+        expired: 'receiptImport.shareExpired',
+        failed: 'receiptImport.shareFailed',
+      };
+      this.snackbar.warning(this.transloco.translate(keys[result.error]));
+      return;
+    }
+    this.importReceipt(result.receipt);
+  }
+
+  importReceipt(data?: SharedReceipt): void {
     this.dialog
-      .open(ReceiptImportDialog, { width: '640px', maxWidth: '95vw' })
+      .open(ReceiptImportDialog, { width: '640px', maxWidth: '95vw', ...(data ? { data } : {}) })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(ok => ok && this.refresh());

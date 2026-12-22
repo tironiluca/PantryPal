@@ -18,13 +18,26 @@ Open http://localhost:4200.
 
 ## Grocery receipt import
 
-From **Inventory → Add → Import receipt**, upload a JPEG, PNG or WebP receipt image
-(or screenshot) for local English/Italian OCR, upload a text file, or paste the digital
-receipt text. For a PDF, copy its text or take a screenshot first. Correct the
-recognized names, quantities and units, remove non-food lines, and confirm to add
-new stock batches. Receipt text, images and prices are not stored. Existing
-stock is unchanged; missing ingredients are created and storage/expiry are left
-unset. Always review the detected products and import each receipt only once.
+From **Inventory → Add → Import receipt**, upload a digital receipt PDF, JPEG,
+PNG, WebP or text file, or paste receipt text. PantryPal reads PDF text locally
+and uses OCR for scanned pages. Files are limited to 10 MB and PDFs to 12 pages.
+On Android, install the PantryPal PWA, then share a supported receipt file from
+Esselunga or another app to PantryPal. On platforms without Web Share Target
+support (including iOS), save the file first and use the inventory importer.
+Link-only shares are not fetched. Shared files are consumed once from temporary
+browser storage; abandoned entries expire after 15 minutes and are removed
+when the inbox is next accessed.
+
+Review and correct the product names, quantities and units before adding the
+new stock batches. Existing batches are preserved; expiry and location are
+unset. Receipt images, raw text and prices are not stored in inventory. SHA-256
+fingerprints of the source file and normalized full receipt text prevent repeat
+imports into the same account, including after normal inventory sync and soft
+deletion. Keep the receipt date/reference in its text so identical shopping
+lists can be distinguished. Older imports without fingerprints, materially
+different OCR results, and simultaneous imports on unsynced devices may not be
+recognized as duplicates. No Esselunga credentials or account connection are
+required.
 
 ## Scripts
 

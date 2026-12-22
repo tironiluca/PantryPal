@@ -53,6 +53,17 @@ export const BACKUP_TABLES = Object.keys(BACKUP_SHAPE) as BackupTable[];
 export type BackupValue = string | number | null;
 export type BackupRow = Record<string, BackupValue>;
 
+/** Why a file was refused. The caller has the words for the user. */
+export type BackupProblem = 'tooLarge' | 'notABackup' | 'newerVersion' | 'damaged';
+
+export class BackupError extends Error {
+  override name = 'BackupError';
+
+  constructor(readonly problem: BackupProblem, detail: string) {
+    super(detail);
+  }
+}
+
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;
   version: number;
@@ -64,4 +75,84 @@ export interface BackupFile {
 
 export function backupColumns(table: BackupTable): string[] {
   return Object.keys(BACKUP_SHAPE[table]);
+}
+
+/**
+ * Read a backup file. The file is untrusted: only known tables and columns are kept, every value
+ * must fit its server column, and one bad row refuses the whole file.
+ * @throws BackupError
+ */
+export function parseBackup(text: string): BackupFile {
+  if (text.length > BACKUP_MAX_BYTES) throw new BackupError('tooLarge', `${text.length} characters`);
+
+  let file: unknown;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    throw new BackupError('notABackup', 'Not JSON');
+  }
+  if (!isRecord(file) || file['format'] !== BACKUP_FORMAT) throw new BackupError('notABackup', 'Unknown format');
+  const version = file['version'];
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) throw new BackupError('damaged', 'Bad version');
+  if (version > BACKUP_VERSION) throw new BackupError('newerVersion', `Version ${version}`);
+  const { owner, exportedAt, tables } = file;
+  if (typeof owner !== 'string' || typeof exportedAt !== 'string' || !isRecord(tables)) {
+    throw new BackupError('damaged', 'Bad header');
+  }
+
+  const parsed = {} as BackupFile['tables'];
+  for (const table of BACKUP_TABLES) {
+    const rows = tables[table] ?? [];
+    if (!Array.isArray(rows)) throw new BackupError('damaged', `${table} is not a list`);
+    parsed[table] = rows.map((row, index) => parseRow(table, row, index));
+  }
+  return { format: BACKUP_FORMAT, version, owner, exportedAt, tables: parsed };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseRow(table: BackupTable, row: unknown, index: number): BackupRow {
+  if (!isRecord(row)) throw new BackupError('damaged', `${table}[${index}] is not a row`);
+  const shape: Shape = BACKUP_SHAPE[table];
+  const out: BackupRow = {};
+  for (const [column, spec] of Object.entries(shape)) {
+    const required = spec.endsWith('!');
+    const value = parseValue(row[column], (required ? spec.slice(0, -1) : spec) as Kind);
+    if (value === undefined || (required && (value === null || value === ''))) {
+      throw new BackupError('damaged', `${table}[${index}].${column} is not valid`);
+    }
+    out[column] = value;
+  }
+  return out;
+}
+
+const MEALS: readonly unknown[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+const MAX_INT = 2 ** 31 - 1;
+/** Far above any real quantity, and well inside the server's 4-byte REAL. */
+const MAX_REAL = 1e12;
+/** NUL and half a surrogate pair: valid in JSON, refused by PostgreSQL. */
+const NOT_STORABLE = /\0|\p{Surrogate}/u;
+
+/** The value to store, or undefined when it does not fit. Forgives what an older row may really hold: 1.5 minutes, '' for no date. */
+function parseValue(value: unknown, kind: Kind): BackupValue | undefined {
+  if (value === null || value === undefined) return null;
+  switch (kind) {
+    case 'text':
+      return typeof value === 'string' && !NOT_STORABLE.test(value) ? value : undefined;
+    case 'meal':
+      return MEALS.includes(value) ? (value as string) : undefined;
+    case 'date': {
+      if (value === '') return null;
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/.test(value)) return undefined;
+      return Number.isNaN(Date.parse(value)) ? undefined : value;
+    }
+    case 'flag':
+      return value === 1 || value === true ? 1 : value === 0 || value === false ? 0 : undefined;
+    case 'int':
+      return typeof value === 'number' && Math.abs(value) <= MAX_INT ? Math.round(value) : undefined;
+    case 'real':
+      return typeof value === 'number' && Math.abs(value) <= MAX_REAL ? value : undefined;
+  }
 }

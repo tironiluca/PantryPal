@@ -102,6 +102,22 @@ export async function seedRemote(page: Page): Promise<SeedRows> {
   return rows;
 }
 
+/** Makes the mocked server keep what the app pushes to a table, so later pulls return it. */
+export async function keepPushes(page: Page, rows: SeedRows, table: string): Promise<void> {
+  await page.route(new RegExp(`/rest/v1/${table}\\?`), async route => {
+    if (route.request().method() !== 'POST') {
+      await route.fallback();
+      return;
+    }
+    for (const pushed of route.request().postDataJSON() as Array<Record<string, unknown>>) {
+      const row = rows[table].find(r => r['id'] === pushed['id']);
+      if (row) Object.assign(row, pushed);
+      else rows[table].push(pushed);
+    }
+    await route.fulfill({ status: 201, body: '' });
+  });
+}
+
 /**
  * Opens the app once so the sign-in sync pulls the seed rows into the local
  * database. Screens opened afterwards read them from there.

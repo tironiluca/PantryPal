@@ -11,5 +11,11 @@
       <mat-icon>download</mat-icon>
       {{ t('backup.download') }}
     </button>
+    <button mat-stroked-button type="button" [disabled]="restoring()" (click)="fileInput.click()">
+      <mat-icon>settings_backup_restore</mat-icon>
+      {{ restoring() ? t('backup.restoring') : t('backup.restore') }}
+    </button>
+    <input #fileInput type="file" accept=".json,application/json" [hidden]="true" data-testid="backup-file" (change)="onFile($event)" />
+    <p class="hint">{{ t('backup.restoreHint') }}</p>
   </mat-card-content>
 </mat-card>

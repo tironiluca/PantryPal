@@ -551,7 +551,27 @@
     "hint": "A backup is a file with your pantry, recipes, meal plans and nutrition. It doesn't include your account or your household.",
     "download": "Download backup",
     "downloaded": "Backup downloaded",
-    "downloadFailed": "Couldn't create the backup"
+    "downloadFailed": "Couldn't create the backup",
+    "restore": "Restore a backup",
+    "restoring": "Restoring…",
+    "restoreHint": "Restoring adds back what is in the file and missing here, including things you've deleted since. Nothing you have now is changed or removed.",
+    "restored": {
+      "one": "1 item restored.",
+      "other": "{{ count }} items restored."
+    },
+    "barcodesDropped": {
+      "one": "1 came back without its barcode, because another item uses it.",
+      "other": "{{ count }} came back without their barcodes, because other items use them."
+    },
+    "nothingToRestore": "Everything in this backup is already here.",
+    "restoreFailed": "Couldn't restore the backup",
+    "needsSync": "PantryPal couldn't sync, so nothing was restored. Check your connection and try again.",
+    "problem": {
+      "tooLarge": "This file is too large to be a PantryPal backup.",
+      "notABackup": "This file isn't a PantryPal backup.",
+      "newerVersion": "This backup was made by a newer version of PantryPal. Update the app and try again.",
+      "damaged": "This backup is damaged, so nothing was restored."
+    }
   },
   "settings": {
     "language": "Language",

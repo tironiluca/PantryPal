@@ -122,6 +122,11 @@ export class AuthService {
         email,
         password,
         options: {
+          // Project Pages lives under /PantryPal/ rather than the origin root.
+          // Keep the existing default Site URL for root-hosted deployments.
+          ...(new URL(document.baseURI).pathname !== '/'
+            ? { emailRedirectTo: new URL('auth/login', document.baseURI).toString() }
+            : {}),
           data: {
             display_name: displayName,
           },
@@ -184,7 +189,7 @@ export class AuthService {
       const { error } = await this.supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/home`,
+          redirectTo: new URL('home', document.baseURI).toString(),
         },
       });
 
@@ -221,7 +226,7 @@ export class AuthService {
   async resetPassword(email: string): Promise<{ success: boolean; error?: string }> {
     try {
       const { error } = await this.supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/reset-password`,
+        redirectTo: new URL('auth/reset-password', document.baseURI).toString(),
       });
 
       if (error) {

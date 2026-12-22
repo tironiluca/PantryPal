@@ -84,7 +84,7 @@ These cannot be done from the repository. Until they are, the related features s
 | U6 Meal-plan calendar on phones | **Done 2026-12-15** | Phones open on a new week view with every day listed. Day and month names follow the app language, and the week starts where the locale starts it (Monday for Italian). Every toolbar control is labelled. The weekly shopping list's "this week" follows the same week start |
 | U7 Copy and i18n | **Done 2026-12-16** | An Italian session shows no English on any `/home` screen, the account menu, the toasts or the page titles. `npm run lint` (CI) fails on new literal UI text, a key missing from either language, mismatched `{{ params }}` or an unknown key. Plurals, unit labels, plain reminder copy, and the language survives a quick reload |
 | U8 Accessibility | **Done 2026-12-16** | axe reports no serious or critical issue on any `/home` screen or edit dialog, in both themes, on Desktop Chrome and a new `mobile` (Pixel 7) Playwright project, with seeded data. Cards, meal slots and cart items are reachable with Tab and work with Enter or Space. The template lint rules for clickable elements are errors again. The month grid works by keyboard, every screen has one `h1`, and the signed-out screens are scanned (2026-12-22). A manual screen-reader pass (F9) remains |
-| U0 Shared primitives | **Mostly done through U1-U8** | Page header, empty state, filter bar and FAB menu are shared (U2, U4). The tests are in place: the `mobile` project and the axe gate (U8), and the navigation e2e (U1, URLs and the current tab). The rail from 600 px is done (U1); `AppShellComponent` is not: the bar and the rail live in `HomeComponent` |
+| U0 Shared primitives | **Done 2026-12-22** | Page header, empty state, filter bar and FAB menu are shared (U2, U4). The tests are in place: the `mobile` project and the axe gate (U8), and the navigation e2e (U1, URLs and the current tab). The bar and the rail live in `AppShellComponent`; `HomeComponent` keeps the routed page and the background sync |
 
 ### Bugs found and fixed during the pass (not in the original review)
 
@@ -541,7 +541,7 @@ U5 can land at any point.
 - **Two different screens are called "Shopping List".** The "Cart" tab's page title is "Shopping List" (restock from inventory). The meal plan also has "Shopping List from Meal Plan" at `/home/meal-plan/shopping-list` (from planned meals). Navigation, page titles and voice commands should use one name for each.
 
 **Fix:**
-- Build `AppShellComponent` (U0).
+- ~~Build `AppShellComponent` (U0).~~ Done 2026-12-22.
 - On phones, use a bottom bar with four or five primary destinations plus "More". **[External]** the owner chooses the primary set; the suggestion is Inventory, Recipes, Meal plan, Cart (restock list), plus More (Ingredients, Nutrition, Settings, Profile). The owner also picks the names for the two shopping lists.
 - Use a rail at 600 px and up.
 - Make the wordmark navigate to `/home`.
@@ -572,7 +572,7 @@ U5 can land at any point.
 - **Not done:**
   - ~~the navigation rail at 600 px and up~~ Done 2026-12-16, see below;
   - ~~keeping only one theme control~~ Done 2026-12-22: the toolbar button. It is one tap from every screen and the only one that works signed out. It is labelled with what it does ("Switch to light theme"). The switches in Settings and Profile are gone;
-  - the shared `AppShellComponent` primitive (U0). The bar and the rail live in `HomeComponent` for now.
+  - ~~the shared `AppShellComponent` primitive (U0).~~ Done 2026-12-22 (`shared/components/app-shell`).
   - while a toast shows, it overlaps the lower FABs on phones. It clears the bar, but toast and FAB placement belongs to U3 and U4.
 
 **What was built (2026-12-16): the rail from 600 px.**
@@ -1152,7 +1152,7 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
    - U2 and U4: page header, empty state, filter bar, FAB menu.
    - U3, U5, U6.
    - ~~U7 i18n sweep~~ Done 2026-12-16.
-   - ~~U8 accessibility~~ Done 2026-12-16. ~~The rail from 600 px~~ Done 2026-12-16. Left in U0: `AppShellComponent`.
+   - ~~U8 accessibility~~ Done 2026-12-16. ~~The rail from 600 px~~ Done 2026-12-16. ~~`AppShellComponent`~~ Done 2026-12-22.
 6. **Phase 5: features**
    - F2 to F10, in table order, unless product priorities say otherwise. F2, F6 and F9 build on U3, U2 and U8.
 

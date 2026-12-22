@@ -1,70 +1,32 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { DOCUMENT } from '@angular/common';
-import { filter, map } from 'rxjs';
-import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatButtonModule } from '@angular/material/button';
-import { MatMenuModule } from '@angular/material/menu';
-import { TranslocoModule } from '@jsverse/transloco';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { SyncService } from '../services/sync.service';
 import { AuthService } from '../services/auth.service';
-import { NAV_TABS, PHONE_MORE_TABS, PHONE_PRIMARY_TABS, WIDE_TABS } from '../nav-tabs';
+import { AppShellComponent } from '../../shared/components/app-shell/app-shell.component';
 
-/** On <html> while the app shell is shown. Under 600 px that includes its bottom bar; see --pp-bottom-nav-height. */
-export const BOTTOM_NAV_CLASS = 'has-bottom-nav';
-
+/** The signed-in area: the feature routes inside the app shell, with background sync running. */
 @Component({
   selector: 'pp-home',
   standalone: true,
-  imports: [
-    RouterLink,
-    RouterLinkActive,
-    RouterOutlet,
-    MatTooltipModule,
-    MatIconModule,
-    MatButtonModule,
-    MatMenuModule,
-    TranslocoModule,
-  ],
-  templateUrl: './home.component.html',
-  styleUrls: ['./home.component.scss'],
+  imports: [RouterOutlet, AppShellComponent],
+  template: '<pp-app-shell><router-outlet /></pp-app-shell>',
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeComponent implements OnInit, OnDestroy {
+export class HomeComponent implements OnInit {
   private syncService = inject(SyncService);
   private auth = inject(AuthService);
-  private router = inject(Router);
-  private document = inject(DOCUMENT);
-
-  readonly tabs = NAV_TABS;
-  readonly wideTabs = WIDE_TABS;
-  readonly phoneTabs = PHONE_PRIMARY_TABS;
-  readonly moreTabs = PHONE_MORE_TABS;
-
-  private readonly url = toSignal(
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      map(event => event.urlAfterRedirects),
-    ),
-    { initialValue: this.router.url },
-  );
-
-  /** True on any screen that lives under "More", so the bar still shows where you are. */
-  readonly moreActive = computed(() => {
-    const path = this.url().split(/[?#]/)[0];
-    return this.moreTabs.some(tab => path === `/home/${tab.route}` || path.startsWith(`/home/${tab.route}/`));
-  });
 
   ngOnInit(): void {
-    this.document.documentElement.classList.add(BOTTOM_NAV_CLASS);
     if (this.auth.isAuthenticated()) {
       this.syncService.startAutoSync(5);
     }
-  }
-
-  ngOnDestroy(): void {
-    this.document.documentElement.classList.remove(BOTTOM_NAV_CLASS);
   }
 }

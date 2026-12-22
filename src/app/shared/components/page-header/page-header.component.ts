@@ -19,7 +19,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation, input } from '@a
   host: { class: 'pp-page-header' },
   template: `
     <div class="pp-page-header__row">
-      <h2 class="pp-page-header__title">{{ title() }}</h2>
+      <h1 class="pp-page-header__title">{{ title() }}</h1>
       <div class="pp-page-header__stats"><ng-content select="[ppStat]" /></div>
     </div>
     <div class="pp-page-header__actions"><ng-content select="[ppAction]" /></div>

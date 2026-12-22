@@ -75,3 +75,40 @@ for (const theme of ['dark', 'light'] as const) {
     });
   });
 }
+
+/** Screens for signed-out users, outside the /home shell. */
+const AUTH_SCREENS = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password'];
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`signed-out screens have no serious or critical axe issue, ${theme} theme`, async ({ page }) => {
+    await page.addInitScript(t => localStorage.setItem('pp-theme', t), theme);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const problems: string[] = [];
+    for (const path of AUTH_SCREENS) {
+      await page.goto(path);
+      await expect(page).toHaveURL(new RegExp(path));
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      problems.push(...(await scan(page, path)));
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
+  });
+}
+
+// Screen reader users jump between headings, so every screen names itself in
+// one h1 and never skips a level below it.
+test('every /home screen has one h1, and its headings do not skip a level', async ({ authenticatedPage: page }) => {
+  test.setTimeout(90_000);
+  await openSeeded(page);
+  const problems: string[] = [];
+  for (const { path, ready } of SEEDED_SCREENS) {
+    await page.goto(path);
+    await expect(ready(page), `seeded content on ${path}`).toBeVisible();
+    const headings = await page.locator('.home-content').getByRole('heading').evaluateAll(els =>
+      els.map(el => ({ level: Number(el.tagName[1]), text: el.textContent!.trim() }))
+    );
+    const outline = headings.map(h => `h${h.level} "${h.text}"`).join(', ') || 'none';
+    const skips = headings.some((h, i) => h.level > (i === 0 ? 1 : headings[i - 1].level + 1));
+    if (headings.filter(h => h.level === 1).length !== 1 || skips) problems.push(`${path}: ${outline}`);
+  }
+  expect(problems, problems.join('\n')).toEqual([]);
+});

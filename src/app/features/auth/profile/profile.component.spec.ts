@@ -255,7 +255,7 @@ describe('ProfileComponent', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const { el } = await render(vi.fn().mockRejectedValue(new Error('offline')));
 
-      expect(el.querySelector('pp-empty-state h3')?.textContent).toContain("We couldn't load your profile");
+      expect(el.querySelector('pp-empty-state h2')?.textContent).toContain("We couldn't load your profile");
       expect(buttons(el).map(b => b.textContent!.trim())).toEqual([
         expect.stringContaining('Try again'),
         expect.stringContaining('Sign Out'),

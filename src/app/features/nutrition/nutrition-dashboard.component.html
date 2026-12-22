@@ -3,7 +3,7 @@
         <mat-card-header>
           <mat-card-title>
             <mat-icon>restaurant</mat-icon>
-            {{ t('nutrition.dashboard') }}
+            <h1 class="pp-card-heading">{{ t('nutrition.dashboard') }}</h1>
           </mat-card-title>
           <mat-card-subtitle>{{ t('nutrition.trackDaily') }}</mat-card-subtitle>
         </mat-card-header>
@@ -93,7 +93,7 @@
             </div>
 
             <mat-card class="details-card">
-              <mat-card-header><mat-card-title>{{ t('nutrition.additionalNutrients') }}</mat-card-title></mat-card-header>
+              <mat-card-header><mat-card-title><h2 class="pp-card-heading">{{ t('nutrition.additionalNutrients') }}</h2></mat-card-title></mat-card-header>
               <mat-card-content>
                 <div class="nutrients-grid">
                   <div class="nutrient-item">
@@ -117,7 +117,7 @@
 
             @if (daily.totalKcal > 0) {
               <mat-card class="breakdown-card">
-                <mat-card-header><mat-card-title>{{ t('nutrition.calorieBreakdown') }}</mat-card-title></mat-card-header>
+                <mat-card-header><mat-card-title><h2 class="pp-card-heading">{{ t('nutrition.calorieBreakdown') }}</h2></mat-card-title></mat-card-header>
                 <mat-card-content>
                   <div class="breakdown-chart">
                     <div class="breakdown-bar">
@@ -138,7 +138,7 @@
             <mat-card class="empty-state">
               <mat-card-content>
                 <mat-icon>restaurant_menu</mat-icon>
-                <h3>{{ t('nutrition.noDataYet') }}</h3>
+                <h2>{{ t('nutrition.noDataYet') }}</h2>
                 <p>{{ t('nutrition.startTracking') }}</p>
                 <button mat-raised-button color="primary" (click)="setGoals()">
                   <mat-icon>tune</mat-icon>

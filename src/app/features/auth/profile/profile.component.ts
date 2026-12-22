@@ -10,11 +10,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { AuthService, UserProfile } from '../../../core/services/auth.service';
 import { UserProfileService } from '../../../core/services/user-profile.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
-import { ThemeService } from '../../../core/services/theme.service';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialogs/confirm/confirm.dialog';
@@ -36,7 +34,6 @@ import { DateTimePipe } from '../../../shared/pipes/number.pipe';
     MatDividerModule,
     MatProgressSpinnerModule,
     MatDialogModule,
-    MatSlideToggleModule,
     TranslocoModule,
     EmptyStateComponent,
   ],
@@ -51,7 +48,6 @@ export class ProfileComponent implements OnInit {
   private transloco = inject(TranslocoService);
   private dialog = inject(MatDialog);
 
-  theme = inject(ThemeService);
 
   profile = signal<UserProfile | null>(null);
   loading = signal(true);

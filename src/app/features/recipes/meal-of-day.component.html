@@ -1,10 +1,11 @@
 <div class="meal-container" *transloco="let t">
+  <h1 class="pp-visually-hidden">{{ t('recipes.mealOfTheDay') }}</h1>
   @if (recipe) {
     <mat-card class="meal-card">
       <mat-card-header>
         <mat-card-title>
           <mat-icon>restaurant</mat-icon>
-          {{ recipe.name }}
+          <h2 class="pp-card-heading">{{ recipe.name }}</h2>
         </mat-card-title>
         <mat-card-subtitle>
           <span class="score-badge">{{ t('mealOfDay.score', { score }) }}</span>
@@ -28,7 +29,7 @@
         }
         @if (missing.length > 0) {
           <div class="missing-ingredients">
-            <h4>{{ t('mealOfDay.missingIngredients') }}</h4>
+            <h3>{{ t('mealOfDay.missingIngredients') }}</h3>
             <mat-chip-set>
               @for (ing of missing; track ing) {
                 <mat-chip>{{ ing }}</mat-chip>
@@ -53,7 +54,7 @@
   } @else {
     <mat-card class="empty-card">
       <mat-icon>no_meals</mat-icon>
-      <h3>{{ t('recipes.noRecipesYet') }}</h3>
+      <h2>{{ t('recipes.noRecipesYet') }}</h2>
       <p>{{ t('mealOfDay.addRecipesHint') }}</p>
     </mat-card>
   }

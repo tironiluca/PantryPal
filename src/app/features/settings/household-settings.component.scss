@@ -3,7 +3,7 @@
     .full-width { width: 100%; }
     mat-card-title { display: flex; align-items: center; gap: 8px; }
     mat-card-content { padding: var(--spacing-md); }
-    h4 { margin: 0 0 var(--spacing-sm); font-size: 13px; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; }
+    h3 { margin: 0 0 var(--spacing-sm); font-size: 13px; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; }
     mat-divider { margin: var(--spacing-md) 0; }
     .invite-row {
       display: flex;

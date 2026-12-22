@@ -9,7 +9,7 @@
               </button>
               <div class="title-content">
                 <mat-icon>shopping_basket</mat-icon>
-                {{ t('shoppingList.title') }}
+                <h1 class="pp-card-heading">{{ t('shoppingList.title') }}</h1>
               </div>
             </div>
           </mat-card-title>
@@ -100,7 +100,7 @@
 
         <mat-card class="list-card">
           <mat-card-header>
-            <mat-card-title>{{ t('mealPlan.shoppingList') }}</mat-card-title>
+            <mat-card-title><h2 class="pp-card-heading">{{ t('mealPlan.shoppingList') }}</h2></mat-card-title>
             <div class="actions">
               <button mat-button (click)="clearChecked()">
                 <mat-icon>clear_all</mat-icon>

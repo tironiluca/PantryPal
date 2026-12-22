@@ -27,6 +27,13 @@ function seedRows(): Record<string, object[]> {
   });
 
   return {
+    // Not synced: the profile page reads it. Without it the page shows its error state.
+    users: [
+      {
+        id: testUser.id, email: testUser.email, display_name: 'E2E User', avatar_url: null,
+        created_at: '2026-01-05T14:30:00.000Z', updated_at: stamp, last_sync_at: '2026-02-06T09:15:00.000Z',
+      },
+    ],
     ingredient_categories: [
       { id: 'seed-cat-dairy', name: 'Dairy', ...owned },
       { id: 'seed-cat-dry', name: 'Dry goods', ...owned },
@@ -131,5 +138,5 @@ export const SEEDED_SCREENS: SeededScreen[] = [
   { path: '/home/nutrition', ready: page => page.getByRole('tab', { name: 'Today' }) },
   { path: '/home/cart', ready: page => page.getByText('Milk').first() },
   { path: '/home/settings', ready: page => page.getByRole('combobox').first() },
-  { path: '/home/profile', ready: page => page.getByRole('heading', { name: 'Profile' }) },
+  { path: '/home/profile', ready: page => page.getByRole('heading', { name: 'Profile Settings' }) },
 ];

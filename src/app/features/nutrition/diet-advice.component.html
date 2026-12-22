@@ -3,7 +3,7 @@
         <mat-card-header>
           <mat-card-title>
             <mat-icon>tips_and_updates</mat-icon>
-            {{ t('nutrition.advice') }}
+            <h2 class="pp-card-heading">{{ t('nutrition.advice') }}</h2>
           </mat-card-title>
         </mat-card-header>
 
@@ -16,7 +16,7 @@
           <mat-card-content>
             <!-- Remaining today -->
             <div class="remaining-section">
-              <h4>{{ t('nutrition.remainingToday') }}</h4>
+              <h3>{{ t('nutrition.remainingToday') }}</h3>
               <div class="remaining-grid">
                 <div class="remaining-item">
                   <mat-icon>local_fire_department</mat-icon>
@@ -44,7 +44,7 @@
             <!-- Insights -->
             @if (a.insights.length > 0) {
               <div class="insights-section">
-                <h4>{{ t('nutrition.insights') }}</h4>
+                <h3>{{ t('nutrition.insights') }}</h3>
                 @for (insight of a.insights; track $index) {
                   <div class="insight-item">
                     <mat-icon>info_outline</mat-icon>
@@ -57,7 +57,7 @@
             <!-- Suggested Recipes -->
             @if (a.suggestedRecipes.length > 0) {
               <div class="recipes-section">
-                <h4>{{ t('nutrition.suggestedRecipes') }}</h4>
+                <h3>{{ t('nutrition.suggestedRecipes') }}</h3>
                 @for (recipe of a.suggestedRecipes; track recipe.recipeId) {
                   <div class="recipe-card">
                     <div class="recipe-header">

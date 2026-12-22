@@ -83,7 +83,7 @@ describe('CartViewComponent', () => {
 
       expect(component.pantryEmpty()).toBe(true);
       const empty: HTMLElement = fixture.nativeElement.querySelector('pp-empty-state');
-      expect(empty.querySelector('h3')?.textContent).toContain('Your pantry is empty');
+      expect(empty.querySelector('h2')?.textContent).toContain('Your pantry is empty');
       expect(empty.querySelector('a')?.getAttribute('href')).toBe('/home/inventory');
     });
 
@@ -93,7 +93,7 @@ describe('CartViewComponent', () => {
       fixture.detectChanges();
 
       expect(component.pantryEmpty()).toBe(false);
-      expect(fixture.nativeElement.querySelector('pp-empty-state h3')?.textContent).toContain('Nothing to buy');
+      expect(fixture.nativeElement.querySelector('pp-empty-state h2')?.textContent).toContain('Nothing to buy');
       expect(fixture.nativeElement.querySelector('pp-empty-state a')).toBeNull();
     });
   });

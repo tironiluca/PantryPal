@@ -13,11 +13,11 @@
         <mat-card>
           <mat-card-header>
             <mat-icon mat-card-avatar>group</mat-icon>
-            <mat-card-title>{{ hh.name }}</mat-card-title>
+            <mat-card-title><h2 class="pp-card-heading">{{ hh.name }}</h2></mat-card-title>
             <mat-card-subtitle>{{ t('settings.familySharing') }}</mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
-            <h4>{{ t('settings.members') }}</h4>
+            <h3>{{ t('settings.members') }}</h3>
             <mat-list>
               @for (member of householdService.members(); track member.userId) {
                 <mat-list-item>
@@ -67,7 +67,7 @@
           <mat-card class="invitations" data-testid="household-invitations">
             <mat-card-header>
               <mat-icon mat-card-avatar>mail</mat-icon>
-              <mat-card-title>{{ t('household.invitations') }}</mat-card-title>
+              <mat-card-title><h2 class="pp-card-heading">{{ t('household.invitations') }}</h2></mat-card-title>
               <mat-card-subtitle>{{ t('household.invitationsHint') }}</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content>
@@ -91,7 +91,7 @@
           <mat-card-header>
             <mat-card-title>
               <mat-icon>group_add</mat-icon>
-              {{ t('settings.familySharing') }}
+              <h2 class="pp-card-heading">{{ t('settings.familySharing') }}</h2>
             </mat-card-title>
           </mat-card-header>
           <mat-card-content>

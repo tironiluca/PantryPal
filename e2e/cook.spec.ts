@@ -69,3 +69,35 @@ test('a planned meal shows what it takes first, and Escape changes nothing', asy
     .click();
   await expect(page.locator('.list-card').filter({ hasText: 'Rice' })).toContainText('1 kg');
 });
+
+test('a new meal starts with the recipe\'s servings, and fewer people take less', async ({
+  authenticatedPage: page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSeeded(page, '/home/meal-plan');
+  await page.locator('.add-btn').click();
+  const form = page.getByRole('dialog', { name: 'Add Meal to Plan' });
+  const servings = form.getByRole('spinbutton', { name: 'Servings' });
+  const choose = async (recipe: string) => {
+    await form.getByRole('combobox', { name: 'Recipe' }).click();
+    await page.getByRole('option', { name: recipe }).click();
+    await expect(page.getByRole('listbox')).toBeHidden(); // else the next click finds the closing list
+  };
+
+  await choose('Rice pudding');
+  await expect(servings).toHaveValue('4');
+  await expect(form).toContainText('The recipe makes 4.');
+  await choose('Tomato pasta');
+  await expect(servings).toHaveValue('2');
+  await servings.fill('1');
+  await choose('Rice pudding');
+  await expect(servings).toHaveValue('1');
+  await form.getByRole('button', { name: 'Add to Plan' }).click();
+
+  // A quarter of a recipe that asks for 200 g of rice.
+  const meal = page.locator('.agenda-meal-card').filter({ hasText: '1 serving' });
+  await meal.getByRole('button', { name: 'Mark Complete' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Rice pudding' });
+  await expect(dialog.locator('.amount')).toContainText('1 serving');
+  await expect(dialog.locator('ul li').filter({ hasText: 'Rice' })).toContainText('50 g Rice');
+});

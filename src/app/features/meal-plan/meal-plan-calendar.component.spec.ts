@@ -394,7 +394,7 @@ describe('MealPlanCalendarComponent', () => {
       const component = cooks(true);
       expect(component.dialog.open).toHaveBeenCalledWith(
         CookDialog,
-        expect.objectContaining({ data: { recipeId: 'r1', meal: { id: 'm1', times: 2 } } })
+        expect.objectContaining({ data: { recipeId: 'r1', meal: { id: 'm1', servings: 2 } } })
       );
       expect(component.loadMealPlans).toHaveBeenCalled();
     });
@@ -434,13 +434,13 @@ describe('MealPlanCalendarComponent', () => {
     it('builds a tooltip with servings and notes when present', () => {
       const component = bare();
       const tooltip = component.getMealTooltip(meal({ servings: 3, notes: 'Extra spicy' } as any));
-      expect(tooltip).toBe('Soup (×3)\nExtra spicy');
+      expect(tooltip).toBe('Soup (3 servings)\nExtra spicy');
     });
 
-    it('omits the servings suffix for a single serving and no notes', () => {
+    it('says so when a meal feeds one person', () => {
       const component = bare();
       const tooltip = component.getMealTooltip(meal({ servings: 1, notes: undefined } as any));
-      expect(tooltip).toBe('Soup');
+      expect(tooltip).toBe('Soup (1 serving)');
     });
   });
 });

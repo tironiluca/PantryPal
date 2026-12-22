@@ -210,8 +210,18 @@
     }
 
     .servings {
+      display: inline-flex;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 2px;
       font-size: 10px;
       color: var(--text-secondary);
+
+      mat-icon {
+        font-size: 12px;
+        width: 12px;
+        height: 12px;
+      }
     }
   }
 

@@ -152,7 +152,7 @@ export class SampleDataService {
           date: localDay(recipe.planned.inDays),
           mealType: recipe.planned.mealType,
           recipeId: id(recipe.key),
-          servings: 1,
+          servings: recipe.servings,
           completed: 0,
         });
       }

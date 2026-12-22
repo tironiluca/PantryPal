@@ -500,8 +500,8 @@ Every recipe card has a "Cook" button. It opens the recipe with its steps, scale
 - **What expires first is used first.** The old code said so but did not sort. A housemate's items are counted, but only they can change them. Amounts in units that cannot be compared (pieces and grams) are left alone and named.
 - **All or nothing.** The items and the meal change in one transaction, planned again at that moment.
 - **The meal-plan shopping list converts units too.** A 1 kg bag used to count as nothing for a recipe in grams, and 300 g plus 1 kg came to 301 g. Meals already cooked no longer ask for ingredients.
-- **Open question for the owner: what a planned meal's number means.** The stored `meal_plans.servings` is how many times the recipe is cooked: the default is 1 and everything multiplies by it. The form called it "Servings". The maths is unchanged, because stored plans, housemates and older app versions share it; the form now says "Times the recipe" and what that comes to ("The recipe makes 4: 8 servings in all"). Counting portions instead would change the meaning of every stored plan.
-- **Left out:** nutrition. `NutritionService` totals are for the whole recipe, and nothing in the app calls `logMeal()` yet.
+- **A planned meal's number is how many people it feeds** (#18, the owner's decision of 2026-12-22). Quantities are the recipe's times planned servings / recipe servings (`timesToCook` in `core/utils/servings.ts`): the shopping list, the cooking preview and `logMeal()` share it. A recipe that does not say what it makes counts as one serving. A new meal starts with the recipe's servings, at most 20. Meals already planned keep their number, so one left at the old default of 1 now asks for one person's share; the calendar shows the servings of every meal, so it can be seen and changed.
+- **Left out:** nutrition. Nothing in the app calls `logMeal()` yet.
 
 ### F5: backup and restore (2026-12-22)
 

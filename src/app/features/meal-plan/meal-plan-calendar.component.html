@@ -97,9 +97,8 @@
                                 <button type="button" class="meal-name" [matTooltip]="getMealTooltip(meal)" (click)="editMeal(meal)">
                                   {{ meal.recipeName || t('mealPlan.unknownRecipe') }}
                                 </button>
-                                @if (meal.servings > 1) {
-                                  <span class="servings">×{{ meal.servings }}</span>
-                                }
+                                <!-- No room for the word: the name's tooltip has it. -->
+                                <span class="servings"><mat-icon aria-hidden="true">group</mat-icon>{{ meal.servings ?? 1 }}</span>
                               </div>
                               <button
                                 mat-icon-button
@@ -194,9 +193,7 @@
                     </div>
                     <div class="agenda-meal-info">
                       <span class="agenda-meal-name">{{ meal.recipeName || t('mealPlan.unknownRecipe') }}</span>
-                      @if (meal.servings > 1) {
-                        <span class="agenda-servings">×{{ meal.servings }}</span>
-                      }
+                      <span class="agenda-servings">{{ 'mealPlan.servingsCount' | ppPlural: meal.servings ?? 1 }}</span>
                       @if (meal.notes) {
                         <span class="agenda-notes">{{ meal.notes }}</span>
                       }

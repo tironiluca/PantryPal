@@ -456,12 +456,29 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | F2 | Sync status panel: last sync, pending count, errors, retry, conflict review | Users cannot tell whether data is safe. U3 fixes the indicator and toast noise first | A1, U3 |
 | F3 | Shared shopping list with live check-off | Strongest household use case | A1, A2 |
 | F4 | Expiry reminders via Web Push, not only while the app is open | Core pantry value; polling only runs in an open tab | A4 |
-| F5 | Data export and import (JSON backup), offered before account deletion | Trust, portability, GDPR-style deletion | B6 |
+| ~~F5~~ | ~~Data export and import (JSON backup), offered before account deletion~~ **Done 2026-12-22**, see below | Trust, portability, GDPR-style deletion | B6 |
 | F6 | First-run onboarding and sample data | Empty app after sign-up; the seed adds one stray "Eggs" row. Builds on U2's empty states | U2 |
 | F7 | Waste and consumption analytics | Original task 3.4; needs a product decision on metrics and retention | A1 |
 | F8 | Barcode/label generation for homemade or bulk items | Original future enhancement, never built | - |
 | F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part (U8) is done 2026-12-16; a manual screen-reader pass remains | U8 |
 | F10 | Recipe scaling by servings and "cook this" inventory deduction preview | Builds on unit conversions | - |
+
+### F5: backup and restore (2026-12-22)
+
+Settings downloads a JSON backup and restores one. The profile page offers the download above Delete account. The format is in `core/utils/backup-format.ts`, the rules in `core/services/backup.service.ts`.
+
+- **In the file:** the user's own categories, ingredients, inventory, recipes, meal plans, nutrition goals and logs, plus any housemate's ingredient that one of the user's items or recipes uses. Not the account, the household, settings, logs or sync state. A meal planned from a housemate's recipe keeps its link, but the recipe itself is not in the file.
+- **A restore only adds.** It brings back what is missing, including what was deleted since, and never changes or removes a row the user has. A second restore of the same file adds nothing.
+- **It syncs first and refuses to run if it cannot.** A sync pushes before it pulls, so a device that is behind would push old rows over newer ones.
+- **Every value is checked against its server column.** One row the server refuses stops its whole table from syncing. One bad row refuses the file; the write is one transaction.
+- **Another account's backup gets new ids,** derived from the account and the old id. Checked on plain PostgreSQL with the real policies: every row was accepted and the first account's rows were unchanged.
+
+### Bugs found while building it (2026-12-22)
+
+- **Editing a recipe lost its ingredients.** The edit marked the old ingredient rows deleted, then inserted the new list. Any ingredient it kept hit the primary key, so the save failed after the old rows were gone. Fixed with an upsert in one transaction. Mocked specs had hidden it. A recipe already hit still has its old rows, marked deleted, so they can be recovered by hand; there is no automatic repair, because a recipe emptied on purpose looks the same.
+- **Only the first account could sync ingredients.** Every device starts with a demo ingredient under the fixed id `ing-eggs`, and server ids are shared by all accounts, so row-level security refused every other account's whole ingredient push. The demo row now gets an id of the account's own before the first push, and stuck accounts repair themselves on their next sync. The account that already owns `ing-eggs` gets a second "Eggs" when it signs in on a new device.
+- **Imported recipes could not be edited** (their steps are plain text, and the form expected JSON), and an import that named one ingredient twice failed. Both fixed.
+- **Known and left alone:** writes reach disk up to 250 ms later, so a page reload within that time loses the last change.
 
 ## Part 5 - UX Review And Refactor
 
@@ -1158,27 +1175,28 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,012 tests in 77 spec files (2026-12-22), run in CI on every push. The latest `npm run test:coverage` measured:
+- Unit suite: 1,105 tests in 83 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 84.91% |
-  | Branches | 76.37% |
-  | Functions | 85.03% |
-  | Lines | 85.43% |
+  | Statements | 88.07% |
+  | Branches | 80.44% |
+  | Functions | 87.33% |
+  | Lines | 88.64% |
 
   The gate in `vitest.config.mts` is now 78/70/76/78 (statements/branches/functions/lines).
 - SQL: `scripts/test-supabase-sql.sh` runs 34 RLS and function checks for migration 004 on three schema starting points, in CI.
-- Lowest-covered files, next in line for the 80% stage:
+- All four figures are now above 80%, so the gate can move to the 80% stage.
+- Lowest-covered files, next in line:
 
   | File | Statement coverage |
   | --- | --- |
-  | `inventory-edit.dialog.ts` | 29% |
-  | `db.service.ts` | 32% before this pass; now has a real sql.js harness covering sync, sharing, persistence and nutrition reads |
-  | `nutrition.service.ts` | 51% |
+  | `nutrition.service.ts` | 50% |
+  | `ingredient-list.component.ts` | 56% |
   | `products.service.ts` | 58% |
   | `cache.service.ts` | 58% |
-  | `ingredient-list.component.ts` | 58% |
+  | `ingredient-edit.dialog.ts` | 61% |
+  | `db.service.ts` | 76% |
 
 - Add tests where current mocks hide real failures:
   - **sync:** two-device scenarios against a local Supabase stack (B3 is covered with mocks and real SQLite so far);

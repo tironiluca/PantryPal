@@ -11,9 +11,8 @@ const ME = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const AT = '2026-01-01T00:00:00.000Z';
 
-/** The mocked sync: up to date, and able to run a pull's worth of changes first. */
-function syncMock(pull: () => void = () => undefined, success = true) {
-  return { isSyncing: vi.fn(() => false), syncNow: vi.fn(async () => { pull(); return { success, errors: success ? [] : ['Offline'] }; }) };
+function syncMock(success = true) {
+  return { isSyncing: vi.fn(() => false), syncNow: vi.fn(async () => ({ success, errors: success ? [] : ['Offline'] })) };
 }
 
 const open = (userId: string, sync = syncMock()) => realDb(userId, [{ provide: SyncService, useValue: sync }]);
@@ -178,9 +177,13 @@ describe('BackupService', () => {
 
     it('syncs first, so a row the cloud has newer is not taken for missing', async () => {
       const backup = await backupOf(ME);
-      let db!: DbService;
-      const sync = syncMock(() => { if (db.query('SELECT id FROM inventory').length === 0) { seedPantry(db, ME); db.exec('UPDATE inventory SET quantity = 7'); } });
-      db = await open(ME, sync);
+      const sync = syncMock();
+      const db = await open(ME, sync);
+      sync.syncNow.mockImplementationOnce(async () => {
+        seedPantry(db, ME);
+        db.exec('UPDATE inventory SET quantity = 7');
+        return { success: true, errors: [] };
+      });
 
       expect((await restore(backup)).added).toEqual({});
       expect(db.query('SELECT quantity FROM inventory')).toEqual([{ quantity: 7 }]);
@@ -188,7 +191,7 @@ describe('BackupService', () => {
 
     it('waits for a running sync, then restores nothing when the cloud cannot be reached', async () => {
       const backup = await backupOf(ME);
-      const sync = syncMock(undefined, false);
+      const sync = syncMock(false);
       sync.isSyncing.mockReturnValueOnce(true);
       const db = await open(ME, sync);
       const before = dump(db);

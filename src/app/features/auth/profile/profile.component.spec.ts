@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserProfileService } from '../../../core/services/user-profile.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
+import { BackupService } from '../../../core/services/backup.service';
 import { of } from 'rxjs';
 import { ProfileComponent } from './profile.component';
 import { fakeTransloco, translocoTesting } from '../../../../testing/transloco-testing';
@@ -259,6 +260,7 @@ describe('ProfileComponent', () => {
           { provide: UserProfileService, useValue: { getProfile } },
           { provide: SnackbarService, useValue: { error: vi.fn(), info: vi.fn(), success: vi.fn() } },
           { provide: MatDialog, useValue: { open: vi.fn() } },
+          { provide: BackupService, useValue: { download: vi.fn() } },
         ],
       }).compileComponents();
       const fixture = TestBed.createComponent(ProfileComponent);

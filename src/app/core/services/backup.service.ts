@@ -1,12 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { DataEventsService } from './data-events.service';
-import { DbService, DEMO_INGREDIENT_ID } from './db.service';
+import { DbService, DEMO_INGREDIENT_ID, SAMPLE_PREFIX } from './db.service';
 import { SyncService } from './sync.service';
 import {
   BACKUP_FORMAT, BACKUP_MAX_BYTES, BACKUP_VERSION, BackupError, BackupFile, BackupRow, BackupTable, backupColumns, parseBackup,
 } from '../utils/backup-format';
 
 const LIVE = '(isDeleted IS NULL OR isDeleted = 0)';
+
+/** Rows the app itself adds have the same id in every account, plus the account's own. The file has only the first part. */
+const addedByApp = (id: string) => id === DEMO_INGREDIENT_ID || id.startsWith(SAMPLE_PREFIX);
 
 /** Tables whose rows have an id of their own, which other rows refer to or which syncs. */
 type IdTable = Exclude<BackupTable, 'recipe_ingredients' | 'nutrition_goals'>;
@@ -36,7 +39,18 @@ export class BackupService {
 
     // Not queryByUser(): it also returns the rows of the user's housemates.
     const rows = (table: BackupTable, where: string, params: string[] = [userId]) =>
-      this.db.query<BackupRow>(`SELECT ${backupColumns(table).join(', ')} FROM ${table} WHERE ${where}`, params);
+      this.db.query<BackupRow>(`SELECT ${backupColumns(table).join(', ')} FROM ${table} WHERE ${where}`, params)
+        .map(row => withoutAccount(row));
+    const withoutAccount = (row: BackupRow): BackupRow => {
+      const result = { ...row };
+      for (const column of ['id', 'ingredientId', 'recipeId']) {
+        const id = result[column];
+        if (typeof id !== 'string' || !id.endsWith(`-${userId}`)) continue;
+        const shared = id.slice(0, -userId.length - 1);
+        if (addedByApp(shared)) result[column] = shared;
+      }
+      return result;
+    };
     const ownRecipes = `SELECT id FROM recipes WHERE userId = ? AND ${LIVE}`;
 
     return {
@@ -123,7 +137,7 @@ export class BackupService {
   private async freshIds(backup: BackupFile, userId: string): Promise<Map<string, string>> {
     const ids = new Set(Object.values(backup.tables).flat().map(row => row['id']).filter((id): id is string => typeof id === 'string'));
     const entries = await Promise.all([...ids].map(async id => {
-      if (id === DEMO_INGREDIENT_ID) return [id, `${DEMO_INGREDIENT_ID}-${userId}`] as const;
+      if (addedByApp(id)) return [id, `${id}-${userId}`] as const;
       const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${userId}\n${id}`)));
       return [id, `bk-${[...hash.slice(0, 16)].map(byte => byte.toString(16).padStart(2, '0')).join('')}`] as const;
     }));

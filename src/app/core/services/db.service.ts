@@ -45,8 +45,10 @@ export const HOUSEHOLD_SHARED_TABLES: ReadonlySet<string> = new Set([
 export const SHARED_ROW_READ_ONLY_MESSAGE =
   'This item belongs to another household member, so only they can change it.';
 
-/** The ingredient every new device starts with. claimDemoIngredient() gives it an id of the account's own before it syncs. */
+/** The "Eggs" every device started with until 2026-12-22. claimDemoIngredient() gives it an id of the account's own before it syncs. */
 export const DEMO_INGREDIENT_ID = 'ing-eggs';
+/** Rows the user added with "Add sample data". Their ids end with the account's id too. See SampleDataService. */
+export const SAMPLE_PREFIX = 'sample-';
 
 /**
  * Pseudo-table names in sync_state: the household member set, members to backfill, and the last
@@ -162,10 +164,6 @@ export class DbService {
       const file = await this.readFromOPFS(DB_FILE);
       this.db = new this.SQL.Database(file ?? undefined);
       this.migrate();
-      // seed minimal ingredient to demo
-      if (this.query<any>('SELECT * FROM ingredients').length === 0) {
-        this.exec("INSERT INTO ingredients (id, name, categoryId) VALUES (?,?,?)", [DEMO_INGREDIENT_ID, 'Eggs', 'cat-fridge']);
-      }
       // Mark initialized only after all async work succeeds
       this.initialized = true;
     } catch (e) {

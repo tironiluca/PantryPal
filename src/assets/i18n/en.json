@@ -914,5 +914,50 @@
     "endDate": "End date",
     "comparisonDate": "Comparison range",
     "yearRange": "{{start}} to {{end}}"
+  },
+  "welcome": {
+    "title": "Welcome to PantryPal",
+    "intro": "Know what you have, use it in time and buy only what's missing.",
+    "stepPantry": "Add what's in your kitchen",
+    "stepPantryHint": "Type it in, or scan the barcode.",
+    "scan": "Scan a barcode",
+    "stepRecipes": "Save the recipes you cook",
+    "stepRecipesHint": "Write one down, or import it from a website.",
+    "openRecipes": "Open recipes",
+    "stepPlan": "Plan your meals",
+    "stepPlanHint": "The shopping list fills itself with what's missing.",
+    "openPlan": "Open the meal plan",
+    "sampleHint": "Just looking around? Start with a small sample pantry. You can remove it again at any time.",
+    "addSamples": "Add sample data",
+    "samplesAdded": "Sample data added",
+    "samplesFailed": "Couldn't add the sample data",
+    "firstSync": "Getting your pantry from your account…"
+  },
+  "sample": {
+    "notice": "You're looking at sample data.",
+    "remove": "Remove sample data",
+    "removeTitle": "Remove the sample data?",
+    "removeMessage": "This removes the sample items, recipes and meals, with any changes you made to them. Everything you added yourself stays.",
+    "removed": "Sample data removed",
+    "removeFailed": "Couldn't remove the sample data",
+    "milk": "Milk",
+    "eggs": "Eggs",
+    "tomatoes": "Tomatoes",
+    "pasta": "Pasta",
+    "cheese": "Parmesan",
+    "oil": "Olive oil",
+    "rice": "Rice",
+    "tomatoPasta": {
+      "name": "Tomato pasta",
+      "step1": "Boil the pasta in salted water.",
+      "step2": "Cook the chopped tomatoes in the olive oil for 10 minutes.",
+      "step3": "Mix the two and top with the grated parmesan."
+    },
+    "omelette": {
+      "name": "Cheese omelette",
+      "step1": "Beat the eggs with the milk.",
+      "step2": "Cook them in a hot pan until almost set.",
+      "step3": "Add the cheese, fold and serve."
+    }
   }
 }

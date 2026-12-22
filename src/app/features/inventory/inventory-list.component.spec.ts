@@ -10,6 +10,7 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { KeyboardService } from '../../core/services/keyboard.service';
 import { DietAdviceService } from '../../core/services/diet-advice.service';
+import { SampleDataService } from '../../core/services/sample-data.service';
 import { translocoTesting } from '../../../testing/transloco-testing';
 
 function daysFromNow(days: number): string {
@@ -27,6 +28,8 @@ describe('InventoryListComponent', () => {
   let errorHandlerSpy: { handle: ReturnType<typeof vi.fn> };
   let snackbarSpy: { success: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn> };
   let dataEventsSpy: { on: ReturnType<typeof vi.fn>; emit: ReturnType<typeof vi.fn> };
+
+  let samplesSpy: { isNewAccount: ReturnType<typeof vi.fn>; hasSamples: ReturnType<typeof vi.fn> };
 
   const baseRows = [
     { id: 'i1', ingredientId: 'ing-1', quantity: 1, minRestock: 2, unit: 'g', location: 'fridge', expiry: daysFromNow(3), barcode: '111' },
@@ -49,6 +52,7 @@ describe('InventoryListComponent', () => {
         { provide: DataEventsService, useValue: dataEventsSpy },
         { provide: KeyboardService, useValue: { addNew$: of(), focusSearch$: of(), escape$: of() } },
         { provide: DietAdviceService, useValue: {} },
+        { provide: SampleDataService, useValue: samplesSpy },
       ],
     }).compileComponents();
 
@@ -66,6 +70,7 @@ describe('InventoryListComponent', () => {
       softDelete: vi.fn(),
       canModify: vi.fn(() => true),
     };
+    samplesSpy = { isNewAccount: vi.fn(() => false), hasSamples: vi.fn(() => false) };
     ocrSpy = { extractExpiry: vi.fn() };
     dialogSpy = { open: vi.fn() };
     errorHandlerSpy = { handle: vi.fn() };
@@ -94,6 +99,26 @@ describe('InventoryListComponent', () => {
 
     expect(dbSpy.getIngredientsByIds).not.toHaveBeenCalled();
     expect(component.rows).toEqual([]);
+  });
+
+  it('shows the first-run guide only when the whole account is empty', async () => {
+    samplesSpy.isNewAccount.mockReturnValue(true);
+    await setup();
+    expect(component.newAccount()).toBe(false); // it has items
+
+    dbSpy.queryByUser.mockReturnValue([]);
+    component.refresh();
+    expect(component.newAccount()).toBe(true);
+
+    samplesSpy.isNewAccount.mockReturnValue(false); // no items, but there are recipes
+    component.refresh();
+    expect(component.newAccount()).toBe(false);
+  });
+
+  it('knows when it shows sample data', async () => {
+    samplesSpy.hasSamples.mockReturnValue(true);
+    await setup();
+    expect(component.hasSamples()).toBe(true);
   });
 
   it('reports an error and clears the list when loading inventory fails', async () => {

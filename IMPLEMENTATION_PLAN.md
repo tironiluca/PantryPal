@@ -457,7 +457,7 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | F3 | Shared shopping list with live check-off | Strongest household use case | A1, A2 |
 | F4 | Expiry reminders via Web Push, not only while the app is open | Core pantry value; polling only runs in an open tab | A4 |
 | ~~F5~~ | ~~Data export and import (JSON backup), offered before account deletion~~ **Done 2026-12-22**, see below | Trust, portability, GDPR-style deletion | B6 |
-| F6 | First-run onboarding and sample data | Empty app after sign-up; the seed adds one stray "Eggs" row. Builds on U2's empty states | U2 |
+| F6 | First-run onboarding and sample data. **Done 2026-12-22**, see below | Empty app after sign-up; the seed added one stray "Eggs" row. Builds on U2's empty states | U2 |
 | F7 | Waste and consumption analytics | Original task 3.4; needs a product decision on metrics and retention | A1 |
 | F8 | Barcode/label generation for homemade or bulk items | Original future enhancement, never built | - |
 | F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part (U8) is done 2026-12-16; a manual screen-reader pass remains | U8 |
@@ -472,6 +472,13 @@ A Sync card in Settings says whether everything is in the account, how many chan
 - **The last complete sync is stored per account on the device,** so it survives a reload. A sync in which any table failed does not move it.
 - **A sync stops at the first table when the server is out of reach.** `supabase-js` retries each read for about 7 seconds, so going on through every table showed "Syncing..." for over 40 seconds.
 - **Left out:** conflict review, which needs the version-checked upserts of A1.
+
+### F6: first run (2026-12-22)
+
+- **Guide.** An account with nothing in it (no items, recipes or ingredients) sees three first steps in Inventory instead of an empty list. Until the first sync has finished, a new device says it is getting the pantry, and never "empty".
+- **Sample data, on request.** "Add sample data" adds seven items, two recipes and two planned meals, in the current language. It is offered only after a complete sync, so it never mixes with a pantry that is still on its way. A notice above the list removes it again, except samples that the user's own items, recipes or meals use.
+- **Ids.** Each sample id ends with the account's id. Server ids are shared by all accounts, and this way a second device adds the same rows instead of copies. Backups leave the account's part out, also for the old "Eggs", and a restore puts in that of the account it runs in.
+- **No more stray "Eggs".** New devices start empty. Devices that already have the row keep it, and the code that claims it stays.
 
 ### F5: backup and restore (2026-12-22)
 

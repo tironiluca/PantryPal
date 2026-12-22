@@ -1,10 +1,13 @@
 import { webcrypto } from 'node:crypto';
 import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
 import { insertRow, realDb } from '../../../testing/real-db';
+import { fakeTransloco } from '../../../testing/transloco-testing';
 import { BACKUP_TABLES, BackupTable, backupColumns } from '../utils/backup-format';
 import { BackupService, RestoreNeedsSyncError } from './backup.service';
 import { DataEventsService } from './data-events.service';
 import { DB_TABLE_COLUMNS, DbService } from './db.service';
+import { SampleDataService } from './sample-data.service';
 import { SyncService } from './sync.service';
 
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -15,7 +18,8 @@ function syncMock(success = true) {
   return { isSyncing: vi.fn(() => false), syncNow: vi.fn(async () => ({ success, errors: success ? [] : ['Offline'] })) };
 }
 
-const open = (userId: string, sync = syncMock()) => realDb(userId, [{ provide: SyncService, useValue: sync }]);
+const open = (userId: string, sync = syncMock()) =>
+  realDb(userId, [{ provide: SyncService, useValue: sync }, { provide: TranslocoService, useValue: fakeTransloco() }]);
 
 /** One of everything for `userId`, already synced, with ids that start with `prefix`. */
 function seedPantry(db: DbService, userId: string, prefix = ''): void {
@@ -279,6 +283,29 @@ describe('BackupService', () => {
       expect(db.query('SELECT ingredientId FROM inventory')).toEqual([{ ingredientId: `ing-eggs-${ME}` }]);
       expect(db.query("SELECT name FROM ingredients WHERE id LIKE 'ing-eggs%'")).toEqual([{ name: 'Eggs' }]);
       expect(db.query("SELECT id FROM ingredients WHERE id = 'ing-eggs'")).toEqual([]);
+    });
+
+    it('gives sample data back as the samples of the account that restores it', async () => {
+      const samples = async (userId: string) => {
+        const db = await open(userId);
+        TestBed.inject(SampleDataService).add();
+        return db;
+      };
+      const ids = (db: DbService) =>
+        ['ingredients', 'inventory', 'recipes', 'meal_plans'].flatMap(t => db.query<{ id: string }>(`SELECT id FROM ${t} ORDER BY id`)).map(r => r.id);
+      const theirs = ids(await samples(OTHER));
+      await samples(ME);
+      const backup = TestBed.inject(BackupService).create();
+      expect(JSON.stringify(backup)).not.toContain(ME);
+
+      // The same account still has them: nothing to add.
+      expect((await restore(backup)).added).toEqual({});
+
+      const db = await open(OTHER);
+      expect((await restore(backup)).added).toEqual({ ingredients: 7, inventory: 7, recipes: 2, recipe_ingredients: 7, meal_plans: 2 });
+      expect(ids(db)).toEqual(theirs);
+      TestBed.inject(SampleDataService).remove();
+      expect(db.queryByUser('ingredients')).toEqual([]);
     });
 
     it('drops a barcode that another item has now, and says how many', async () => {

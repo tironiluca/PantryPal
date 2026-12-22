@@ -914,5 +914,50 @@
     "endDate": "Data di fine",
     "comparisonDate": "Intervallo di confronto",
     "yearRange": "da {{start}} a {{end}}"
+  },
+  "welcome": {
+    "title": "Ti diamo il benvenuto in PantryPal",
+    "intro": "Sai cosa hai in casa, lo usi in tempo e compri solo quello che manca.",
+    "stepPantry": "Aggiungi quello che hai in cucina",
+    "stepPantryHint": "Scrivilo, oppure scansiona il codice a barre.",
+    "scan": "Scansiona un codice a barre",
+    "stepRecipes": "Salva le ricette che cucini",
+    "stepRecipesHint": "Scrivine una, oppure importala da un sito.",
+    "openRecipes": "Apri le ricette",
+    "stepPlan": "Pianifica i pasti",
+    "stepPlanHint": "La lista della spesa si riempie da sola con quello che manca.",
+    "openPlan": "Apri il piano pasti",
+    "sampleHint": "Vuoi solo dare un'occhiata? Parti da una piccola dispensa di esempio. Puoi rimuoverla quando vuoi.",
+    "addSamples": "Aggiungi dati di esempio",
+    "samplesAdded": "Dati di esempio aggiunti",
+    "samplesFailed": "Impossibile aggiungere i dati di esempio",
+    "firstSync": "Recupero la dispensa dal tuo account…"
+  },
+  "sample": {
+    "notice": "Stai guardando dati di esempio.",
+    "remove": "Rimuovi i dati di esempio",
+    "removeTitle": "Rimuovere i dati di esempio?",
+    "removeMessage": "Verranno rimossi gli articoli, le ricette e i pasti di esempio, con le modifiche che hai fatto. Tutto quello che hai aggiunto tu resta.",
+    "removed": "Dati di esempio rimossi",
+    "removeFailed": "Impossibile rimuovere i dati di esempio",
+    "milk": "Latte",
+    "eggs": "Uova",
+    "tomatoes": "Pomodori",
+    "pasta": "Pasta",
+    "cheese": "Parmigiano",
+    "oil": "Olio d'oliva",
+    "rice": "Riso",
+    "tomatoPasta": {
+      "name": "Pasta al pomodoro",
+      "step1": "Lessa la pasta in acqua salata.",
+      "step2": "Cuoci i pomodori a pezzi nell'olio per 10 minuti.",
+      "step3": "Unisci il tutto e completa con il parmigiano grattugiato."
+    },
+    "omelette": {
+      "name": "Omelette al formaggio",
+      "step1": "Sbatti le uova con il latte.",
+      "step2": "Cuocile in una padella calda finché sono quasi rapprese.",
+      "step3": "Aggiungi il formaggio, piega e servi."
+    }
   }
 }

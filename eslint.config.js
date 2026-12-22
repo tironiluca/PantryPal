@@ -20,6 +20,9 @@ module.exports = tseslint.config(
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@angular-eslint/prefer-inject': 'warn',
+      // The Angular 22 migration marked every component that relied on the old default as Eager.
+      // Several still change plain fields after async work, so OnPush needs signals there first.
+      '@angular-eslint/prefer-on-push-component-change-detection': 'warn',
       '@angular-eslint/component-class-suffix': 'off',
       'no-empty': ['error', { allowEmptyCatch: true }],
     },

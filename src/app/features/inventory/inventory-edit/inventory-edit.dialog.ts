@@ -1,4 +1,4 @@
-import { Component, Inject, inject, DestroyRef, OnInit, ViewChild } from '@angular/core';
+import { Component, Inject, inject, DestroyRef, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -57,6 +57,7 @@ import { BarcodeScannerDialog } from '../barcode-scanner.dialog';
   // Material's datepicker labels are English-only; these follow the app language.
   providers: [provideDatepickerIntl()],
   templateUrl: './inventory-edit.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./inventory-edit.dialog.scss'],
 })
 export class InventoryEditDialog implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -32,6 +32,7 @@ import { ErrorHandlerService } from '../../core/services/error-handler.service';
     TranslocoModule,
   ],
   templateUrl: './household-settings.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./household-settings.component.scss'],
 })
 export class HouseholdSettingsComponent implements OnInit {

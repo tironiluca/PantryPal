@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -17,6 +17,7 @@ import { NumberPipe } from '../../shared/pipes/number.pipe';
   standalone: true,
   imports: [NumberPipe, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatChipsModule, MatProgressBarModule, TranslocoModule],
   templateUrl: './diet-advice.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./diet-advice.component.scss']
 })
 export class DietAdviceComponent implements OnInit {

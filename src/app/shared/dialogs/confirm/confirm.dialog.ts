@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -24,6 +24,7 @@ export interface ConfirmDialogData {
   selector: 'pp-confirm-dialog',
   imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, FormsModule, TranslocoModule],
   templateUrl: './confirm.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./confirm.dialog.scss'],
 })
 export class ConfirmDialog {

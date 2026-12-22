@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Inject, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, Inject, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { CommonModule } from '@angular/common';
@@ -23,6 +23,7 @@ import { NumberPipe } from '../../../shared/pipes/number.pipe';
   selector: 'pp-ingredient-edit',
   imports: [NumberPipe, CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, MatChipsModule, MatDividerModule, TranslocoModule],
   templateUrl: './ingredient-edit.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ingredient-edit.dialog.scss']
 })
 export class IngredientEditDialog implements OnInit {

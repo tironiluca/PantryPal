@@ -1,4 +1,4 @@
-import { Component, inject, ViewChild, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, inject, ViewChild, ElementRef, AfterViewInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +12,7 @@ import { ErrorHandlerService, UserFacingError } from '../../core/services/error-
   selector: 'pp-barcode-scanner-dialog',
   imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslocoModule],
   templateUrl: './barcode-scanner.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./barcode-scanner.dialog.scss']
 })
 export class BarcodeScannerDialog implements AfterViewInit, OnDestroy {

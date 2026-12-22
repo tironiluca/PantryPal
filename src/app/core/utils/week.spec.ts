@@ -1,4 +1,4 @@
-import { addDays, startOfWeek, weekdayOrder } from './week';
+import { addDays, addMonths, startOfWeek, weekdayOrder } from './week';
 
 describe('week utils', () => {
   it('addDays moves by calendar days across month and year ends', () => {
@@ -9,6 +9,13 @@ describe('week utils', () => {
   it('addDays keeps midnight across a daylight-saving change', () => {
     const date = addDays(new Date(2026, 2, 28), 2);
     expect([date.getDate(), date.getHours()]).toEqual([30, 0]);
+  });
+
+  it('addMonths keeps the day, or stops at the end of a shorter month', () => {
+    expect(addMonths(new Date(2026, 11, 22), 1)).toEqual(new Date(2027, 0, 22));
+    expect(addMonths(new Date(2026, 0, 22), -1)).toEqual(new Date(2025, 11, 22));
+    expect(addMonths(new Date(2027, 0, 31), 1)).toEqual(new Date(2027, 1, 28));
+    expect(addMonths(new Date(2028, 0, 31), 1)).toEqual(new Date(2028, 1, 29));
   });
 
   it('startOfWeek goes back to the first day of the week', () => {

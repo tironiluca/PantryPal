@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef, Injector, afterNextRender } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { RouterLink } from '@angular/router';
@@ -28,7 +28,7 @@ import { MealPlanAddDialog } from './meal-plan-add.dialog';
 import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { LocaleDateAdapter } from '../../core/services/locale-date-adapter';
 import { toLocalDateString } from '../../core/utils/expiry';
-import { addDays, startOfWeek, weekdayOrder } from '../../core/utils/week';
+import { addDays, addMonths, startOfWeek, weekdayOrder } from '../../core/utils/week';
 
 export type MealPlanView = 'calendar' | 'week' | 'agenda';
 
@@ -81,6 +81,7 @@ export class MealPlanCalendarComponent implements OnInit {
   private snackbar = inject(SnackbarService);
   private dataEvents = inject(DataEventsService);
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
   private db = inject(DbService);
   private unitConverter = inject(UnitConverterService);
   private errorHandler = inject(ErrorHandlerService);
@@ -155,6 +156,23 @@ export class MealPlanCalendarComponent implements OnInit {
     const start = this.gridStart();
     // 6 weeks (42 days) always cover the month.
     return Array.from({ length: 42 }, (_, i) => this.buildDay(addDays(start, i), month));
+  });
+
+  /** The month grid's days in rows of seven, as the grid's ARIA rows. */
+  calendarWeeks = computed(() => {
+    const days = this.calendarDays();
+    return Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
+  });
+
+  /** The month-grid day that last had keyboard focus. */
+  activeDay = signal<string | null>(null);
+
+  /** The one month-grid day in the Tab order: the last one used, else today, else the 1st. */
+  tabStopDay = computed(() => {
+    const days = this.calendarDays();
+    const active = days.find(d => d.dateString === this.activeDay());
+    const inMonth = days.filter(d => d.isCurrentMonth);
+    return (active ?? inMonth.find(d => d.isToday) ?? inMonth[0]).dateString;
   });
 
   /** The seven days of the week view, empty ones included so each can take a meal. */
@@ -241,12 +259,61 @@ export class MealPlanCalendarComponent implements OnInit {
     this.loadMealPlans();
   }
 
-  openAddDialog(): void {
+  /**
+   * Arrow keys, Home, End, Page Up and Page Down in the month grid, as in the
+   * datepicker. A day in another month shows that month, and keeps the focus.
+   */
+  moveByKey(event: KeyboardEvent, day: CalendarDay): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = this.dayForKey(event.key, day.date);
+    if (!target) return;
+    event.preventDefault();
+
+    const shown = this.currentDate();
+    if (target.getMonth() !== shown.getMonth() || target.getFullYear() !== shown.getFullYear()) {
+      this.currentDate.set(target);
+      this.loadMealPlans();
+    }
+    const dateString = toLocalDateString(target);
+    this.activeDay.set(dateString);
+
+    // The day's button may only exist once the new month has rendered.
+    const grid = (event.currentTarget as HTMLElement).closest('.calendar-grid');
+    afterNextRender(() => grid?.querySelector<HTMLElement>(`[data-day="${dateString}"]`)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  private dayForKey(key: string, date: Date): Date | null {
+    const weekStart = startOfWeek(date, this.firstDayOfWeek());
+    switch (key) {
+      case 'ArrowLeft':
+        return addDays(date, -1);
+      case 'ArrowRight':
+        return addDays(date, 1);
+      case 'ArrowUp':
+        return addDays(date, -7);
+      case 'ArrowDown':
+        return addDays(date, 7);
+      case 'Home':
+        return weekStart;
+      case 'End':
+        return addDays(weekStart, 6);
+      case 'PageUp':
+        return addMonths(date, -1);
+      case 'PageDown':
+        return addMonths(date, 1);
+      default:
+        return null;
+    }
+  }
+
+  openAddDialog(date = toLocalDateString(new Date())): void {
     this.dialog
       .open(MealPlanAddDialog, {
         maxWidth: '500px',
         width: '95vw',
-        data: { date: toLocalDateString(new Date()) },
+        data: { date },
       })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))

@@ -428,6 +428,7 @@
     "deductedPartial": "Completato — dedotti {{deducted}}, saltati {{skipped}} (unità incompatibili o scorta insufficiente)",
     "noIngredientsToDeduct": "Completato (nessun ingrediente da dedurre)",
     "addSlot": "Aggiungi {{ type }}",
+    "addOn": "Aggiungi un pasto {{ date }}",
     "addSlotOn": "Aggiungi {{ type }} il {{ date }}",
     "mealActions": "Azioni per {{ meal }}",
     "noMealsIn": "Nessun pasto pianificato per {{ month }}",

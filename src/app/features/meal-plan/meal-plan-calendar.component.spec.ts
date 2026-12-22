@@ -191,6 +191,62 @@ describe('MealPlanCalendarComponent', () => {
     });
   });
 
+  describe('month grid by keyboard', () => {
+    /** Presses `key` on `date`'s button and returns the day that takes the Tab stop. */
+    function press(component: ReturnType<typeof bare>, key: string, date: Date, init: KeyboardEventInit = {}) {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
+      Object.defineProperty(event, 'currentTarget', { value: document.createElement('button') });
+      component.moveByKey(event, { date });
+      return { active: component.activeDay(), handled: event.defaultPrevented };
+    }
+
+    it.each([
+      ['ArrowLeft', '2026-06-16'],
+      ['ArrowRight', '2026-06-18'],
+      ['ArrowUp', '2026-06-10'],
+      ['ArrowDown', '2026-06-24'],
+      ['Home', '2026-06-14'],
+      ['End', '2026-06-20'],
+      ['PageUp', '2026-05-17'],
+      ['PageDown', '2026-07-17'],
+    ])('%s from Wednesday 17 June goes to %s', (key, expected) => {
+      const component = bare();
+      expect(press(component, key, new Date(2026, 5, 17))).toEqual({ active: expected, handled: true });
+      expect(component.tabStopDay()).toBe(expected);
+    });
+
+    it('Home and End follow the language\'s week', () => {
+      const { component } = create({ lang: 'it' });
+      expect(press(component, 'Home', new Date(2026, 5, 17)).active).toBe('2026-06-15');
+      expect(press(component, 'End', new Date(2026, 5, 17)).active).toBe('2026-06-21');
+    });
+
+    it('shows and loads the month a day belongs to', () => {
+      const component = bare();
+      press(component, 'ArrowLeft', new Date(2026, 5, 1));
+      expect(component.currentMonthYear()).toBe('May 2026');
+      expect(component.mealPlanService.getPlanForDateRange).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves other keys and browser shortcuts alone', () => {
+      const component = bare();
+      expect(press(component, 'Enter', new Date(2026, 5, 17))).toEqual({ active: null, handled: false });
+      expect(press(component, 'ArrowLeft', new Date(2026, 5, 17), { altKey: true })).toEqual({ active: null, handled: false });
+    });
+
+    it('starts on today, or on the 1st in another month', () => {
+      vi.useFakeTimers({ now: new Date(2026, 5, 15, 12) });
+      try {
+        const component = bare();
+        expect(component.tabStopDay()).toBe('2026-06-15');
+        component.next();
+        expect(component.tabStopDay()).toBe('2026-07-01');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('loadMealPlans / navigation', () => {
     it('loads every day of the month grid, leading and trailing days included', () => {
       const { component } = create();

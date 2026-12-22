@@ -84,6 +84,47 @@ test.describe('keyboard (desktop)', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 
+  test('arrow keys move between days in the month grid, and Enter plans a meal on that day', async ({ authenticatedPage: page }) => {
+    await openSeeded(page, '/home/meal-plan');
+    await page.goto('/home/meal-plan');
+    const days = page.locator('button[data-day]');
+    await expect(days).toHaveCount(42);
+    await expect(page.locator('button[data-day][tabindex="0"]')).toHaveCount(1);
+
+    const now = new Date();
+    const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
+    const iso = (date: Date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const expectOn = (date: Date) => expect(page.locator(`button[data-day="${iso(date)}"]`)).toBeFocused();
+
+    // One Tab stop for the grid: today. The other days are reached with the arrows.
+    await tabTo(page, page.locator('button[data-day][aria-current="date"]'));
+    await expectOn(now);
+    await page.keyboard.press('ArrowRight');
+    await expectOn(new Date(y, m, d + 1));
+    // Two weeks on can be next month: the grid follows, and focus stays on the day.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expectOn(new Date(y, m, d + 15));
+    await expect(page.locator('button[data-day][tabindex="0"]')).toHaveCount(1);
+
+    await page.keyboard.press('PageDown');
+    const target = new Date(y, m, d + 15);
+    const last = new Date(target.getFullYear(), target.getMonth() + 2, 0).getDate();
+    const next = new Date(target.getFullYear(), target.getMonth() + 1, Math.min(target.getDate(), last));
+    await expectOn(next);
+    await expect(page.locator('pp-meal-plan-calendar h2')).toHaveText(
+      new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(next)
+    );
+
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Date')).toHaveValue(new Intl.DateTimeFormat('en-US').format(next));
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expectOn(next);
+  });
+
   test('a cart item is a checkbox that Space ticks off, keeping focus on it', async ({ authenticatedPage: page }) => {
     await openSeeded(page, '/home/cart');
     await page.goto('/home/cart');

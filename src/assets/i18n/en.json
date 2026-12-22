@@ -428,6 +428,7 @@
     "deductedPartial": "Marked as complete — deducted {{deducted}}, skipped {{skipped}} (unit mismatch or low stock)",
     "noIngredientsToDeduct": "Marked as complete (no ingredients to deduct)",
     "addSlot": "Add {{ type }}",
+    "addOn": "Add a meal on {{ date }}",
     "addSlotOn": "Add {{ type }} on {{ date }}",
     "mealActions": "Actions for {{ meal }}",
     "noMealsIn": "No meals planned for {{ month }}",

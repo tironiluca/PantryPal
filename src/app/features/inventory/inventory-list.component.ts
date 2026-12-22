@@ -328,6 +328,13 @@ export class InventoryListComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(code => {
         if (!code) return;
+        // Something the user has already: open it, instead of a new item that could not be saved with the same code.
+        const known = this.rows.filter(row => row.barcode === code);
+        const existing = known.find(row => this.db.canModify(row)) ?? known[0];
+        if (existing) {
+          this.edit(existing);
+          return;
+        }
         this.dialog
           .open(InventoryEditDialog, { data: { barcode: code } as any })
           .afterClosed()

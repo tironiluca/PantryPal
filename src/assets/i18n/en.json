@@ -817,7 +817,7 @@
     "alreadyInStock": "Already in stock:",
     "generated": "Generated: {{ date }}",
     "print": "Print",
-    "allowPopups": "Please allow popups to print the shopping list",
+    "allowPopups": "Please allow popups to print",
     "mealPlan": "Meal Plan",
     "dateRange": "{{ start }} to {{ end }}",
     "date": "Date",
@@ -959,5 +959,16 @@
       "step2": "Cook them in a hot pan until almost set.",
       "step3": "Add the cheese, fold and serve."
     }
+  },
+  "label": {
+    "title": "Label",
+    "make": "Make a label",
+    "show": "Show label",
+    "print": "Print label",
+    "qrCode": "QR code",
+    "hint": "Stick it on the jar, box or bag. When you scan it in Inventory, this item opens.",
+    "saveItem": "Save the item too, or the label won't lead anywhere.",
+    "useBy": "Use by {{date}}",
+    "unused": "This label isn't in use. Say what's in it now."
   }
 }

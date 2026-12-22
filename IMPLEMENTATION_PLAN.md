@@ -459,7 +459,7 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | ~~F5~~ | ~~Data export and import (JSON backup), offered before account deletion~~ **Done 2026-12-22**, see below | Trust, portability, GDPR-style deletion | B6 |
 | F6 | First-run onboarding and sample data. **Done 2026-12-22**, see below | Empty app after sign-up; the seed added one stray "Eggs" row. Builds on U2's empty states | U2 |
 | F7 | Waste and consumption analytics | Original task 3.4; needs a product decision on metrics and retention | A1 |
-| F8 | Barcode/label generation for homemade or bulk items | Original future enhancement, never built | - |
+| F8 | Barcode/label generation for homemade or bulk items. **Done 2026-12-22**, see below | Original future enhancement, never built | - |
 | F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part (U8) is done 2026-12-16; a manual screen-reader pass remains | U8 |
 | F10 | Recipe scaling by servings and "cook this" inventory deduction preview | Builds on unit conversions | - |
 
@@ -479,6 +479,15 @@ A Sync card in Settings says whether everything is in the account, how many chan
 - **Sample data, on request.** "Add sample data" adds seven items, two recipes and two planned meals, in the current language. It is offered only after a complete sync, so it never mixes with a pantry that is still on its way. A notice above the list removes it again, except samples that the user's own items, recipes or meals use.
 - **Ids.** Each sample id ends with the account's id. Server ids are shared by all accounts, and this way a second device adds the same rows instead of copies. Backups leave the account's part out, also for the old "Eggs", and a restore puts in that of the account it runs in.
 - **No more stray "Eggs".** New devices start empty. Devices that already have the row keep it, and the code that claims it stays.
+
+### F8: labels (2026-12-22)
+
+"Make a label" in the item form gives an item without a barcode a code of its own and shows a label to print, with the name, quantity, use-by date and a QR code. Scanning it in Inventory opens the item. An item that has a barcode gets a label with that barcode, for bulk goods moved to a jar.
+
+- **A QR code with letters (`PP-` and 8 characters), not a made-up EAN.** Product barcodes are digits only, so a label can never match a product, and the product lookup skips it. The bundled `@zxing/library` can write QR codes but no EAN or Code 128, so no new library was needed.
+- **The scanner now looks for QR codes in every browser,** and ignores those with a web address, which packages carry next to their barcode. The fallback scanner used to take that address as the barcode.
+- **Scanning something the user already has opens it.** It used to start a new item that could not be saved, because the barcode was in use.
+- **A label can be reused.** After its item is deleted, scanning it starts a new item with the same code.
 
 ### F5: backup and restore (2026-12-22)
 

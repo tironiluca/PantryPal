@@ -817,7 +817,7 @@
     "alreadyInStock": "Già disponibili:",
     "generated": "Generato il {{ date }}",
     "print": "Stampa",
-    "allowPopups": "Consenti i popup per stampare la lista della spesa",
+    "allowPopups": "Consenti i popup per stampare",
     "mealPlan": "Piano pasti",
     "dateRange": "dal {{ start }} al {{ end }}",
     "date": "Data",
@@ -959,5 +959,16 @@
       "step2": "Cuocile in una padella calda finché sono quasi rapprese.",
       "step3": "Aggiungi il formaggio, piega e servi."
     }
+  },
+  "label": {
+    "title": "Etichetta",
+    "make": "Crea un'etichetta",
+    "show": "Mostra l'etichetta",
+    "print": "Stampa l'etichetta",
+    "qrCode": "Codice QR",
+    "hint": "Attaccala al barattolo, alla scatola o al sacchetto. Quando la scansioni in Inventario, si apre questo articolo.",
+    "saveItem": "Salva anche l'articolo, altrimenti l'etichetta non porta a nulla.",
+    "useBy": "Da consumare entro il {{date}}",
+    "unused": "Questa etichetta non è in uso. Indica che cosa contiene ora."
   }
 }

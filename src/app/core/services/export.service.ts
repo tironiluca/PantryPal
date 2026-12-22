@@ -5,6 +5,7 @@ import { PluralService } from './plural.service';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ShoppingListItem } from './meal-plan.service';
+import { qrPath } from '../utils/item-code';
 
 export interface ExportOptions {
   title?: string;
@@ -30,6 +31,15 @@ const PRINT_COLORS = {
   onAccent: '#ffffff',
   accentSubtle: '#e1ecf8',
 } as const;
+
+/** What a printed label says about an item. */
+export interface ItemLabel {
+  name: string;
+  /** The item's barcode. The label shows it as a QR code. */
+  code: string;
+  /** Short lines under the name, such as the quantity and the expiry date. */
+  details: string[];
+}
 
 @Injectable({
   providedIn: 'root',
@@ -395,7 +405,43 @@ export class ExportService {
    * Open print dialog with shopping list
    */
   printShoppingList(items: ShoppingListItem[], options: ExportOptions = {}): void {
-    const html = this.generatePrintHtml(items, options);
+    this.print(this.generatePrintHtml(items, options));
+  }
+
+  /** Print one label, on its own small page or at the top of a sheet (F8). */
+  printLabel(label: ItemLabel): void {
+    const { path, size } = qrPath(label.code);
+    this.print(`
+      <!DOCTYPE html>
+      <html lang="${this.transloco.getActiveLang()}">
+      <head>
+        <meta charset="UTF-8">
+        <title>${this.escapeHtml(label.name)}</title>
+        <style>
+          @page { margin: 2mm; }
+          body { margin: 0; font-family: system-ui, sans-serif; font-size: 9pt; color: ${PRINT_COLORS.textStrong}; }
+          .label { display: flex; align-items: center; gap: 2mm; max-width: 70mm; break-inside: avoid; }
+          .label svg { flex: 0 0 24mm; width: 24mm; height: 24mm; }
+          .label div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+          .label strong { font-size: 12pt; }
+          .label code { font-size: 8pt; }
+        </style>
+      </head>
+      <body>
+        <div class="label">
+          <svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path d="${path}" fill="black" /></svg>
+          <div>
+            <strong>${this.escapeHtml(label.name)}</strong>
+            ${label.details.map(line => `<span>${this.escapeHtml(line)}</span>`).join('\n            ')}
+            <code>${this.escapeHtml(label.code)}</code>
+          </div>
+        </div>
+      </body>
+      </html>
+    `);
+  }
+
+  private print(html: string): void {
     const printWindow = window.open('', '_blank', 'width=800,height=600');
     if (printWindow) {
       printWindow.document.write(html);

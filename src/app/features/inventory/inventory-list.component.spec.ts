@@ -399,6 +399,35 @@ describe('InventoryListComponent', () => {
     });
   });
 
+  describe('scanning something the user has', () => {
+    const scan = (code: string) => {
+      dialogSpy.open.mockReturnValueOnce({ afterClosed: () => of(code) }).mockReturnValue({ afterClosed: () => of(false) });
+      component.scanAndAdd();
+    };
+
+    it('opens the item, not a new one that could not be saved', async () => {
+      await setup();
+      scan('111');
+      expect(dialogSpy.open).toHaveBeenNthCalledWith(2, expect.anything(), { data: expect.objectContaining({ id: 'i1' }) });
+    });
+
+    it("says so when the item is a housemate's", async () => {
+      dbSpy.canModify.mockReturnValue(false);
+      await setup();
+      scan('111');
+      expect(dialogSpy.open).toHaveBeenCalledTimes(1);
+      expect(snackbarSpy.info).toHaveBeenCalled();
+    });
+
+    it("prefers the user's own item when a housemate has one with the same code", async () => {
+      dbSpy.queryByUser.mockReturnValue([{ ...baseRows[0], id: 'theirs' }, { ...baseRows[0], id: 'mine' }]);
+      dbSpy.canModify.mockImplementation((row: { id: string }) => row.id === 'mine');
+      await setup();
+      scan('111');
+      expect(dialogSpy.open).toHaveBeenNthCalledWith(2, expect.anything(), { data: expect.objectContaining({ id: 'mine' }) });
+    });
+  });
+
   describe('onOcrFile', () => {
     function fileEvent(file: File | undefined) {
       return { target: { files: file ? [file] : [], value: '' } } as unknown as Event;

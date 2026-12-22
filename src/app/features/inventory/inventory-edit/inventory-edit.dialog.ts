@@ -34,6 +34,9 @@ import { expiryDay, toLocalDateString } from '../../../core/utils/expiry';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { BarcodeScannerDialog } from '../barcode-scanner.dialog';
+import { LabelDialog, LabelDialogData } from '../label/label.dialog';
+import { PluralService } from '../../../core/services/plural.service';
+import { isLabelCode, newLabelCode } from '../../../core/utils/item-code';
 
 @Component({
   standalone: true,
@@ -69,6 +72,7 @@ export class InventoryEditDialog implements OnInit {
   private snackbar = inject(SnackbarService);
   private transloco = inject(TranslocoService);
   private nutritionService = inject(NutritionService);
+  private plural = inject(PluralService);
   private destroyRef = inject(DestroyRef);
   private dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private dateFormats = inject<MatDateFormats>(MAT_DATE_FORMATS);
@@ -124,8 +128,7 @@ export class InventoryEditDialog implements OnInit {
 
     // Auto-fetch product info when dialog is opened with a pre-scanned barcode
     if (this.model.barcode && !this.model.id) {
-      this.snackbar.info(this.transloco.translate('inventory.fetchingProduct'));
-      this.doFetchProduct();
+      this.lookUpBarcode();
     }
   }
 
@@ -284,10 +287,45 @@ export class InventoryEditDialog implements OnInit {
     ref.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(code => {
       if (code) {
         this.model.barcode = code;
-        this.snackbar.info(this.transloco.translate('inventory.fetchingProduct'));
-        this.doFetchProduct();
+        this.lookUpBarcode();
       }
     });
+  }
+
+  /** Whether the barcode can be in the product database. A label's own code never is. */
+  get isProductBarcode(): boolean {
+    return !!this.model.barcode && !isLabelCode(this.model.barcode);
+  }
+
+  private lookUpBarcode() {
+    if (!this.isProductBarcode) {
+      this.snackbar.info(this.transloco.translate('label.unused'));
+      return;
+    }
+    this.snackbar.info(this.transloco.translate('inventory.fetchingProduct'));
+    this.doFetchProduct();
+  }
+
+  /** What the item is called on its label: the text in the name field. */
+  get labelName(): string {
+    return this.displayIngredient(this.ingredientSearch).trim();
+  }
+
+  /** Show a label to print. An item without a barcode gets a code of its own (F8). */
+  openLabel() {
+    const saved = this.data?.id ? this.data.barcode : null;
+    this.model.barcode ||= newLabelCode();
+    const details = [];
+    if (+this.model.quantity > 0) details.push(this.plural.quantity(+this.model.quantity, this.model.unit));
+    if (this.expiryDate && !isNaN(this.expiryDate.getTime())) {
+      const date = this.dateAdapter.format(this.expiryDate, this.dateFormats.display.dateInput);
+      details.push(this.transloco.translate('label.useBy', { date }));
+    }
+    const data: LabelDialogData = {
+      label: { name: this.labelName, code: this.model.barcode, details },
+      unsaved: this.model.barcode !== saved,
+    };
+    this.dialog.open(LabelDialog, { data, maxWidth: '420px' });
   }
 
   async fetchProduct() {

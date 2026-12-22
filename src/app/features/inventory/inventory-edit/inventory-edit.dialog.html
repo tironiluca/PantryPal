@@ -124,10 +124,15 @@
       <button
         mat-stroked-button
         (click)="fetchProduct()"
-        [disabled]="!model.barcode"
+        [disabled]="!isProductBarcode"
       >
         <mat-icon>cloud_download</mat-icon>
         {{ t('inventory.fetchProduct') }}
+      </button>
+
+      <button mat-stroked-button (click)="openLabel()" [disabled]="!labelName">
+        <mat-icon>label</mat-icon>
+        {{ model.barcode ? t('label.show') : t('label.make') }}
       </button>
 
       <input

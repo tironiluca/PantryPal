@@ -1216,28 +1216,32 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,107 tests in 83 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
+- Unit suite: 1,216 tests in 92 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 88.06% |
-  | Branches | 80.38% |
-  | Functions | 87.33% |
-  | Lines | 88.63% |
+  | Statements | 91.52% |
+  | Branches | 86.39% |
+  | Functions | 91.62% |
+  | Lines | 91.96% |
 
-  The gate in `vitest.config.mts` is now 78/70/76/78 (statements/branches/functions/lines).
+  The gate in `vitest.config.mts` is now at the 80% stage on all four. The next stage is 90%.
+- The unit tests run in the Los Angeles time zone unless `TZ` is set. CI runs in UTC, where reading a bare date as UTC midnight looks right; it is the day before anywhere west of Greenwich. The suite also passes in `Pacific/Auckland`.
 - SQL: `scripts/test-supabase-sql.sh` runs 34 RLS and function checks for migration 004 on three schema starting points, in CI.
-- All four figures are now above 80%, so the gate can move to the 80% stage.
+- Raising the five files that were lowest found these bugs, now fixed:
+  - a new ingredient that was given nutrition before it was saved was never created, although the form closed as if it was;
+  - nutrition typed by hand could not be saved (the "Manual" tab had no Save button), and search results could not be chosen by keyboard;
+  - west of Greenwich the weekly nutrition report covered the wrong seven days, and expiry reminders started a day early.
 - Lowest-covered files, next in line:
 
   | File | Statement coverage |
   | --- | --- |
-  | `nutrition.service.ts` | 50% |
-  | `ingredient-list.component.ts` | 56% |
-  | `products.service.ts` | 58% |
-  | `cache.service.ts` | 58% |
-  | `ingredient-edit.dialog.ts` | 61% |
-  | `db.service.ts` | 76% |
+  | `diet-advice.service.ts` | 66% |
+  | `recipe-import.service.ts` | 69% |
+  | `image-recognition.service.ts` | 71% |
+  | `voice-command.service.ts` | 74% |
+  | `weekly-shopping-list.component.ts` | 76% |
+  | `notifications.service.ts` | 79% |
 
 - Add tests where current mocks hide real failures:
   - **sync:** two-device scenarios against a local Supabase stack (B3 is covered with mocks and real SQLite so far);

@@ -50,4 +50,56 @@ describe('ProductsService', () => {
 
     expect(cache.get).toHaveBeenCalledWith('0123456789012');
   });
+
+  describe('lookups', () => {
+    const product = { status: 1, product: { product_name: 'Oats' } };
+    let cache: Record<'init' | 'get' | 'set' | 'clear' | 'getStats', ReturnType<typeof vi.fn>>;
+    let http: { get: ReturnType<typeof vi.fn> };
+    let service: ProductsService;
+
+    beforeEach(() => {
+      vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      cache = {
+        init: vi.fn(async () => undefined),
+        get: vi.fn(async () => null),
+        set: vi.fn(),
+        clear: vi.fn(async () => undefined),
+        getStats: vi.fn(async () => ({ count: 2, oldestEntry: 5 })),
+      };
+      http = { get: vi.fn(() => of(product)) };
+      TestBed.configureTestingModule({
+        providers: [{ provide: CacheService, useValue: cache }, { provide: HttpClient, useValue: http }],
+      });
+      service = TestBed.inject(ProductsService);
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('answers from the cache without a request', async () => {
+      cache.get.mockResolvedValue(product);
+      await expect(firstValueFrom(service.byBarcode('8001234567890'))).resolves.toEqual(product);
+      expect(http.get).not.toHaveBeenCalled();
+    });
+
+    it('remembers a product it found, and only then', async () => {
+      await firstValueFrom(service.byBarcode('8001234567890'));
+      expect(cache.set).toHaveBeenCalledWith('8001234567890', product);
+
+      cache.set.mockClear();
+      http.get.mockReturnValue(of({ status: 0 }));
+      await firstValueFrom(service.byBarcode('8001234567891'));
+      expect(cache.set).not.toHaveBeenCalled();
+    });
+
+    it('escapes what the user typed in a search', async () => {
+      await firstValueFrom(service.searchByName('  mac & cheese '));
+      expect(http.get.mock.calls[0][0]).toContain('search_terms=mac%20%26%20cheese&json=true');
+    });
+
+    it('clears the cache and says what it holds', async () => {
+      await service.clearCache();
+      expect(cache.clear).toHaveBeenCalled();
+      await expect(service.getCacheStats()).resolves.toEqual({ count: 2, oldestEntry: 5 });
+    });
+  });
 });

@@ -461,7 +461,7 @@ All membership changes go through SECURITY DEFINER RPCs with explicit checks. A 
 | F7 | Waste and consumption analytics | Original task 3.4; needs a product decision on metrics and retention | A1 |
 | F8 | Barcode/label generation for homemade or bulk items. **Done 2026-12-22**, see below | Original future enhancement, never built | - |
 | F9 | Accessibility pass (keyboard, screen reader, contrast) | Phone-width review done (Part 5). The automated part (U8) is done 2026-12-16; a manual screen-reader pass remains | U8 |
-| F10 | Recipe scaling by servings and "cook this" inventory deduction preview | Builds on unit conversions | - |
+| F10 | Recipe scaling by servings and "cook this" inventory deduction preview. **Done 2026-12-22**, see below | Builds on unit conversions | - |
 
 ### F2: sync status (2026-12-22)
 
@@ -490,6 +490,17 @@ A Sync card in Settings says whether everything is in the account, how many chan
 - **Only digits go to the product database,** from every scanner. A code that another item has is refused as soon as it is scanned, not at Save.
 - **Printing has its own service** (`PrintService`). `ExportService` loads jsPDF, which would have added 142 kB to opening Inventory.
 - **A label can be reused.** After its item is deleted, scanning it starts a new item with the same code.
+
+### F10: cooking a recipe (2026-12-22)
+
+Every recipe card has a "Cook" button. It opens the recipe with its steps, scaled to the servings wanted, and says for each ingredient what is there and what will be left. "Take from inventory" then takes it. "Mark Complete" in the meal plan opens the same preview, instead of a question without details; there the meal can also be completed without touching the inventory, and closing the preview now changes nothing (it used to complete the meal).
+
+- **One set of rules** (`core/utils/cook-plan.ts`) for the button, the meal plan and the "Ready to cook!" chip. The chip used to show as soon as there was any amount of each ingredient.
+- **What expires first is used first.** The old code said so but did not sort. A housemate's items are counted, but only they can change them. Amounts in units that cannot be compared (pieces and grams) are left alone and named.
+- **All or nothing.** The items and the meal change in one transaction, planned again at that moment.
+- **The meal-plan shopping list converts units too.** A 1 kg bag used to count as nothing for a recipe in grams, and 300 g plus 1 kg came to 301 g. Meals already cooked no longer ask for ingredients.
+- **Open question for the owner: what a planned meal's number means.** The stored `meal_plans.servings` is how many times the recipe is cooked: the default is 1 and everything multiplies by it. The form called it "Servings". The maths is unchanged, because stored plans, housemates and older app versions share it; the form now says "Times the recipe" and what that comes to ("The recipe makes 4: 8 servings in all"). Counting portions instead would change the meaning of every stored plan.
+- **Left out:** nutrition. `NutritionService` totals are for the whole recipe, and nothing in the app calls `logMeal()` yet.
 
 ### F5: backup and restore (2026-12-22)
 

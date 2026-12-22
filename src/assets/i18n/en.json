@@ -408,26 +408,19 @@
     "noRecipesAvailable": "No recipes available. Create recipes first.",
     "selectRecipe": "Select a recipe for this meal",
     "recipeRequired": "Recipe is required",
-    "numberOfServings": "Number of servings",
-    "minServing": "Minimum 1 serving",
-    "maxServing": "Maximum 20 servings",
+    "numberOfServings": "Number of times you cook the recipe",
+    "minServing": "At least once",
+    "maxServing": "At most 20 times",
     "notesOptional": "Notes (optional)",
     "notesPlaceholder": "Add any notes or special instructions...",
     "markAsCompleted": "Mark as completed",
     "recipePreview": "Recipe Preview",
     "addToPlan": "Add to Plan",
     "update": "Update",
-    "servings": "Servings",
-    "servingsRequired": "Servings is required",
+    "servingsRequired": "Say how many times",
     "failedSave": "Failed to save meal plan",
-    "deductTitle": "Deduct Ingredients?",
-    "deductMessage": "Deduct ingredients for \"{{name}}\" from your inventory?",
-    "deductConfirm": "Deduct",
-    "deductSkip": "Skip",
     "markedComplete": "Marked as complete",
     "markedIncomplete": "Marked as incomplete",
-    "deductedPartial": "Marked as complete — deducted {{deducted}}, skipped {{skipped}} (unit mismatch or low stock)",
-    "noIngredientsToDeduct": "Marked as complete (no ingredients to deduct)",
     "addSlot": "Add {{ type }}",
     "addOn": "Add a meal on {{ date }}",
     "addSlotOn": "Add {{ type }} on {{ date }}",
@@ -442,13 +435,10 @@
     "mealAdded": "Meal added to plan!",
     "mealUpdated": "Meal updated!",
     "mealRemoved": "Meal removed from plan",
-    "deducted": {
-      "one": "Marked as complete — deducted 1 ingredient",
-      "other": "Marked as complete — deducted {{count}} ingredients"
-    },
-    "failedDeduct": "Failed to deduct ingredients",
     "removeTitle": "Remove Meal",
-    "removeMessage": "Remove {{name}} from your meal plan?"
+    "removeMessage": "Remove {{name}} from your meal plan?",
+    "times": "Times the recipe",
+    "totalServings": "The recipe makes {{makes}}: {{total}} servings in all"
   },
   "nutrition": {
     "dashboard": "Nutrition Dashboard",
@@ -970,5 +960,26 @@
     "saveItem": "Save the item too, or the label won't lead anywhere.",
     "useBy": "Use by {{date}}",
     "unused": "This label isn't in use. Say what's in it now."
+  },
+  "cook": {
+    "cook": "Cook",
+    "cookItem": "Cook {{ name }}",
+    "amount": "Amount",
+    "less": "Less",
+    "more": "More",
+    "times": "×{{ times }}",
+    "status": {
+      "enough": "You have {{have}}, {{left}} will be left",
+      "shared": "Enough together with a housemate's, which only they can update",
+      "short": "You have {{have}}, {{missing}} missing",
+      "none": "Not in your inventory",
+      "units": "You have {{other}}, which can't be converted: update it yourself",
+      "free": "To taste"
+    },
+    "take": "Take from inventory",
+    "completeOnly": "Only mark complete",
+    "updated": "Inventory updated",
+    "updatedPartly": "Inventory updated. Check these yourself: {{names}}",
+    "failed": "Couldn't update the inventory"
   }
 }

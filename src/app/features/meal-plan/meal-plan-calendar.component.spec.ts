@@ -4,13 +4,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { TranslocoService } from '@jsverse/transloco';
 import { of } from 'rxjs';
 import { MealPlanCalendarComponent } from './meal-plan-calendar.component';
+import { CookDialog } from '../../shared/dialogs/cook/cook.dialog';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { DbService } from '../../core/services/db.service';
-import { UnitConverterService } from '../../core/services/unit-converter.service';
-import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { LocaleDateAdapter } from '../../core/services/locale-date-adapter';
 import { translocoTesting } from '../../../testing/transloco-testing';
 
@@ -48,13 +47,9 @@ function create(options: Options = {}) {
         provide: DbService,
         useValue: {
           getRecipeIngredients: vi.fn(() => []),
-          getInventoryForIngredient: vi.fn(() => []),
-          setInventoryQuantity: vi.fn(),
           canModify: vi.fn((row: any) => !row?.userId || row.userId === 'u1'),
         },
       },
-      { provide: UnitConverterService, useValue: { convert: vi.fn((qty: number) => qty) } },
-      { provide: ErrorHandlerService, useValue: { handle: vi.fn() } },
     ],
   });
   const component = TestBed.runInInjectionContext(
@@ -386,122 +381,48 @@ describe('MealPlanCalendarComponent', () => {
       expect(component.snackbar.success).toHaveBeenCalledWith('Marked as incomplete');
     });
 
-    it('marks complete without deducting when the prompt is skipped', () => {
+    const cooks = (result: boolean | undefined) => {
       const component = bare();
       component.loadMealPlans = vi.fn();
-      component.dialog.open.mockReturnValue({ afterClosed: () => of(false) });
+      component.db.getRecipeIngredients.mockReturnValue([{ ingredientId: 'carrot', quantity: 2, unit: 'pcs' }]);
+      component.dialog.open.mockReturnValue({ afterClosed: () => of(result) });
+      component.toggleCompleted(meal({ completed: false, servings: 2 }));
+      return component;
+    };
 
+    it('previews what the meal takes before it is marked complete', () => {
+      const component = cooks(true);
+      expect(component.dialog.open).toHaveBeenCalledWith(
+        CookDialog,
+        expect.objectContaining({ data: { recipeId: 'r1', meal: { id: 'm1', times: 2 } } })
+      );
+      expect(component.loadMealPlans).toHaveBeenCalled();
+    });
+
+    it('changes nothing when the preview is dismissed', () => {
+      const component = cooks(undefined);
+      expect(component.mealPlanService.markAsCompleted).not.toHaveBeenCalled();
+      expect(component.loadMealPlans).not.toHaveBeenCalled();
+    });
+
+    it('needs no preview for a recipe without ingredients', () => {
+      const component = bare();
+      component.loadMealPlans = vi.fn();
       component.toggleCompleted(meal({ completed: false }));
-
       expect(component.mealPlanService.markAsCompleted).toHaveBeenCalledWith('m1', true);
+      expect(component.dialog.open).not.toHaveBeenCalled();
       expect(component.snackbar.success).toHaveBeenCalledWith('Marked as complete');
     });
 
-    it('marks complete and deducts ingredients when confirmed', () => {
+    it("leaves a housemate's meal alone and says why", () => {
       const component = bare();
-      component.loadMealPlans = vi.fn();
-      component.dialog.open.mockReturnValue({ afterClosed: () => of(true) });
-      component.deductIngredients = vi.fn();
-
-      component.toggleCompleted(meal({ completed: false }));
-
-      expect(component.deductIngredients).toHaveBeenCalled();
+      component.toggleCompleted(meal({ userId: 'u2' }));
+      expect(component.mealPlanService.markAsCompleted).not.toHaveBeenCalled();
+      expect(component.dialog.open).not.toHaveBeenCalled();
+      expect(component.snackbar.info).toHaveBeenCalled();
     });
   });
 
-  describe('deductIngredients', () => {
-    it('reports completion with nothing to deduct when the recipe has no ingredients', () => {
-      const component = bare();
-      component.db.getRecipeIngredients.mockReturnValue([]);
-
-      component.deductIngredients(meal());
-
-      expect(component.snackbar.success).toHaveBeenCalledWith(
-        'Marked as complete (no ingredients to deduct)'
-      );
-      expect(component.db.setInventoryQuantity).not.toHaveBeenCalled();
-    });
-
-    it('fully deducts a single ingredient from one matching inventory row', () => {
-      const component = bare();
-      component.db.getRecipeIngredients.mockReturnValue([
-        { ingredientId: 'carrot', quantity: 2, unit: 'pcs' },
-      ]);
-      component.db.getInventoryForIngredient.mockReturnValue([
-        { id: 'inv1', quantity: 10, unit: 'pcs' },
-      ]);
-
-      component.deductIngredients(meal({ servings: 2 }));
-
-      expect(component.db.setInventoryQuantity).toHaveBeenCalledWith('inv1', 6, expect.any(String));
-      expect(component.dataEvents.emit).toHaveBeenCalledWith('inventory', 'update');
-      expect(component.snackbar.success).toHaveBeenCalledWith(
-        'Marked as complete — deducted 1 ingredient'
-      );
-    });
-
-    it('skips a housemate\'s stock and deducts only from the user\'s own rows', () => {
-      const component = bare();
-      component.db.getRecipeIngredients.mockReturnValue([
-        { ingredientId: 'carrot', quantity: 2, unit: 'pcs' },
-      ]);
-      component.db.getInventoryForIngredient.mockReturnValue([
-        { id: 'shared', quantity: 10, unit: 'pcs', userId: 'u2' },
-        { id: 'mine', quantity: 10, unit: 'pcs', userId: 'u1' },
-      ]);
-
-      component.deductIngredients(meal({ servings: 2 }));
-
-      expect(component.db.setInventoryQuantity).not.toHaveBeenCalledWith('shared', expect.anything(), expect.anything());
-      expect(component.db.setInventoryQuantity).toHaveBeenCalledWith('mine', 6, expect.any(String));
-    });
-
-    it('partially depletes multiple rows before fully covering the need', () => {
-      const component = bare();
-      component.db.getRecipeIngredients.mockReturnValue([
-        { ingredientId: 'carrot', quantity: 5, unit: 'pcs' },
-      ]);
-      component.db.getInventoryForIngredient.mockReturnValue([
-        { id: 'inv1', quantity: 2, unit: 'pcs' },
-        { id: 'inv2', quantity: 10, unit: 'pcs' },
-      ]);
-
-      component.deductIngredients(meal({ servings: 1 }));
-
-      expect(component.db.setInventoryQuantity).toHaveBeenCalledWith('inv1', 0, expect.any(String));
-      expect(component.db.setInventoryQuantity).toHaveBeenCalledWith('inv2', 7, expect.any(String));
-    });
-
-    it('skips ingredients whose inventory unit cannot be converted and warns', () => {
-      const component = bare();
-      component.unitConverter.convert.mockReturnValue(null);
-      component.db.getRecipeIngredients.mockReturnValue([
-        { ingredientId: 'flour', quantity: 1, unit: 'kg' },
-      ]);
-      component.db.getInventoryForIngredient.mockReturnValue([{ id: 'inv1', quantity: 1, unit: 'L' }]);
-
-      component.deductIngredients(meal({ servings: 1 }));
-
-      expect(component.db.setInventoryQuantity).not.toHaveBeenCalled();
-      expect(component.snackbar.warning).toHaveBeenCalledWith(
-        'Marked as complete — deducted 0, skipped 1 (unit mismatch or low stock)'
-      );
-    });
-
-    it('routes a thrown error through the error handler', () => {
-      const component = bare();
-      component.db.getRecipeIngredients.mockImplementation(() => {
-        throw new Error('db locked');
-      });
-
-      component.deductIngredients(meal());
-
-      expect(component.errorHandler.handle).toHaveBeenCalledWith(
-        expect.any(Error),
-        'Failed to deduct ingredients'
-      );
-    });
-  });
 
   describe('getMealIcon / getMealTooltip', () => {
     it('maps known meal types to icons and falls back for unknown ones', () => {
@@ -513,7 +434,7 @@ describe('MealPlanCalendarComponent', () => {
     it('builds a tooltip with servings and notes when present', () => {
       const component = bare();
       const tooltip = component.getMealTooltip(meal({ servings: 3, notes: 'Extra spicy' } as any));
-      expect(tooltip).toBe('Soup (3 servings)\nExtra spicy');
+      expect(tooltip).toBe('Soup (×3)\nExtra spicy');
     });
 
     it('omits the servings suffix for a single serving and no notes', () => {

@@ -1,0 +1,71 @@
+.amount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  font-size: 18px;
+  font-weight: 600;
+
+  span {
+    min-width: 8ch;
+    text-align: center;
+  }
+}
+
+h3 {
+  margin: var(--spacing-md) 0 var(--spacing-xs);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-xs) 0;
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .need {
+    color: var(--mat-sys-on-surface);
+  }
+
+  .stock {
+    font-size: 13px;
+  }
+
+  mat-icon {
+    flex-shrink: 0;
+    color: var(--pp-status-ok);
+  }
+
+  .short mat-icon,
+  .none mat-icon {
+    color: var(--pp-status-expired);
+  }
+
+  .units mat-icon,
+  .shared mat-icon {
+    color: var(--pp-status-soon);
+  }
+}
+
+ol {
+  margin: 0;
+  padding-left: 1.5em;
+
+  li {
+    padding: var(--spacing-xs) 0;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,0 +1,74 @@
+<ng-container *transloco="let t">
+  <h2 mat-dialog-title>{{ recipe?.name || t('mealPlan.unknownRecipe') }}</h2>
+
+  <div mat-dialog-content>
+    <div class="amount" role="group" [attr.aria-label]="t('cook.amount')">
+      <button
+        mat-icon-button
+        type="button"
+        (click)="change(-1)"
+        [disabled]="amount() <= 1"
+        [attr.aria-label]="t('cook.less')"
+      >
+        <mat-icon>remove</mat-icon>
+      </button>
+      <span aria-live="polite">
+        {{
+          makes
+            ? ('mealPlan.servingsCount' | ppPlural: amount())
+            : t('cook.times', { times: amount() })
+        }}
+      </span>
+      <button
+        mat-icon-button
+        type="button"
+        (click)="change(1)"
+        [disabled]="amount() >= max"
+        [attr.aria-label]="t('cook.more')"
+      >
+        <mat-icon>add</mat-icon>
+      </button>
+    </div>
+
+    @if (lines().length > 0) {
+      <h3>{{ t('recipes.ingredients') }}</h3>
+      <ul>
+        @for (line of lines(); track line.ingredientId) {
+          <li [class]="line.status">
+            <mat-icon aria-hidden="true">{{ icons[line.status] }}</mat-icon>
+            <div>
+              <span class="need">
+                @if (line.status !== 'free') {
+                  <strong>{{ line.needed | ppQuantity: line.unit }}</strong>
+                }
+                {{ line.name }}
+              </span>
+              <span class="stock">{{ stock(line) }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (steps.length > 0) {
+      <h3>{{ t('recipes.instructions') }}</h3>
+      <ol>
+        @for (step of steps; track $index) {
+          <li>{{ step }}</li>
+        }
+      </ol>
+    }
+  </div>
+
+  <div mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close>
+      {{ data.meal ? t('common.cancel') : t('common.close') }}
+    </button>
+    @if (data.meal) {
+      <button mat-stroked-button (click)="completeOnly()">{{ t('cook.completeOnly') }}</button>
+    }
+    @if (takesSomething()) {
+      <button mat-flat-button (click)="cook()">{{ t('cook.take') }}</button>
+    }
+  </div>
+</ng-container>

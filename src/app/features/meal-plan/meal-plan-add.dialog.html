@@ -47,9 +47,9 @@
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>{{ t('mealPlan.servings') }}</mat-label>
+            <mat-label>{{ t('mealPlan.times') }}</mat-label>
             <input matInput type="number" formControlName="servings" min="1" max="20" required />
-            <mat-hint>{{ t('mealPlan.numberOfServings') }}</mat-hint>
+            <mat-hint>{{ servingsHint() }}</mat-hint>
             @if (form.get('servings')?.hasError('required')) {
               <mat-error>{{ t('mealPlan.servingsRequired') }}</mat-error>
             }

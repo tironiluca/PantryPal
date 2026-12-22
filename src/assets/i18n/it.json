@@ -408,26 +408,19 @@
     "noRecipesAvailable": "Nessuna ricetta disponibile. Crea prima delle ricette.",
     "selectRecipe": "Seleziona una ricetta per questo pasto",
     "recipeRequired": "La ricetta è obbligatoria",
-    "numberOfServings": "Numero di porzioni",
-    "minServing": "Minimo 1 porzione",
-    "maxServing": "Massimo 20 porzioni",
+    "numberOfServings": "Quante volte cucini la ricetta",
+    "minServing": "Almeno una volta",
+    "maxServing": "Al massimo 20 volte",
     "notesOptional": "Note (opzionale)",
     "notesPlaceholder": "Aggiungi note o istruzioni speciali...",
     "markAsCompleted": "Segna come completato",
     "recipePreview": "Anteprima Ricetta",
     "addToPlan": "Aggiungi al Piano",
-    "servings": "Porzioni",
-    "servingsRequired": "Le porzioni sono obbligatorie",
+    "servingsRequired": "Indica quante volte",
     "failedSave": "Salvataggio piano pasti fallito",
     "update": "Aggiorna",
-    "deductTitle": "Dedurre ingredienti?",
-    "deductMessage": "Dedurre gli ingredienti per \"{{name}}\" dall'inventario?",
-    "deductConfirm": "Deduci",
-    "deductSkip": "Salta",
     "markedComplete": "Segnato come completato",
     "markedIncomplete": "Segnato come incompleto",
-    "deductedPartial": "Completato — dedotti {{deducted}}, saltati {{skipped}} (unità incompatibili o scorta insufficiente)",
-    "noIngredientsToDeduct": "Completato (nessun ingrediente da dedurre)",
     "addSlot": "Aggiungi {{ type }}",
     "addOn": "Aggiungi un pasto {{ date }}",
     "addSlotOn": "Aggiungi {{ type }} il {{ date }}",
@@ -442,13 +435,10 @@
     "mealAdded": "Pasto aggiunto al piano!",
     "mealUpdated": "Pasto aggiornato!",
     "mealRemoved": "Pasto rimosso dal piano",
-    "deducted": {
-      "one": "Completato — dedotto 1 ingrediente",
-      "other": "Completato — dedotti {{count}} ingredienti"
-    },
-    "failedDeduct": "Impossibile dedurre gli ingredienti",
     "removeTitle": "Rimuovi pasto",
-    "removeMessage": "Rimuovere {{name}} dal piano pasti?"
+    "removeMessage": "Rimuovere {{name}} dal piano pasti?",
+    "times": "Volte la ricetta",
+    "totalServings": "La ricetta è per {{makes}}: {{total}} porzioni in tutto"
   },
   "nutrition": {
     "dashboard": "Dashboard Nutrizionale",
@@ -970,5 +960,26 @@
     "saveItem": "Salva anche l'articolo, altrimenti l'etichetta non porta a nulla.",
     "useBy": "Da consumare entro il {{date}}",
     "unused": "Questa etichetta non è in uso. Indica che cosa contiene ora."
+  },
+  "cook": {
+    "cook": "Cucina",
+    "cookItem": "Cucina {{ name }}",
+    "amount": "Quantità",
+    "less": "Meno",
+    "more": "Più",
+    "times": "×{{ times }}",
+    "status": {
+      "enough": "Prima {{have}}, dopo {{left}}",
+      "shared": "Basta con quello di un altro membro del nucleo: solo quella persona può aggiornarlo",
+      "short": "Hai {{have}}, mancanti: {{missing}}",
+      "none": "Non è nel tuo inventario",
+      "units": "Hai {{other}}, che non si può convertire: aggiornalo tu",
+      "free": "Quanto basta"
+    },
+    "take": "Togli dall'inventario",
+    "completeOnly": "Segna solo come completato",
+    "updated": "Inventario aggiornato",
+    "updatedPartly": "Inventario aggiornato. Controlla tu: {{names}}",
+    "failed": "Impossibile aggiornare l'inventario"
   }
 }

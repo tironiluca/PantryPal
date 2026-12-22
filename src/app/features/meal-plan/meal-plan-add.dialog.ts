@@ -29,6 +29,7 @@ interface Recipe {
   id: string;
   name: string;
   steps?: string;
+  servings?: number | null;
 }
 
 @Component({
@@ -116,6 +117,15 @@ export class MealPlanAddDialog implements OnInit {
   loadRecipes(): void {
     const allRecipes = this.db.queryByUser<Recipe>('recipes');
     this.recipes.set(allRecipes);
+  }
+
+  /** A plan says how many times the recipe is cooked, so say what that comes to. */
+  servingsHint(): string {
+    const makes = this.selectedRecipe()?.servings ?? 0;
+    const times = Number(this.form.value.servings) || 0;
+    return makes > 1 && times > 0
+      ? this.transloco.translate('mealPlan.totalServings', { makes, total: makes * times })
+      : this.transloco.translate('mealPlan.numberOfServings');
   }
 
   onSave(): void {

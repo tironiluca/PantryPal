@@ -26,6 +26,60 @@ function chainable(result: { data?: any; error?: any } = { data: null, error: nu
 }
 
 describe('AuthService', () => {
+  describe('deployment base path', () => {
+    it.each(['/', '/PantryPal/'])('uses %s for OAuth and password recovery links', async (path) => {
+      const base = document.createElement('base');
+      base.href = `https://example.test${path}`;
+      document.head.prepend(base);
+      try {
+        const service = bare();
+        const auth = {
+          signInWithOAuth: vi.fn(async () => ({ error: null })),
+          resetPasswordForEmail: vi.fn(async () => ({ error: null })),
+        };
+        service.supabase = { auth };
+
+        await service.signInWithOAuth('google');
+        await service.resetPassword('a@b.com');
+
+        expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+          provider: 'google',
+          options: { redirectTo: `https://example.test${path}home` },
+        });
+        expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('a@b.com', {
+          redirectTo: `https://example.test${path}auth/reset-password`,
+        });
+      } finally {
+        base.remove();
+      }
+    });
+
+    it('sends Pages email confirmation back to the Pages login route', async () => {
+      const base = document.createElement('base');
+      base.href = 'https://example.test/PantryPal/';
+      document.head.prepend(base);
+      try {
+        const service = bare();
+        const signUp = vi.fn(async () => ({ data: { user: { id: 'u1' } }, error: null }));
+        service.supabase = { auth: { signUp } };
+        service.createUserProfile = vi.fn(async () => {});
+
+        await service.signUp('a@b.com', 'password1', 'Ada');
+
+        expect(signUp).toHaveBeenCalledWith({
+          email: 'a@b.com',
+          password: 'password1',
+          options: {
+            emailRedirectTo: 'https://example.test/PantryPal/auth/login',
+            data: { display_name: 'Ada' },
+          },
+        });
+      } finally {
+        base.remove();
+      }
+    });
+  });
+
   describe('getCurrentUserId / getCurrentUserEmail', () => {
     it('returns null without a signed-in user', () => {
       const service = bare();

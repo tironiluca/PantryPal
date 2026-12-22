@@ -10,7 +10,9 @@ bootstrapApplication(AppComponent, {
   providers: [provideZoneChangeDetection(), ...appConfig.providers],
 })
   .then(() => {
-    // Inject Vercel Speed Insights after app is bootstrapped
-    injectSpeedInsights();
+    // Speed Insights is served by Vercel, not by project Pages under a base path.
+    if (new URL(document.baseURI).pathname === '/') {
+      injectSpeedInsights();
+    }
   })
   .catch(err => console.error(err));

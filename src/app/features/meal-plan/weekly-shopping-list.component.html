@@ -135,17 +135,17 @@
 
           <mat-card-content>
             <mat-list class="shopping-list">
-              @for (item of shoppingList(); track item.ingredientId) {
+              @for (item of shoppingList(); track itemKey(item)) {
                 <mat-list-item
                   class="list-item"
-                  [class.checked]="isChecked(item.ingredientId)"
+                  [class.checked]="isChecked(itemKey(item))"
                   [class.in-stock]="item.needed === 0"
                 >
                   <mat-checkbox
                     matListItemMeta
                     [aria-label]="item.ingredientName"
-                    [checked]="isChecked(item.ingredientId)"
-                    (change)="toggleCheck(item.ingredientId)"
+                    [checked]="isChecked(itemKey(item))"
+                    (change)="toggleCheck(itemKey(item))"
                   ></mat-checkbox>
 
                   <div class="item-content" matListItemTitle>

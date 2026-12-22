@@ -48,6 +48,7 @@ test.describe('authenticated feature workflows', () => {
     let dialog = await openReceipt();
     await expect(dialog.getByRole('button', { name: 'Add 2 to inventory' })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
     await expect(page.getByRole('button', { name: 'E2E OATS', exact: true })).toHaveCount(0);
 
     dialog = await openReceipt();

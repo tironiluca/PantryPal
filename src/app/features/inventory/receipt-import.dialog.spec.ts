@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { translocoTesting } from '../../../testing/transloco-testing';
 import { DbService } from '../../core/services/db.service';
 import { OcrService } from '../../core/services/ocr.service';
@@ -21,7 +22,7 @@ describe('ReceiptImportDialog', () => {
     close = vi.fn();
 
     await TestBed.configureTestingModule({
-      imports: [ReceiptImportDialog, MatIconTestingModule, translocoTesting()],
+      imports: [ReceiptImportDialog, NoopAnimationsModule, MatIconTestingModule, translocoTesting()],
       providers: [
         { provide: DbService, useValue: { getCurrentUserId: () => 'me' } },
         { provide: OcrService, useValue: { extractReceiptText } },

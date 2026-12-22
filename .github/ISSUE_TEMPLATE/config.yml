@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/tironiluca/PantryPal/security/advisories/new
+    about: Privately, so it can be fixed before anyone else learns of it. Never in a public issue.
+  - name: Questions and ideas
+    url: https://github.com/tironiluca/PantryPal/discussions
+    about: Ask how to set up or use PantryPal, or talk through an idea before it is an issue.
+  - name: Plan and known issues
+    url: https://github.com/tironiluca/PantryPal/blob/main/IMPLEMENTATION_PLAN.md
+    about: What is done, what is planned and what is already known not to work.

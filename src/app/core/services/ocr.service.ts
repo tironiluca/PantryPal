@@ -10,6 +10,12 @@ const MAX_YEARS_AHEAD = 5;
 export class OcrService {
   private dateAdapter = inject(LocaleDateAdapter);
 
+  /** Read a receipt locally using the same bilingual OCR as expiry scanning. */
+  async extractReceiptText(file: File): Promise<string> {
+    const { data } = await Tesseract.recognize(file, 'eng+ita');
+    return data.text;
+  }
+
   /** The expiry date printed on a label as `YYYY-MM-DD`, or null when none is found or it is not plausible. */
   async extractExpiry(file: File): Promise<string | null> {
     const { data } = await Tesseract.recognize(file, 'eng+ita');

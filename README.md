@@ -16,6 +16,16 @@ Open http://localhost:4200.
 - `npm start` and `npm run build` generate `src/environments/*.ts` from `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The anon (publishable) key is meant to be public; never use the service-role key here.
 - The committed environment files contain placeholders. Regenerating them locally changes tracked files, so don't commit those changes.
 
+## Grocery receipt import
+
+From **Inventory → Add → Import receipt**, upload a JPEG, PNG or WebP receipt image
+(or screenshot) for local English/Italian OCR, upload a text file, or paste the digital
+receipt text. For a PDF, copy its text or take a screenshot first. Correct the
+recognized names, quantities and units, remove non-food lines, and confirm to add
+new stock batches. Receipt text, images and prices are not stored. Existing
+stock is unchanged; missing ingredients are created and storage/expiry are left
+unset. Always review the detected products and import each receipt only once.
+
 ## Scripts
 
 | Command | Purpose |

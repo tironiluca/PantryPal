@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, Inject, signal, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, Inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -53,6 +53,7 @@ interface Recipe {
   // Material's datepicker labels are English-only; these follow the app language.
   providers: [provideDatepickerIntl()],
   templateUrl: './meal-plan-add.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./meal-plan-add.dialog.scss'],
 })
 export class MealPlanAddDialog implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -59,6 +59,7 @@ interface IngredientMapping {
     MatTooltipModule,
   ],
   templateUrl: './recipe-import.dialog.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./recipe-import.dialog.scss'],
 })
 export class RecipeImportDialog {

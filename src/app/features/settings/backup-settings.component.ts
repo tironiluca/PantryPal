@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,6 +15,7 @@ import { BackupError } from '../../core/utils/backup-format';
   selector: 'pp-backup-settings',
   imports: [MatButtonModule, MatCardModule, MatIconModule, TranslocoModule],
   templateUrl: './backup-settings.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./backup-settings.component.scss'],
 })
 export class BackupSettingsComponent {

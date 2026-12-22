@@ -1,4 +1,4 @@
-import { Component, inject, signal, DestroyRef, ViewChild } from '@angular/core';
+import { Component, inject, signal, DestroyRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -49,6 +49,7 @@ import { PluralPipe } from '../../shared/pipes/plural.pipe';
     SkeletonComponent,
   ],
   templateUrl: './ingredient-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ingredient-list.component.scss'],
 })
 export class IngredientListComponent {

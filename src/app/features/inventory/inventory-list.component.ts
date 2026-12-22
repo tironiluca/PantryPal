@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectorRef, Component, inject, Injector, signal, DestroyRef, ViewChild, ElementRef } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, Injector, signal, DestroyRef, ViewChild, ElementRef } from '@angular/core';
 import { daysUntilExpiry } from '../../core/utils/expiry';
 
 import { FormsModule } from '@angular/forms';
@@ -61,6 +61,7 @@ import { QuantityPipe } from '../../shared/pipes/number.pipe';
     SampleNoticeComponent,
   ],
   templateUrl: './inventory-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./inventory-list.component.scss'],
 })
 export class InventoryListComponent {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, DestroyRef, ElementRef, Injector, afterNextRender } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, DestroyRef, ElementRef, Injector, afterNextRender, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -43,6 +43,7 @@ interface CartItem {
     SkeletonComponent,
   ],
   templateUrl: './cart-view.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./cart-view.component.scss'],
 })
 export class CartViewComponent implements OnInit {

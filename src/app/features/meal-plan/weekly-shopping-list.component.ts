@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, signal, computed, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { RouterLink } from '@angular/router';
@@ -55,6 +55,7 @@ import { DataEventsService } from '../../core/services/data-events.service';
   // Material's datepicker labels are English-only; these follow the app language.
   providers: [provideDatepickerIntl()],
   templateUrl: './weekly-shopping-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./weekly-shopping-list.component.scss'],
 })
 export class WeeklyShoppingListComponent implements OnInit {

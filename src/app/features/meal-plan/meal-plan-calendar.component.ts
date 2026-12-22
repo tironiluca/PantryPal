@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, DestroyRef, Injector, afterNextRender } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef, Injector, afterNextRender, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { RouterLink } from '@angular/router';
@@ -66,6 +66,7 @@ interface CalendarDay {
     DragDropModule,
   ],
   templateUrl: './meal-plan-calendar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./meal-plan-calendar.component.scss'],
 })
 export class MealPlanCalendarComponent implements OnInit {

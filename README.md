@@ -1,6 +1,6 @@
 # PantryPal
 
-An offline-first pantry, recipe, meal-planning and nutrition PWA built with Angular 21. Data lives in a local SQLite database (sql.js, persisted to OPFS or IndexedDB) and syncs to Supabase, which also provides authentication and household sharing.
+An offline-first pantry, recipe, meal-planning and nutrition PWA built with Angular 22. Data lives in a local SQLite database (sql.js, persisted to OPFS or IndexedDB) and syncs to Supabase, which also provides authentication and household sharing.
 
 ## Quick start
 

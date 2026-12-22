@@ -8,7 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatBadgeModule } from '@angular/material/badge';
 import { AuthService } from '../../../core/services/auth.service';
 import { SyncService } from '../../../core/services/sync.service';
-import { TranslocoService } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { PluralService } from '../../../core/services/plural.service';
 import { DataEventsService } from '../../../core/services/data-events.service';
 
@@ -21,6 +21,7 @@ import { DataEventsService } from '../../../core/services/data-events.service';
     MatIconModule,
     MatTooltipModule,
     MatBadgeModule,
+    TranslocoModule,
   ],
   templateUrl: './sync-status.component.html',
   styleUrls: ['./sync-status.component.scss'],
@@ -73,8 +74,11 @@ export class SyncStatusComponent {
     }
   });
 
-  /** Tooltip and accessible name of the sync button (U3: it had no label but its tooltip). */
-  tooltipText = computed(() => {
+  /**
+   * Tooltip and accessible name of the sync button (U3: it had no label but its tooltip).
+   * A method, not a computed: a translation is not a signal, so a computed kept the old language.
+   */
+  tooltipText(): string {
     const status = this.syncService.syncStatus();
     const lastSync = this.syncService.lastSyncTime();
     const unsynced = this.unsyncedCount();
@@ -94,9 +98,7 @@ export class SyncStatusComponent {
       default:
         return unsynced > 0 ? this.plural.translate('sync.unsynced', unsynced) : t('clickToSync');
     }
-  });
-
-  readonly signInLabel = computed(() => this.transloco.translate('sync.signInToSync'));
+  }
 
   async onSyncClick(): Promise<void> {
     await this.syncService.syncNow({ manual: true });

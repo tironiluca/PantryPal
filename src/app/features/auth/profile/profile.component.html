@@ -111,13 +111,13 @@
 
           <div class="info-row">
             <span class="info-label">{{ t('auth.accountCreated') }}</span>
-            <span class="info-value">{{ profile()?.createdAt | date: 'medium' }}</span>
+            <span class="info-value">{{ profile()?.createdAt | ppDateTime }}</span>
           </div>
 
           @if (profile()?.lastSyncAt) {
             <div class="info-row">
               <span class="info-label">{{ t('auth.lastSynced') }}</span>
-              <span class="info-value">{{ profile()?.lastSyncAt | date: 'medium' }}</span>
+              <span class="info-value">{{ profile()?.lastSyncAt | ppDateTime }}</span>
             </div>
           }
         </div>

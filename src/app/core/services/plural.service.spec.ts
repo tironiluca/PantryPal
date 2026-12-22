@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { PluralService } from './plural.service';
 import { PluralPipe } from '../../shared/pipes/plural.pipe';
-import { UnitPipe } from '../../shared/pipes/unit.pipe';
 import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('PluralService', () => {
@@ -75,18 +74,18 @@ describe('PluralService', () => {
     expect(plural.quantity(3, 'tsp')).toBe('3 cucchiaini');
   });
 
-  describe('pipes', () => {
-    it('ppPlural and ppUnit delegate to the service', () => {
-      const [pluralPipe, unitPipe] = TestBed.runInInjectionContext(() => [new PluralPipe(), new UnitPipe()]) as [
-        PluralPipe,
-        UnitPipe,
-      ];
-      transloco.setActiveLang('it');
+  it('quantity writes decimals as the language does, without a thousands separator', () => {
+    expect(plural.quantity(1500.5, 'g')).toBe('1500.5 g');
+    expect(plural.quantity(0.125, 'kg', 3)).toBe('0.125 kg');
+    expect(plural.quantity(2, '')).toBe('2');
+    transloco.setActiveLang('it');
+    expect(plural.quantity(1.256, 'kg')).toBe('1,26 kg');
+    expect(plural.quantity(1500.5, 'g')).toBe('1500,5 g');
+  });
 
-      expect(pluralPipe.transform('common.itemCount', 2)).toBe('2 articoli');
-      expect(unitPipe.transform('pcs', 4)).toBe('pz');
-      expect(unitPipe.transform('tbsp', null)).toBe('cucchiai');
-      expect(unitPipe.transform(undefined)).toBe('');
-    });
+  it('ppPlural delegates to the service', () => {
+    const pipe = TestBed.runInInjectionContext(() => new PluralPipe());
+    transloco.setActiveLang('it');
+    expect(pipe.transform('common.itemCount', 2)).toBe('2 articoli');
   });
 });

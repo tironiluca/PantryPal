@@ -19,11 +19,13 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialog } from '../../../shared/dialogs/confirm/confirm.dialog';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { DateTimePipe } from '../../../shared/pipes/number.pipe';
 
 @Component({
   selector: 'pp-profile',
   standalone: true,
   imports: [
+    DateTimePipe,
     CommonModule,
     FormsModule,
     MatCardModule,

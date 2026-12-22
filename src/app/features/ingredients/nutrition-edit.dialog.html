@@ -37,10 +37,10 @@
                   <span matListItemTitle>{{ r.productName }}</span>
                   <span matListItemLine>
                     {{ t('nutrition.macroSummary', {
-                      kcal: (r.energyKcal | number: '1.0-0'),
-                      protein: (r.proteinG | number: '1.0-1'),
-                      carbs: (r.carbsG | number: '1.0-1'),
-                      fat: (r.fatG | number: '1.0-1')
+                      kcal: (r.energyKcal | ppNumber),
+                      protein: (r.proteinG | ppNumber: 1),
+                      carbs: (r.carbsG | ppNumber: 1),
+                      fat: (r.fatG | ppNumber: 1)
                     }) }}
                   </span>
                 </mat-list-item>
@@ -101,15 +101,15 @@
         <mat-chip-set>
           <mat-chip color="primary" highlighted>
             <mat-icon matChipAvatar>check</mat-icon>
-            {{ selected()!.energyKcal | number: '1.0-0' }} kcal
+            {{ selected()!.energyKcal | ppNumber }} kcal
           </mat-chip>
           <mat-chip
-            >{{ selected()!.proteinG | number: '1.0-1' }}g {{ t('nutrition.protein') }}</mat-chip
+            >{{ selected()!.proteinG | ppNumber: 1 }}g {{ t('nutrition.protein') }}</mat-chip
           >
           <mat-chip
-            >{{ selected()!.carbsG | number: '1.0-1' }}g {{ t('nutrition.carbs') }}</mat-chip
+            >{{ selected()!.carbsG | ppNumber: 1 }}g {{ t('nutrition.carbs') }}</mat-chip
           >
-          <mat-chip>{{ selected()!.fatG | number: '1.0-1' }}g {{ t('nutrition.fat') }}</mat-chip>
+          <mat-chip>{{ selected()!.fatG | ppNumber: 1 }}g {{ t('nutrition.fat') }}</mat-chip>
         </mat-chip-set>
       </div>
     }

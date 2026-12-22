@@ -13,6 +13,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { TranslocoModule } from '@jsverse/transloco';
 import { NutritionData, NutritionService } from '../../core/services/nutrition.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
+import { NumberPipe } from '../../shared/pipes/number.pipe';
 
 interface SearchResult {
   productName: string;
@@ -29,6 +30,7 @@ interface SearchResult {
   standalone: true,
   selector: 'pp-nutrition-edit-dialog',
   imports: [
+    NumberPipe,
     CommonModule,
     FormsModule,
     MatDialogModule,

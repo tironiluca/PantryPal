@@ -26,13 +26,13 @@
                     <span class="stat-label">{{ t('nutrition.calories') }}</span>
                   </div>
                   <div class="stat-value">
-                    {{ daily.totalKcal | number:'1.0-0' }}
+                    {{ daily.totalKcal | ppNumber }}
                     @if (daily.goals) { <span class="stat-goal">/ {{ daily.goals.dailyKcalGoal }}</span> }
                     <span class="stat-unit">{{ t('nutrition.kcal') }}</span>
                   </div>
                   @if (daily.percentKcal !== undefined) {
                     <mat-progress-bar mode="determinate" [value]="daily.percentKcal" [color]="getProgressColor(daily.percentKcal)"></mat-progress-bar>
-                    <div class="stat-percent">{{ daily.percentKcal | number:'1.0-0' }}{{ t('nutrition.ofGoal') }}</div>
+                    <div class="stat-percent">{{ daily.percentKcal | ppNumber }}{{ t('nutrition.ofGoal') }}</div>
                   }
                 </mat-card-content>
               </mat-card>
@@ -44,13 +44,13 @@
                     <span class="stat-label">{{ t('nutrition.protein') }}</span>
                   </div>
                   <div class="stat-value">
-                    {{ daily.totalProtein | number:'1.0-1' }}
+                    {{ daily.totalProtein | ppNumber: 1 }}
                     @if (daily.goals) { <span class="stat-goal">/ {{ daily.goals.proteinGoal }}</span> }
                     <span class="stat-unit">{{ t('nutrition.g') }}</span>
                   </div>
                   @if (daily.percentProtein !== undefined) {
                     <mat-progress-bar mode="determinate" [value]="daily.percentProtein" [color]="getProgressColor(daily.percentProtein)"></mat-progress-bar>
-                    <div class="stat-percent">{{ daily.percentProtein | number:'1.0-0' }}{{ t('nutrition.ofGoal') }}</div>
+                    <div class="stat-percent">{{ daily.percentProtein | ppNumber }}{{ t('nutrition.ofGoal') }}</div>
                   }
                 </mat-card-content>
               </mat-card>
@@ -62,13 +62,13 @@
                     <span class="stat-label">{{ t('nutrition.carbs') }}</span>
                   </div>
                   <div class="stat-value">
-                    {{ daily.totalCarbs | number:'1.0-1' }}
+                    {{ daily.totalCarbs | ppNumber: 1 }}
                     @if (daily.goals) { <span class="stat-goal">/ {{ daily.goals.carbsGoal }}</span> }
                     <span class="stat-unit">{{ t('nutrition.g') }}</span>
                   </div>
                   @if (daily.percentCarbs !== undefined) {
                     <mat-progress-bar mode="determinate" [value]="daily.percentCarbs" [color]="getProgressColor(daily.percentCarbs)"></mat-progress-bar>
-                    <div class="stat-percent">{{ daily.percentCarbs | number:'1.0-0' }}{{ t('nutrition.ofGoal') }}</div>
+                    <div class="stat-percent">{{ daily.percentCarbs | ppNumber }}{{ t('nutrition.ofGoal') }}</div>
                   }
                 </mat-card-content>
               </mat-card>
@@ -80,13 +80,13 @@
                     <span class="stat-label">{{ t('nutrition.fat') }}</span>
                   </div>
                   <div class="stat-value">
-                    {{ daily.totalFat | number:'1.0-1' }}
+                    {{ daily.totalFat | ppNumber: 1 }}
                     @if (daily.goals) { <span class="stat-goal">/ {{ daily.goals.fatGoal }}</span> }
                     <span class="stat-unit">{{ t('nutrition.g') }}</span>
                   </div>
                   @if (daily.percentFat !== undefined) {
                     <mat-progress-bar mode="determinate" [value]="daily.percentFat" [color]="getProgressColor(daily.percentFat)"></mat-progress-bar>
-                    <div class="stat-percent">{{ daily.percentFat | number:'1.0-0' }}{{ t('nutrition.ofGoal') }}</div>
+                    <div class="stat-percent">{{ daily.percentFat | ppNumber }}{{ t('nutrition.ofGoal') }}</div>
                   }
                 </mat-card-content>
               </mat-card>
@@ -99,17 +99,17 @@
                   <div class="nutrient-item">
                     <mat-icon>eco</mat-icon>
                     <span class="nutrient-label">{{ t('nutrition.fiber') }}</span>
-                    <span class="nutrient-value">{{ daily.totalFiber | number:'1.0-1' }} {{ t('nutrition.g') }}</span>
+                    <span class="nutrient-value">{{ daily.totalFiber | ppNumber: 1 }} {{ t('nutrition.g') }}</span>
                   </div>
                   <div class="nutrient-item">
                     <mat-icon>cake</mat-icon>
                     <span class="nutrient-label">{{ t('nutrition.sugar') }}</span>
-                    <span class="nutrient-value">{{ daily.totalSugar | number:'1.0-1' }} {{ t('nutrition.g') }}</span>
+                    <span class="nutrient-value">{{ daily.totalSugar | ppNumber: 1 }} {{ t('nutrition.g') }}</span>
                   </div>
                   <div class="nutrient-item">
                     <mat-icon>water_drop</mat-icon>
                     <span class="nutrient-label">{{ t('nutrition.sodium') }}</span>
-                    <span class="nutrient-value">{{ daily.totalSodium | number:'1.0-0' }} {{ t('nutrition.mg') }}</span>
+                    <span class="nutrient-value">{{ daily.totalSodium | ppNumber }} {{ t('nutrition.mg') }}</span>
                   </div>
                 </div>
               </mat-card-content>
@@ -126,9 +126,9 @@
                       <div class="breakdown-segment fat" [style.width.%]="getCaloriePercent(daily.totalFat, 9)"></div>
                     </div>
                     <div class="breakdown-legend">
-                      <div class="legend-item"><span class="legend-color protein"></span><span>{{ t('nutrition.protein') }} ({{ (daily.totalProtein * 4) | number:'1.0-0' }} {{ t('nutrition.kcal') }})</span></div>
-                      <div class="legend-item"><span class="legend-color carbs"></span><span>{{ t('nutrition.carbs') }} ({{ (daily.totalCarbs * 4) | number:'1.0-0' }} {{ t('nutrition.kcal') }})</span></div>
-                      <div class="legend-item"><span class="legend-color fat"></span><span>{{ t('nutrition.fat') }} ({{ (daily.totalFat * 9) | number:'1.0-0' }} {{ t('nutrition.kcal') }})</span></div>
+                      <div class="legend-item"><span class="legend-color protein"></span><span>{{ t('nutrition.protein') }} ({{ (daily.totalProtein * 4) | ppNumber }} {{ t('nutrition.kcal') }})</span></div>
+                      <div class="legend-item"><span class="legend-color carbs"></span><span>{{ t('nutrition.carbs') }} ({{ (daily.totalCarbs * 4) | ppNumber }} {{ t('nutrition.kcal') }})</span></div>
+                      <div class="legend-item"><span class="legend-color fat"></span><span>{{ t('nutrition.fat') }} ({{ (daily.totalFat * 9) | ppNumber }} {{ t('nutrition.kcal') }})</span></div>
                     </div>
                   </div>
                 </mat-card-content>

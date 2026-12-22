@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal, computed, DestroyRef, ElementRef, Injector, afterNextRender } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
@@ -17,7 +16,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 import { PluralPipe } from '../../shared/pipes/plural.pipe';
-import { UnitPipe } from '../../shared/pipes/unit.pipe';
+import { QuantityPipe } from '../../shared/pipes/number.pipe';
 interface CartItem {
   ingredientName: string;
   ingredientId: string;
@@ -30,12 +29,11 @@ interface CartItem {
   standalone: true,
   selector: 'pp-cart-view',
   imports: [
-    UnitPipe,
+    QuantityPipe,
     PluralPipe,
     PageHeaderComponent,
     EmptyStateComponent,
     RouterLink,
-    DecimalPipe,
     MatButtonModule,
     MatIconModule,
     MatChipsModule,

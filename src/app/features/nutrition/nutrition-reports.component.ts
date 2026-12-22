@@ -6,11 +6,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { TranslocoModule } from '@jsverse/transloco';
 import { NutritionService, WeeklyNutritionReport } from '../../core/services/nutrition.service';
+import { NumberPipe } from '../../shared/pipes/number.pipe';
 
 @Component({
   selector: 'pp-nutrition-reports',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule, TranslocoModule],
+  imports: [NumberPipe, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule, TranslocoModule],
   templateUrl: './nutrition-reports.component.html',
   styleUrls: ['./nutrition-reports.component.scss']
 })

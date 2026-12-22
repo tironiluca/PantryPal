@@ -30,12 +30,12 @@ import { FilterBarComponent, FilterTemplateDirective } from '../../shared/compon
 import { FabMenuComponent } from '../../shared/components/fab-menu/fab-menu.component';
 
 import { PluralPipe } from '../../shared/pipes/plural.pipe';
-import { UnitPipe } from '../../shared/pipes/unit.pipe';
+import { QuantityPipe } from '../../shared/pipes/number.pipe';
 @Component({
   selector: 'pp-inventory-list',
   standalone: true,
   imports: [
-    UnitPipe,
+    QuantityPipe,
     PluralPipe,
     PageHeaderComponent,
     FilterBarComponent,

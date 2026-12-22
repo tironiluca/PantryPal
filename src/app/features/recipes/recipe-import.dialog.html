@@ -157,7 +157,7 @@
 
               <div class="mapping-details">
                 <span class="quantity-unit">
-                  {{ mapping.original.quantity }} {{ mapping.original.unit | ppUnit: mapping.original.quantity }}
+                  {{ mapping.original.quantity | ppQuantity: mapping.original.unit : 3 }}
                 </span>
                 <span class="ingredient-name">{{ mapping.original.ingredientName }}</span>
               </div>

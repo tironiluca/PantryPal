@@ -20,22 +20,22 @@
               <div class="remaining-grid">
                 <div class="remaining-item">
                   <mat-icon>local_fire_department</mat-icon>
-                  <span class="remaining-value">{{ a.remainingKcal | number:'1.0-0' }}</span>
+                  <span class="remaining-value">{{ a.remainingKcal | ppNumber }}</span>
                   <span class="remaining-label">{{ t('nutrition.kcal') }}</span>
                 </div>
                 <div class="remaining-item">
                   <mat-icon>fitness_center</mat-icon>
-                  <span class="remaining-value">{{ a.remainingProtein | number:'1.0-1' }}</span>
+                  <span class="remaining-value">{{ a.remainingProtein | ppNumber: 1 }}</span>
                   <span class="remaining-label">{{ t('nutrition.protein') }}</span>
                 </div>
                 <div class="remaining-item">
                   <mat-icon>grain</mat-icon>
-                  <span class="remaining-value">{{ a.remainingCarbs | number:'1.0-1' }}</span>
+                  <span class="remaining-value">{{ a.remainingCarbs | ppNumber: 1 }}</span>
                   <span class="remaining-label">{{ t('nutrition.carbs') }}</span>
                 </div>
                 <div class="remaining-item">
                   <mat-icon>opacity</mat-icon>
-                  <span class="remaining-value">{{ a.remainingFat | number:'1.0-1' }}</span>
+                  <span class="remaining-value">{{ a.remainingFat | ppNumber: 1 }}</span>
                   <span class="remaining-label">{{ t('nutrition.fat') }}</span>
                 </div>
               </div>
@@ -65,10 +65,10 @@
                       <mat-chip [class]="getFitClass(recipe.fitScore)">{{ recipe.fitScore }}%</mat-chip>
                     </div>
                     <div class="recipe-nutrition">
-                      <span>{{ recipe.energyKcal | number:'1.0-0' }} kcal</span>
-                      <span>{{ recipe.proteinG | number:'1.0-1' }}g {{ t('nutrition.proteinShort') }}</span>
-                      <span>{{ recipe.carbsG | number:'1.0-1' }}g {{ t('nutrition.carbsShort') }}</span>
-                      <span>{{ recipe.fatG | number:'1.0-1' }}g {{ t('nutrition.fatShort') }}</span>
+                      <span>{{ recipe.energyKcal | ppNumber }} kcal</span>
+                      <span>{{ recipe.proteinG | ppNumber: 1 }}g {{ t('nutrition.proteinShort') }}</span>
+                      <span>{{ recipe.carbsG | ppNumber: 1 }}g {{ t('nutrition.carbsShort') }}</span>
+                      <span>{{ recipe.fatG | ppNumber: 1 }}g {{ t('nutrition.fatShort') }}</span>
                     </div>
                     <div class="pantry-row">
                       <mat-progress-bar mode="determinate" [value]="recipe.pantryPercent" [color]="recipe.pantryPercent === 100 ? 'primary' : 'accent'"></mat-progress-bar>

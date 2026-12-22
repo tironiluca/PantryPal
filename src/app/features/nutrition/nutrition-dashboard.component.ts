@@ -17,11 +17,13 @@ import { SnackbarService } from '../../core/services/snackbar.service';
 import { NutritionReportsComponent } from './nutrition-reports.component';
 import { DietAdviceComponent } from './diet-advice.component';
 import { NutritionGoalsDialog } from './nutrition-goals.dialog';
+import { NumberPipe } from '../../shared/pipes/number.pipe';
 
 @Component({
   selector: 'pp-nutrition-dashboard',
   standalone: true,
   imports: [
+    NumberPipe,
     CommonModule,
     MatCardModule,
     MatButtonModule,

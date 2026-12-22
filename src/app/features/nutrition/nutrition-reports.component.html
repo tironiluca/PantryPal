@@ -12,28 +12,28 @@
           <mat-card class="summary-card">
             <mat-card-content>
               <mat-icon>local_fire_department</mat-icon>
-              <div class="summary-value">{{ r.avgKcal }}</div>
+              <div class="summary-value">{{ r.avgKcal | ppNumber }}</div>
               <div class="summary-label">{{ t('nutrition.avgCalories') }}</div>
             </mat-card-content>
           </mat-card>
           <mat-card class="summary-card">
             <mat-card-content>
               <mat-icon>fitness_center</mat-icon>
-              <div class="summary-value">{{ r.avgProtein }}g</div>
+              <div class="summary-value">{{ r.avgProtein | ppNumber: 1 }}g</div>
               <div class="summary-label">{{ t('nutrition.avgProtein') }}</div>
             </mat-card-content>
           </mat-card>
           <mat-card class="summary-card">
             <mat-card-content>
               <mat-icon>grain</mat-icon>
-              <div class="summary-value">{{ r.avgCarbs }}g</div>
+              <div class="summary-value">{{ r.avgCarbs | ppNumber: 1 }}g</div>
               <div class="summary-label">{{ t('nutrition.avgCarbs') }}</div>
             </mat-card-content>
           </mat-card>
           <mat-card class="summary-card">
             <mat-card-content>
               <mat-icon>opacity</mat-icon>
-              <div class="summary-value">{{ r.avgFat }}g</div>
+              <div class="summary-value">{{ r.avgFat | ppNumber: 1 }}g</div>
               <div class="summary-label">{{ t('nutrition.avgFat') }}</div>
             </mat-card-content>
           </mat-card>
@@ -67,7 +67,7 @@
                     [class.has-data]="day.totalKcal > 0">
                   </div>
                   <div class="chart-label">{{ dayLabels[i] }}</div>
-                  <div class="chart-value">{{ day.totalKcal | number:'1.0-0' }}</div>
+                  <div class="chart-value">{{ day.totalKcal | ppNumber }}</div>
                 </div>
               }
             </div>

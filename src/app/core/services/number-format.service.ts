@@ -41,6 +41,20 @@ export class NumberFormatService {
     return format.format(date);
   }
 
+  /** A `YYYY-MM-DD` day with its weekday, "Mon, Jan 5", or '' when it is not a date. */
+  day(value: string): string {
+    // A bare date is midnight UTC to Date(), which is the day before west of Greenwich.
+    const date = new Date(`${value}T00:00`);
+    if (isNaN(+date)) return '';
+    const key = `${this.locale()}|day`;
+    let format = this.dates.get(key);
+    if (!format) {
+      format = new Intl.DateTimeFormat(this.locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+      this.dates.set(key, format);
+    }
+    return format.format(date);
+  }
+
   private locale(): string {
     return resolveDateLocale(this.transloco.getActiveLang());
   }

@@ -255,6 +255,7 @@ describe('NutritionService', () => {
 describe('NutritionService (real SQLite schema)', () => {
   const ME = 'user-1';
   const own = { userId: ME, createdAt: '2026-01-01', updatedAt: '2026-01-01' };
+  const breakfast = { date: '2026-03-10', mealType: 'breakfast', recipeId: 'porridge', servings: 1 } as const;
   let db: DbService;
   let service: NutritionService;
 
@@ -278,7 +279,7 @@ describe('NutritionService (real SQLite schema)', () => {
     service.updateIngredientNutrition('oats', { energyKcal: 370, proteinG: 13, carbsG: 60, fatG: 7 });
     expect(service.getRecipeNutrition('porridge')).toEqual(expect.objectContaining({ energyKcal: 185, proteinG: 6.5 }));
 
-    const id = service.logMeal('2026-03-10', 'breakfast', 'porridge', 2);
+    const id = service.logMeal({ ...breakfast, servings: 2 });
     expect(service.getDailyNutrition('2026-03-10')).toEqual(expect.objectContaining({ totalKcal: 370, totalProtein: 13 }));
 
     service.deleteLog(id);
@@ -290,7 +291,7 @@ describe('NutritionService (real SQLite schema)', () => {
     insertRow(db, 'recipes', { id: 'pot', name: 'Porridge for four', servings: 4, ...own });
     insertRow(db, 'recipe_ingredients', { recipeId: 'pot', ingredientId: 'oats', quantity: 200, unit: 'g', ...own });
 
-    service.logMeal('2026-03-10', 'breakfast', 'pot');
+    service.logMeal({ ...breakfast, recipeId: 'pot' });
     expect(service.getDailyNutrition('2026-03-10')).toEqual(expect.objectContaining({ totalKcal: 185, totalProtein: 6.5 }));
   });
 
@@ -300,7 +301,68 @@ describe('NutritionService (real SQLite schema)', () => {
 
   it('cannot log a recipe without ingredients', () => {
     insertRow(db, 'recipes', { id: 'empty', name: 'Empty', ...own });
-    expect(() => service.logMeal('2026-03-10', 'lunch', 'empty')).toThrow('Could not calculate nutrition');
+    expect(() => service.logMeal({ ...breakfast, recipeId: 'empty' })).toThrow('Could not calculate nutrition');
+  });
+
+  describe('what one serving holds', () => {
+    const porridge = (ingredientId: string, quantity: number, unit: string) =>
+      insertRow(db, 'recipe_ingredients', { recipeId: 'porridge', ingredientId, quantity, unit, ...own });
+
+    beforeEach(() => {
+      for (const id of ['eggs', 'honey', 'salt']) insertRow(db, 'ingredients', { id, name: id, ...own });
+    });
+
+    it('names what could not be counted, but not what goes in "to taste"', () => {
+      service.updateIngredientNutrition('oats', { energyKcal: 370, proteinG: 13, carbsG: 60, fatG: 7 });
+      service.updateIngredientNutrition('eggs', { energyKcal: 155, proteinG: 13, carbsG: 1, fatG: 11 });
+      porridge('eggs', 2, 'pcs'); // Pieces have no weight.
+      porridge('honey', 10, 'g'); // No nutrition data.
+      porridge('salt', 0, 'pcs');
+
+      const { perServing, uncounted } = service.servingNutrition('porridge');
+      expect(perServing).toEqual(expect.objectContaining({ energyKcal: 185 }));
+      expect(uncounted).toEqual(['eggs', 'honey']);
+    });
+
+    it('is unknown when nothing could be counted, and then nothing is logged', () => {
+      expect(service.servingNutrition('porridge')).toEqual({ perServing: null, uncounted: ['Oats'] });
+      expect(() => service.logMeal(breakfast)).toThrow('Could not calculate nutrition');
+      expect(service.entries('2026-03-10')).toEqual([]);
+    });
+  });
+
+  describe('a planned meal', () => {
+    beforeEach(() => service.updateIngredientNutrition('oats', { energyKcal: 370, proteinG: 13, carbsG: 60, fatG: 7 }));
+
+    it('has one entry, however often it is completed', () => {
+      service.logMeal({ ...breakfast, mealPlanId: 'm1' });
+      service.logMeal({ ...breakfast, mealPlanId: 'm1', servings: 0.5 });
+      service.logMeal({ ...breakfast, mealPlanId: 'm2' });
+      service.logMeal(breakfast);
+      expect(service.getDailyNutrition('2026-03-10').totalKcal).toBe(92.5 + 185 + 185);
+    });
+
+    it('takes its entry with it when it is not complete after all', () => {
+      const removed: unknown[] = [];
+      TestBed.inject(DataEventsService).on('nutrition_logs').subscribe(event => removed.push(event.operation));
+      service.logMeal({ ...breakfast, mealPlanId: 'm1' });
+      service.logMeal(breakfast);
+
+      expect(service.unlogMeal('m1')).toBe(true);
+      expect(service.unlogMeal('m1')).toBe(false);
+      expect(service.getDailyNutrition('2026-03-10').totalKcal).toBe(185);
+      expect(removed).toEqual(['delete']);
+    });
+  });
+
+  it("lists a day's entries with the recipe's name, also after the recipe was deleted", () => {
+    service.updateIngredientNutrition('oats', { energyKcal: 370, proteinG: 13, carbsG: 60, fatG: 7 });
+    service.logMeal(breakfast);
+    service.logMeal({ ...breakfast, date: '2026-03-11' });
+    db.softDelete('recipes', 'porridge');
+    expect(service.entries('2026-03-10')).toEqual([
+      expect.objectContaining({ recipeName: 'Porridge', mealType: 'breakfast', servings: 1, totalKcal: 185 }),
+    ]);
   });
 
   it('saves goals once and then changes them', () => {

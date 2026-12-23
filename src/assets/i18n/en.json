@@ -454,6 +454,7 @@
     "failedSave": "Failed to save meal plan",
     "markedComplete": "Marked as complete",
     "markedIncomplete": "Marked as incomplete",
+    "unlogged": "Marked as incomplete, and taken out of your nutrition log",
     "addSlot": "Add {{ type }}",
     "addOn": "Add a meal on {{ date }}",
     "addSlotOn": "Add {{ type }} on {{ date }}",
@@ -550,7 +551,16 @@
     "inPantry": "{{ percent }}% in pantry",
     "proteinShort": "P",
     "carbsShort": "C",
-    "fatShort": "F"
+    "fatShort": "F",
+    "log": {
+      "title": "Eaten today",
+      "empty": "Nothing logged today. Cook a recipe or complete a planned meal, and tick \"Log what I ate\".",
+      "device": "The log and your goals stay on this device. A backup from Settings includes them.",
+      "remove": "Remove {{name}} from the log",
+      "removeTitle": "Remove from the log",
+      "removeMessage": "Remove {{name}} from today's log?",
+      "removed": "Removed from the log"
+    }
   },
   "cart": {
     "title": "Cart",
@@ -1013,6 +1023,19 @@
     "completeOnly": "Only mark complete",
     "updated": "Inventory updated",
     "updatedPartly": "Inventory updated. Check these yourself: {{names}}",
-    "failed": "Couldn't update the inventory"
+    "failed": "Couldn't update the inventory",
+    "log": {
+      "what": "Log what I ate",
+      "amount": "How much I ate",
+      "less": "I ate less",
+      "more": "I ate more",
+      "planned": "Logged as {{meal}} on {{date}}",
+      "whole": "The recipe doesn't say how many servings it makes, so this counts all of it.",
+      "uncounted": "Not counted: {{names}}. No nutrition data, or measured in pieces.",
+      "unknown": "Can't be logged yet: its ingredients have no nutrition data, or are measured in pieces.",
+      "only": "Only log the meal",
+      "done": "Meal logged",
+      "failed": "Couldn't log the meal"
+    }
   }
 }

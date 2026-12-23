@@ -4,6 +4,8 @@ import { AuthService } from './auth.service';
 import { CookingService } from './cooking.service';
 import { DataEvent, DataEventsService } from './data-events.service';
 import { DbService } from './db.service';
+import { EatenMeal } from './nutrition.service';
+import { ProductsService } from './products.service';
 
 const ME = 'user-1';
 const AT = '2026-01-01T00:00:00.000Z';
@@ -20,7 +22,10 @@ describe('CookingService (real SQLite schema)', () => {
   const own = { userId: ME, createdAt: AT, updatedAt: AT, syncedAt: AT };
 
   beforeEach(async () => {
-    db = await realDb(ME, [{ provide: AuthService, useValue: { getCurrentUserId: () => ME } }]);
+    db = await realDb(ME, [
+      { provide: AuthService, useValue: { getCurrentUserId: () => ME } },
+      { provide: ProductsService, useValue: {} },
+    ]);
     db.setHouseholdMembers(['user-2']);
     insertRow(db, 'ingredients', { id: 'rice', name: 'Rice', ...own });
     insertRow(db, 'ingredients', { id: 'milk', name: 'Milk', ...own });
@@ -76,7 +81,7 @@ describe('CookingService (real SQLite schema)', () => {
     cooking = TestBed.inject(CookingService);
     events = [];
     TestBed.inject(DataEventsService)
-      .on('inventory', 'meal_plans')
+      .on('inventory', 'meal_plans', 'nutrition_logs')
       .subscribe(event => events.push(event));
   });
 
@@ -138,5 +143,50 @@ describe('CookingService (real SQLite schema)', () => {
     expect(() => cooking.cook('pudding', 1, 'no-such-meal')).toThrow();
     expect(stock()).toEqual({ 'my-rice': 1, 'my-milk': 1, 'their-milk': 3 });
     expect(events).toEqual([]);
+  });
+
+  describe('with what was eaten', () => {
+    const eaten: EatenMeal = { date: '2026-01-05', mealType: 'dinner', recipeId: 'pudding', servings: 1, mealPlanId: 'meal' };
+    const logged = () => db.query<any>('SELECT date, mealType, servings, totalKcal FROM nutrition_logs');
+    const calories = (kcal: number | null) =>
+      db.exec("UPDATE ingredients SET energyKcal = ? WHERE id = 'rice'", [kcal]);
+
+    beforeEach(() => calories(360));
+
+    it('logs it together with the cooking, and says so when all is saved', () => {
+      let seen = -1;
+      TestBed.inject(DataEventsService).on('nutrition_logs').subscribe(() => {
+        // Not in the middle of the transaction: a listener may write.
+        seen = db.transaction(() => logged().length);
+      });
+      cooking.cook('pudding', 1, 'meal', eaten);
+      // 200 g of rice for 4: 720 kcal, and one serving was eaten.
+      expect(logged()).toEqual([{ date: '2026-01-05', mealType: 'dinner', servings: 1, totalKcal: 180 }]);
+      expect(events.map(event => event.table)).toEqual(['inventory', 'meal_plans', 'nutrition_logs']);
+      expect(seen).toBe(1);
+    });
+
+    it('changes nothing at all when it cannot be logged', () => {
+      calories(null);
+      expect(() => cooking.cook('pudding', 1, 'meal', eaten)).toThrow();
+      expect(() => cooking.finish('meal', eaten)).toThrow();
+      expect(stock()).toEqual({ 'my-rice': 1, 'my-milk': 1, 'their-milk': 3 });
+      expect(db.getMealPlan('meal').completed).toBe(0);
+      expect(events).toEqual([]);
+    });
+
+    it('can leave the inventory alone, with or without a planned meal', () => {
+      cooking.finish('meal', eaten);
+      cooking.finish('meal', eaten); // Once more, after it was marked incomplete.
+      expect(db.getMealPlan('meal').completed).toBe(1);
+      expect(logged()).toHaveLength(1);
+      cooking.finish(undefined, { ...eaten, mealPlanId: undefined });
+      expect(logged()).toHaveLength(2);
+      expect(stock()).toEqual({ 'my-rice': 1, 'my-milk': 1, 'their-milk': 3 });
+
+      events.length = 0;
+      cooking.finish('meal');
+      expect(events.map(event => event.table)).toEqual(['meal_plans']);
+    });
   });
 });

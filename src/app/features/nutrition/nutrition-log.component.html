@@ -1,0 +1,39 @@
+<mat-card *transloco="let t">
+  <mat-card-header>
+    <mat-card-title>
+      <h2 class="pp-card-heading">{{ t('nutrition.log.title') }}</h2>
+    </mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    @if (entries().length > 0) {
+      <ul>
+        @for (entry of entries(); track entry.id) {
+          <li>
+            <div>
+              <span class="name">{{ name(entry) }}</span>
+              <span class="details">
+                {{ t('mealPlan.' + entry.mealType) }} ·
+                {{
+                  'mealPlan.servingsCount'
+                    | ppPlural: entry.servings : { count: (entry.servings | ppNumber: 1) }
+                }}
+                · {{ entry.totalKcal | ppNumber }} {{ t('nutrition.kcal') }}
+              </span>
+            </div>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="remove(entry)"
+              [attr.aria-label]="t('nutrition.log.remove', { name: name(entry) })"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>{{ t('nutrition.log.empty') }}</p>
+    }
+    <p class="note">{{ t('nutrition.log.device') }}</p>
+  </mat-card-content>
+</mat-card>

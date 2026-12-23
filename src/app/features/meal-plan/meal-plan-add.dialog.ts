@@ -15,6 +15,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
 import { DbService } from '../../core/services/db.service';
+import { NutritionService } from '../../core/services/nutrition.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { recipeSteps } from '../../core/utils/recipe-steps';
@@ -61,6 +62,7 @@ export class MealPlanAddDialog implements OnInit {
   private fb = inject(FormBuilder);
   private mealPlanService = inject(MealPlanService);
   private db = inject(DbService);
+  private nutrition = inject(NutritionService);
   private snackbar = inject(SnackbarService);
   private transloco = inject(TranslocoService);
   private dialogRef = inject(MatDialogRef<MealPlanAddDialog>);
@@ -159,6 +161,7 @@ export class MealPlanAddDialog implements OnInit {
           notes: formValue.notes,
           completed: formValue.completed,
         });
+        if (this.data.mealPlan.completed && !formValue.completed) this.nutrition.unlogMeal(this.data.mealPlan.id);
       } else {
         // Add new meal plan
         this.mealPlanService.addMeal(

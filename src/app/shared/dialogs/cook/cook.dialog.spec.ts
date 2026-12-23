@@ -4,7 +4,7 @@ import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { CookingService } from '../../../core/services/cooking.service';
 import { DbService } from '../../../core/services/db.service';
 import { ErrorHandlerService } from '../../../core/services/error-handler.service';
-import { MealPlanService } from '../../../core/services/meal-plan.service';
+import { NutritionService } from '../../../core/services/nutrition.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { CookLine } from '../../../core/utils/cook-plan';
 import { translocoTesting } from '../../../../testing/transloco-testing';
@@ -24,8 +24,8 @@ const line = (overrides: Partial<CookLine>): CookLine => ({
 const taking = { takes: [{ id: 'a', take: 0.2, left: 0.8, unit: 'kg' }] };
 
 describe('CookDialog', () => {
-  const cooking = { plan: vi.fn(), cook: vi.fn() };
-  const mealPlans = { markAsCompleted: vi.fn() };
+  const cooking = { plan: vi.fn(), cook: vi.fn(), finish: vi.fn() };
+  const nutrition = { servingNutrition: vi.fn(), getGoals: vi.fn() };
   const snackbar = { success: vi.fn(), warning: vi.fn() };
   const errorHandler = { handle: vi.fn() };
   const ref = { close: vi.fn() };
@@ -36,6 +36,8 @@ describe('CookDialog', () => {
     recipe = { id: 'r', name: 'Rice pudding', servings: 4, steps: '["Simmer.","Serve."]' };
     cooking.plan.mockReturnValue([line(taking)]);
     cooking.cook.mockReturnValue([]);
+    nutrition.servingNutrition.mockReturnValue({ perServing: { energyKcal: 540, proteinG: 12.5, carbsG: 80, fatG: 9 }, uncounted: [] });
+    nutrition.getGoals.mockReturnValue(null);
   });
 
   function render(data: Partial<CookDialogData> = {}) {
@@ -46,7 +48,7 @@ describe('CookDialog', () => {
         { provide: MatDialogRef, useValue: ref },
         { provide: CookingService, useValue: cooking },
         { provide: DbService, useValue: { getRecipe: () => recipe } },
-        { provide: MealPlanService, useValue: mealPlans },
+        { provide: NutritionService, useValue: nutrition },
         { provide: SnackbarService, useValue: snackbar },
         { provide: ErrorHandlerService, useValue: errorHandler },
       ],
@@ -62,7 +64,12 @@ describe('CookDialog', () => {
         .click();
       fixture.detectChanges();
     };
-    return { el, text, press };
+    const tick = () => el.querySelector<HTMLInputElement>('.log input[type="checkbox"]')!;
+    const log = () => {
+      tick().click();
+      fixture.detectChanges();
+    };
+    return { el, text, press, tick, log };
   }
 
   it('scales by servings, one at a time', () => {
@@ -73,7 +80,7 @@ describe('CookDialog', () => {
     expect(text('.amount')).toContain('6 servings');
     expect(cooking.plan).toHaveBeenLastCalledWith('r', 1.5);
     press('Take from inventory');
-    expect(cooking.cook).toHaveBeenCalledWith('r', 1.5, undefined);
+    expect(cooking.cook).toHaveBeenCalledWith('r', 1.5, undefined, undefined);
     expect(ref.close).toHaveBeenCalledWith(true);
   });
 
@@ -141,20 +148,20 @@ describe('CookDialog', () => {
   });
 
   it('completes a planned meal, with or without the inventory', () => {
-    const meal = { id: 'm', servings: 3 };
+    const meal = { id: 'm', servings: 3, date: '2026-01-05', mealType: 'dinner' as const };
     const { text, press } = render({ meal });
     expect(text('.amount')).toContain('3 servings');
     press('Take from inventory');
-    expect(cooking.cook).toHaveBeenCalledWith('r', 0.75, 'm');
+    expect(cooking.cook).toHaveBeenCalledWith('r', 0.75, 'm', undefined);
 
     press('Only mark complete');
-    expect(mealPlans.markAsCompleted).toHaveBeenCalledWith('m');
+    expect(cooking.finish).toHaveBeenCalledWith('m', undefined);
     expect(snackbar.success).toHaveBeenLastCalledWith('Marked as complete');
   });
 
   it('counts a recipe that does not say what it makes as one serving', () => {
     recipe['servings'] = 0;
-    const { text } = render({ meal: { id: 'm', servings: 3 } });
+    const { text } = render({ meal: { id: 'm', servings: 3, date: '2026-01-05', mealType: 'dinner' } });
     expect(text('.amount')).toContain('×3');
     expect(cooking.plan).toHaveBeenLastCalledWith('r', 3);
   });
@@ -169,5 +176,102 @@ describe('CookDialog', () => {
       "Couldn't update the inventory"
     );
     expect(ref.close).not.toHaveBeenCalled();
+  });
+
+  describe('logging what was eaten', () => {
+    const dinner = { id: 'm', servings: 4, date: '2026-01-05', mealType: 'dinner' as const };
+
+    it('is off for someone without goals, and on for someone with them', () => {
+      expect(render().tick().checked).toBe(false);
+      TestBed.resetTestingModule();
+      nutrition.getGoals.mockReturnValue({ dailyKcalGoal: 2000 });
+      expect(render().tick().checked).toBe(true);
+    });
+
+    it('logs one serving of a meal for four, on the day it was planned', () => {
+      const { text, press, log } = render({ meal: dinner });
+      log();
+      press('Take from inventory');
+      expect(text('.log')).toContain('Logged as Dinner on Mon, Jan 5');
+      expect(cooking.cook).toHaveBeenCalledWith('r', 1, 'm', {
+        date: '2026-01-05', mealType: 'dinner', recipeId: 'r', servings: 1, mealPlanId: 'm',
+      });
+      expect(snackbar.success).toHaveBeenCalledWith('Inventory updated. Meal logged');
+    });
+
+    it('counts in half servings, and never more than was cooked', () => {
+      nutrition.getGoals.mockReturnValue({});
+      recipe['servings'] = 2;
+      const { text, press } = render();
+      expect(text('.log')).toContain('540 kcal');
+      press('I ate more');
+      expect(text('.portion')).toContain('1.5 servings');
+      expect(text('.log')).toContain('810 kcal');
+      for (let i = 0; i < 5; i++) press('I ate more');
+      expect(text('.portion')).toContain('2 servings');
+      press('Less');
+      expect(text('.portion')).toContain('1 serving');
+      press('I ate less');
+      press('I ate less');
+      expect(text('.portion')).toContain('0.5 servings');
+      expect(text('.log')).toContain('270 kcal');
+    });
+
+    it('asks which meal it was when it was not planned, and can log without cooking', () => {
+      vi.useFakeTimers({ now: new Date(2026, 0, 5, 23, 30), toFake: ['Date'] });
+      try {
+        const { el, press, log } = render();
+        expect(el.textContent).not.toContain('Only log the meal');
+        log();
+        press('Lunch');
+        press('Only log the meal');
+        expect(cooking.finish).toHaveBeenCalledWith(undefined, {
+          date: '2026-01-05', mealType: 'lunch', recipeId: 'r', servings: 1, mealPlanId: undefined,
+        });
+        expect(snackbar.success).toHaveBeenCalledWith('Meal logged');
+        expect(ref.close).toHaveBeenCalledWith(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('marks a planned meal complete and logs it, without the inventory', () => {
+      nutrition.getGoals.mockReturnValue({});
+      const { el, press } = render({ meal: dinner });
+      expect(el.textContent).not.toContain('Only mark complete');
+      press('Mark Complete');
+      expect(cooking.finish).toHaveBeenCalledWith('m', expect.objectContaining({ servings: 1, mealPlanId: 'm' }));
+      expect(snackbar.success).toHaveBeenCalledWith('Marked as complete. Meal logged');
+    });
+
+    it('says which ingredients are not counted', () => {
+      nutrition.getGoals.mockReturnValue({});
+      nutrition.servingNutrition.mockReturnValue({ perServing: { energyKcal: 1, proteinG: 0, carbsG: 0, fatG: 0 }, uncounted: ['Eggs', 'Honey'] });
+      expect(render().text('.log')).toContain('Not counted: Eggs, Honey');
+    });
+
+    it('cannot log a recipe it knows nothing about, and says why', () => {
+      nutrition.getGoals.mockReturnValue({});
+      nutrition.servingNutrition.mockReturnValue({ perServing: null, uncounted: ['Eggs'] });
+      const { text, press, tick } = render();
+      expect([tick().checked, tick().disabled]).toEqual([false, true]);
+      expect(text('.log')).toContain('nutrition data');
+      press('Take from inventory');
+      expect(cooking.cook).toHaveBeenCalledWith('r', 1, undefined, undefined);
+    });
+
+    it('says that one serving is the whole recipe when it does not say what it makes', () => {
+      nutrition.getGoals.mockReturnValue({});
+      recipe['servings'] = null;
+      expect(render().text('.log')).toContain('this counts all of it');
+    });
+
+    it('stays open when it could not be logged', () => {
+      nutrition.getGoals.mockReturnValue({});
+      cooking.finish.mockImplementation(() => { throw new Error('full'); });
+      render().press('Only log the meal');
+      expect(errorHandler.handle).toHaveBeenCalledWith(expect.any(Error), "Couldn't log the meal");
+      expect(ref.close).not.toHaveBeenCalled();
+    });
   });
 });

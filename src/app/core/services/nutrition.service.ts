@@ -5,6 +5,7 @@ import { ProductsService } from './products.service';
 import { AuthService } from './auth.service';
 import { UnitConverterService, Unit } from './unit-converter.service';
 import { DataEventsService } from './data-events.service';
+import { MealType } from '../utils/meal-type';
 import { timesToCook } from '../utils/servings';
 
 export interface NutritionData {
@@ -37,7 +38,7 @@ export interface NutritionLog {
   userId: string;
   date: string;
   recipeId?: string;
-  mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  mealType: MealType;
   servings: number;
   totalKcal: number;
   totalProtein: number;
@@ -48,6 +49,27 @@ export interface NutritionLog {
   totalSodium?: number;
   notes?: string;
   createdAt: string;
+}
+
+/** A log entry with the name of its recipe, or null when that is gone. */
+export type NutritionEntry = NutritionLog & { recipeName: string | null };
+
+/** What one person ate of a recipe. */
+export interface EatenMeal {
+  /** `YYYY-MM-DD`, local. */
+  date: string;
+  mealType: MealType;
+  recipeId: string;
+  servings: number;
+  /** The planned meal this was. */
+  mealPlanId?: string;
+}
+
+export interface ServingNutrition {
+  /** Null when none of the ingredients could be counted. */
+  perServing: NutritionData | null;
+  /** Ingredients left out: without nutrition data, or in pieces, which have no weight. */
+  uncounted: string[];
 }
 
 export interface DailyNutritionSummary {
@@ -76,6 +98,15 @@ export interface WeeklyNutritionReport {
   avgFat: number;
   daysTracked: number;
   goalAdherencePercent: number;
+}
+
+/** The table has no column for the planned meal, so the entry's id says which one it is. */
+export const plannedMealLogId = (mealPlanId: string) => `meal-${mealPlanId}`;
+
+function scaleNutrition(nutrition: NutritionData, times: number): NutritionData {
+  return Object.fromEntries(
+    Object.entries(nutrition).map(([key, value]) => [key, (value ?? 0) * times])
+  ) as unknown as NutritionData;
 }
 
 @Injectable({
@@ -205,42 +236,65 @@ export class NutritionService {
     };
   }
 
-  logMeal(
-    date: string,
-    mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack',
-    recipeId: string,
-    servings: number = 1,
-    notes?: string
-  ): string {
+  /** What one serving holds. A recipe that does not say how many it makes counts as one. */
+  servingNutrition(recipeId: string): ServingNutrition {
+    // "To taste" has no amount to count.
+    const asked = this.db.getRecipeNutritionIngredients(recipeId).filter(ing => ing.quantity > 0);
+    const uncounted = asked.filter(ing => ing.energyKcal == null || this.toGrams(ing.quantity, ing.unit) === null);
+    const whole = uncounted.length < asked.length ? this.getRecipeNutrition(recipeId) : null;
+    const share = timesToCook(1, this.db.getRecipe(recipeId)?.servings);
+    return {
+      perServing: whole && scaleNutrition(whole, share),
+      uncounted: uncounted.map(ing => ing.name ?? ing.ingredientId),
+    };
+  }
+
+  /**
+   * Write what was eaten in the log. A planned meal has one entry: a second one replaces the first.
+   * The caller emits the `nutrition_logs` event, once its transaction is done: see CookingService.
+   */
+  logMeal(meal: EatenMeal): string {
     const userId = this.auth.getCurrentUserId();
     if (!userId) throw new Error('User must be authenticated to log meals');
 
-    const nutrition = this.getRecipeNutrition(recipeId);
-    if (!nutrition) throw new Error('Could not calculate nutrition for this recipe');
-    // The recipe's nutrition is for all the servings it makes.
-    const times = timesToCook(servings, this.db.getRecipe(recipeId)?.servings);
+    const { perServing } = this.servingNutrition(meal.recipeId);
+    if (!perServing) throw new Error('Could not calculate nutrition for this recipe');
+    const eaten = scaleNutrition(perServing, meal.servings);
 
-    const id = `log-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
-    const now = new Date().toISOString();
+    const id = meal.mealPlanId
+      ? plannedMealLogId(meal.mealPlanId)
+      : `log-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
 
     this.db.exec(
-      `INSERT INTO nutrition_logs (id, userId, date, recipeId, mealType, servings, totalKcal, totalProtein, totalCarbs, totalFat, totalFiber, totalSugar, totalSodium, notes, createdAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO nutrition_logs (id, userId, date, recipeId, mealType, servings, totalKcal, totalProtein, totalCarbs, totalFat, totalFiber, totalSugar, totalSodium, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        id, userId, date, recipeId, mealType, servings,
-        nutrition.energyKcal * times,
-        nutrition.proteinG * times,
-        nutrition.carbsG * times,
-        nutrition.fatG * times,
-        (nutrition.fiberG || 0) * times,
-        (nutrition.sugarG || 0) * times,
-        (nutrition.sodiumMg || 0) * times,
-        notes || null, now,
+        id, userId, meal.date, meal.recipeId, meal.mealType, meal.servings,
+        eaten.energyKcal, eaten.proteinG, eaten.carbsG, eaten.fatG,
+        eaten.fiberG ?? 0, eaten.sugarG ?? 0, eaten.sodiumMg ?? 0,
+        new Date().toISOString(),
       ]
     );
-    this.dataEvents.emit('nutrition_logs', 'create', id);
-
     return id;
+  }
+
+  /** Remove the entry of a planned meal. @returns whether there was one */
+  unlogMeal(mealPlanId: string): boolean {
+    const id = plannedMealLogId(mealPlanId);
+    if (this.db.queryByUser('nutrition_logs', 'id = ?', [id]).length === 0) return false;
+    this.deleteLog(id);
+    return true;
+  }
+
+  /** What was logged on a day, in the order it was logged. */
+  entries(date: string): NutritionEntry[] {
+    return (this.db.getNutritionLogs(date) as NutritionLog[])
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+      .map(log => ({
+        ...log,
+        // A deleted recipe still has its name.
+        recipeName: this.db.queryByUser<{ name: string }>('recipes', 'id = ?', [log.recipeId], true)[0]?.name ?? null,
+      }));
   }
 
   getDailyNutrition(date: string): DailyNutritionSummary {

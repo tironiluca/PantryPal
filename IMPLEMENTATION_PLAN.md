@@ -501,7 +501,16 @@ Every recipe card has a "Cook" button. It opens the recipe with its steps, scale
 - **All or nothing.** The items and the meal change in one transaction, planned again at that moment.
 - **The meal-plan shopping list converts units too.** A 1 kg bag used to count as nothing for a recipe in grams, and 300 g plus 1 kg came to 301 g. Meals already cooked no longer ask for ingredients.
 - **A planned meal's number is how many people it feeds** (#18, the owner's decision of 2026-12-22). Quantities are the recipe's times planned servings / recipe servings (`timesToCook` in `core/utils/servings.ts`): the shopping list, the cooking preview and `logMeal()` share it. A recipe that does not say what it makes counts as one serving. A new meal starts with the recipe's servings, at most 20. Meals already planned keep their number, so one left at the old default of 1 now asks for one person's share; the calendar shows the servings of every meal, so it can be seen and changed.
-- **Left out:** nutrition. Nothing in the app calls `logMeal()` yet.
+
+**What I ate (2026-12-23).** The same dialog has "Log what I ate". Until then nothing in the app wrote to the nutrition log, so the "Today" tab, the weekly report and the tips always started from zero.
+
+- **The portion is separate from what is cooked.** A meal for four is one serving in one person's log. It starts at 1, goes in half servings, and is never more than what is cooked. It is ticked from the start only for someone who has set nutrition goals.
+- **A planned meal is logged on its own day and meal type,** which the dialog shows. A recipe opened from the recipe list is logged today, as the meal that fits the time of day unless another is chosen.
+- **It says what it does not know.** Ingredients without nutrition data, or measured in pieces, are named as not counted. A recipe with nothing to count cannot be logged, instead of logging 0 kcal.
+- **All or nothing,** with the inventory and the planned meal. It can also be logged without touching the inventory.
+- **One entry per planned meal.** The entry's id is made from the meal's id, because the table has no column for it. Completing the meal again replaces the entry, and marking it incomplete removes it. A restored backup keeps the two together.
+- **The "Today" tab lists the day's entries** and can remove one. It follows changes without a reload.
+- **Left as it is:** the log and the goals stay on the device (only the backup carries them), and the screen says so. Ticking "completed" in the meal's edit form does not log anything; unticking it there removes the entry without a message. Changing the day, meal, recipe or servings of a meal that was already logged does not change its entry: mark it incomplete and complete it again. Removing a meal from the plan keeps its entry. Entries of other days are in the weekly totals but have no list, so one can only be removed there by marking its meal incomplete.
 
 ### F5: backup and restore (2026-12-22)
 
@@ -1224,14 +1233,14 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,471 tests in 104 spec files (2026-12-23), run in CI on every pull request. The latest `npm run test:coverage` measured:
+- Unit suite: 1,507 tests in 106 spec files (2026-12-23), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 93.33% |
-  | Branches | 88.11% |
-  | Functions | 93.69% |
-  | Lines | 93.99% |
+  | Statements | 93.42% |
+  | Branches | 88.14% |
+  | Functions | 93.68% |
+  | Lines | 94.08% |
 
   The gate in `vitest.config.mts` is now at the 80% stage on all four. The next stage is 90%; only the branches are still below it.
 - The unit tests run in the Los Angeles time zone unless `TZ` is set. CI runs in UTC, where reading a bare date as UTC midnight looks right; it is the day before anywhere west of Greenwich. The suite also passes in `Pacific/Auckland`.
@@ -1248,7 +1257,6 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
   - diet advice compared a whole recipe with one person's day, gave tips about goals that are not set, and did not appear until a reload after the first goals were set; its bars and those of the "Today" tab had no name for a screen reader;
   - a photo taken while the recognition model was loading failed, and broccoli was "not food";
   - **sign-in through Google, GitHub or a confirmed email never created a profile row**, and saving the profile then said "saved" without saving; "Signed in successfully" came back with every return to the tab; a cancelled sign-in was not explained; a link that no longer works left its tokens in the address of the login page; the page asked for was forgotten.
-- **Nothing records what was eaten.** No screen calls `NutritionService.logMeal()`, so today's totals, the weekly report and the tips about them always start from zero. `logMeal()` is ready for a screen: since #18 it counts the servings eaten, not whole recipes.
 - Lowest-covered files, next in line:
 
   | File | Statement coverage |

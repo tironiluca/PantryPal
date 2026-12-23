@@ -30,6 +30,83 @@
       </button>
     </div>
 
+    <section class="log">
+      <mat-checkbox
+        [checked]="logging()"
+        [disabled]="!serving.perServing"
+        (change)="logging.set($event.checked)"
+      >
+        {{ t('cook.log.what') }}
+      </mat-checkbox>
+      @if (serving.perServing; as one) {
+        @if (logging()) {
+          <div class="portion" role="group" [attr.aria-label]="t('cook.log.amount')">
+            <button
+              mat-icon-button
+              type="button"
+              (click)="eat(-0.5)"
+              [disabled]="eaten() <= 0.5"
+              [attr.aria-label]="t('cook.log.less')"
+            >
+              <mat-icon>remove</mat-icon>
+            </button>
+            <span aria-live="polite">
+              {{
+                makes
+                  ? ('mealPlan.servingsCount'
+                    | ppPlural: eaten() : { count: (eaten() | ppNumber: 1) })
+                  : t('cook.times', { times: (eaten() | ppNumber: 1) })
+              }}
+            </span>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="eat(0.5)"
+              [disabled]="eaten() >= amount()"
+              [attr.aria-label]="t('cook.log.more')"
+            >
+              <mat-icon>add</mat-icon>
+            </button>
+          </div>
+          @if (!data.meal) {
+            <mat-button-toggle-group
+              [value]="mealType()"
+              (change)="mealType.set($event.value)"
+              [attr.aria-label]="t('mealPlan.mealType')"
+              hideSingleSelectionIndicator
+            >
+              @for (type of mealTypes; track type) {
+                <mat-button-toggle [value]="type">{{ t('mealPlan.' + type) }}</mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+          }
+          <p class="total">
+            {{
+              t('nutrition.macroSummary', {
+                kcal: (one.energyKcal * eaten() | ppNumber),
+                protein: (one.proteinG * eaten() | ppNumber),
+                carbs: (one.carbsG * eaten() | ppNumber),
+                fat: (one.fatG * eaten() | ppNumber),
+              })
+            }}
+          </p>
+          @if (data.meal) {
+            <p>
+              {{ t('cook.log.planned', { meal: t('mealPlan.' + mealType()), date: plannedDay() }) }}
+            </p>
+          }
+          @if (!makes) {
+            <p>{{ t('cook.log.whole') }}</p>
+          }
+          @if (serving.uncounted.length > 0) {
+            <p>{{ t('cook.log.uncounted', { names: serving.uncounted.join(', ') }) }}</p>
+          }
+        }
+      } @else {
+        <p>{{ t('cook.log.unknown') }}</p>
+      }
+    </section>
+
     @if (lines().length > 0) {
       <h3>{{ t('recipes.ingredients') }}</h3>
       <ul>
@@ -65,7 +142,11 @@
       {{ data.meal ? t('common.cancel') : t('common.close') }}
     </button>
     @if (data.meal) {
-      <button mat-stroked-button (click)="completeOnly()">{{ t('cook.completeOnly') }}</button>
+      <button mat-stroked-button (click)="finish()">
+        {{ logging() ? t('mealPlan.markComplete') : t('cook.completeOnly') }}
+      </button>
+    } @else if (logging()) {
+      <button mat-stroked-button (click)="finish()">{{ t('cook.log.only') }}</button>
     }
     @if (takesSomething()) {
       <button mat-flat-button (click)="cook()">{{ t('cook.take') }}</button>

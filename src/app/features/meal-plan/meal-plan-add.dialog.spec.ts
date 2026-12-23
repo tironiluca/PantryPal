@@ -51,6 +51,20 @@ describe('MealPlanAddDialog', () => {
     expect(component.form.value.servings).toBe(1);
   });
 
+  it('says how many servings the plan comes to', async () => {
+    await setup({ date: '2026-03-10' });
+    const translate = vi.spyOn(TestBed.inject(TranslocoService), 'translate');
+    component.form.patchValue({ servings: 2 });
+
+    component.selectedRecipe.set({ id: 'r1', name: 'Soup', servings: 4 });
+    component.servingsHint();
+    expect(translate).toHaveBeenLastCalledWith('mealPlan.totalServings', { makes: 4, total: 8 });
+
+    // An import that does not say what it makes.
+    component.selectedRecipe.set({ id: 'r2', name: 'Stew', servings: null });
+    expect(component.servingsHint()).toBe('mealPlan.numberOfServings');
+  });
+
   it('defaults to dinner today when nothing is provided', async () => {
     await setup({});
     const today = new Date();

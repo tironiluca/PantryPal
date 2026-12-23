@@ -2,6 +2,10 @@
   <!-- "Use It Up" expiry banner -->
   <pp-use-it-up-banner />
 
+  @if (hasSamples()) {
+    <pp-sample-notice (removed)="focusAfterSamples()" />
+  }
+
   <pp-page-header [title]="t('inventory.title')">
     <span ppStat>{{ 'common.itemCount' | ppPlural: rows.length }}</span>
     @if (expiringCount > 0) {
@@ -108,7 +112,9 @@
       }
     </div>
   } @else {
-    @if (rows.length === 0) {
+    @if (newAccount()) {
+      <pp-welcome (addItem)="add()" (scan)="scanAndAdd()" (samplesAdded)="focusAfterSamples()" />
+    } @else if (rows.length === 0) {
       <pp-empty-state icon="inventory_2" [title]="t('inventory.noItemsYet')" [message]="t('inventory.addFirstItem')">
         <button mat-flat-button type="button" (click)="add()">
           <mat-icon>add</mat-icon>
@@ -134,6 +140,7 @@
                [actions]="[
                  { id: 'add', icon: 'edit_note', label: t('inventory.addItem') },
                  { id: 'scan-barcode', icon: 'qr_code_scanner', label: t('inventory.scanBarcode') },
-                 { id: 'scan-expiry', icon: 'document_scanner', label: t('inventory.scanExpiry') }
+                 { id: 'scan-expiry', icon: 'document_scanner', label: t('inventory.scanExpiry') },
+                 { id: 'import-receipt', icon: 'receipt_long', label: t('receiptImport.title') }
                ]" />
 </div>

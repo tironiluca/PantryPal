@@ -18,6 +18,29 @@ Open http://localhost:4200.
 - `npm start` and `npm run build` generate `src/environments/*.ts` from `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The anon (publishable) key is meant to be public; never use the service-role key here.
 - The committed environment files contain placeholders. Regenerating them locally changes tracked files, so don't commit those changes.
 
+## Grocery receipt import
+
+From **Inventory → Add → Import receipt**, upload a digital receipt PDF, JPEG,
+PNG, WebP or text file, or paste receipt text. PantryPal reads PDF text locally
+and uses OCR for scanned pages. Files are limited to 10 MB and PDFs to 12 pages.
+On Android, install the PantryPal PWA, then share a supported receipt file from
+Esselunga or another app to PantryPal. On platforms without Web Share Target
+support (including iOS), save the file first and use the inventory importer.
+Link-only shares are not fetched. Shared files are consumed once from temporary
+browser storage; abandoned entries expire after 15 minutes and are removed
+when the inbox is next accessed.
+
+Review and correct the product names, quantities and units before adding the
+new stock batches. Existing batches are preserved; expiry and location are
+unset. Receipt images, raw text and prices are not stored in inventory. SHA-256
+fingerprints of the source file and normalized full receipt text prevent repeat
+imports into the same account, including after normal inventory sync and soft
+deletion. Keep the receipt date/reference in its text so identical shopping
+lists can be distinguished. Older imports without fingerprints, materially
+different OCR results, and simultaneous imports on unsynced devices may not be
+recognized as duplicates. No Esselunga credentials or account connection are
+required.
+
 ## Scripts
 
 | Command | Purpose |
@@ -34,7 +57,22 @@ Set `PLAYWRIGHT_CHROMIUM_PATH` to use an already-installed Chromium for `npm run
 
 - `.github/workflows/ci.yml` installs from `package-lock.json`, then runs unit tests with coverage, the production build and Playwright. Without repository secrets it uses placeholder Supabase values, which is enough for the build and the mocked tests.
 - Vercel deploys `main` to production and supplies the real `SUPABASE_URL`/`SUPABASE_ANON_KEY`.
+- GitHub Pages builds the same app at [tironiluca.github.io/PantryPal/](https://tironiluca.github.io/PantryPal/) via `.github/workflows/pages.yml`; pull requests validate the bundle, and pushes to `main` (or manual runs on `main`) publish it.
 - Commit `package-lock.json` whenever dependencies change; CI uses `npm ci`.
+
+### GitHub Pages setup
+
+1. In repository **Settings → Pages**, select **GitHub Actions** as the build and deployment source.
+2. In **Settings → Secrets and variables → Actions → Repository secrets**, set:
+   - `PROD_SUPABASE_URL`: the production Supabase project HTTPS URL.
+   - `PROD_SUPABASE_ANON_KEY`: the publishable or legacy anon key only. **Never** use a service-role or secret key. The frontend is public. These are also used by the existing auth smoke workflow.
+3. In the production Supabase **Authentication → URL Configuration**, add the following allowed redirect URLs (keep the existing Vercel URLs and Site URL):
+   - `https://tironiluca.github.io/PantryPal/home` (OAuth)
+   - `https://tironiluca.github.io/PantryPal/auth/reset-password` (password recovery)
+   - `https://tironiluca.github.io/PantryPal/auth/login` (email confirmation)
+4. Run **Actions → GitHub Pages → Run workflow** on `main` to deploy immediately; future pushes deploy automatically.
+
+Pages uses a subdirectory base href, relative asset URLs, and an Angular index copy as `404.html` so direct navigation and auth callback links work (the HTTP status for a cold deep link is still 404). Vercel's build path and deployment are unchanged. GitHub Pages cannot apply the custom response headers in `vercel.json`; browser storage and service-worker caches are also separate from Vercel by origin. Use Vercel if its additional response headers are required.
 
 ## Contributing
 

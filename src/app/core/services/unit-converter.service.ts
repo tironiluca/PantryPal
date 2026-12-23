@@ -55,6 +55,16 @@ export class UnitConverterService {
   }
 
   /**
+   * Like convert(), for units as they are stored: imports and old rows also have "L", or words the
+   * app does not know. The same word on both sides needs no conversion.
+   */
+  between(quantity: number, from: string, to: string): number | null {
+    const [a, b] = [from, to].map(unit => (unit ?? '').trim().toLowerCase());
+    if (a === b) return quantity;
+    return this.areUnitsCompatible(a as Unit, b as Unit) ? this.convert(quantity, a as Unit, b as Unit) : null;
+  }
+
+  /**
    * Check if available quantity is enough to meet needed quantity
    * (accounting for unit conversion)
    * @param available Available quantity

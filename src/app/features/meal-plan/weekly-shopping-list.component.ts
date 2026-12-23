@@ -146,18 +146,23 @@ export class WeeklyShoppingListComponent implements OnInit {
     this.loadShoppingList();
   }
 
-  toggleCheck(ingredientId: string): void {
+  /** An ingredient can have a line per unit, when its amounts cannot be added up. */
+  itemKey(item: ShoppingListItem): string {
+    return `${item.ingredientId}|${item.unit}`;
+  }
+
+  toggleCheck(key: string): void {
     const checked = new Set(this.checkedItemIds());
-    if (checked.has(ingredientId)) {
-      checked.delete(ingredientId);
+    if (checked.has(key)) {
+      checked.delete(key);
     } else {
-      checked.add(ingredientId);
+      checked.add(key);
     }
     this.checkedItemIds.set(checked);
   }
 
-  isChecked(ingredientId: string): boolean {
-    return this.checkedItemIds().has(ingredientId);
+  isChecked(key: string): boolean {
+    return this.checkedItemIds().has(key);
   }
 
   clearChecked(): void {

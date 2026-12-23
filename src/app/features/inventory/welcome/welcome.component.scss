@@ -1,0 +1,69 @@
+.welcome {
+  max-width: 560px;
+  margin: 0 auto;
+  // The add button floats over the end of the page on phones.
+  padding-bottom: 88px;
+}
+
+h2 {
+  margin: var(--spacing-md) 0 var(--spacing-xs);
+  font-size: 24px;
+}
+
+h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.first-sync {
+  margin-bottom: var(--spacing-md);
+}
+
+ol {
+  margin: var(--spacing-md) 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+li {
+  position: relative;
+  padding: 0 0 var(--spacing-lg) 44px;
+  counter-increment: step;
+
+  &::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: -2px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    font-weight: 600;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.samples {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--border-color);
+}

@@ -41,6 +41,19 @@ describe('SnackbarService', () => {
     }
   );
 
+  it('runs an action offered in place of Close, and leaves more time for it', () => {
+    const pressed = new Subject<void>();
+    snackbar.open.mockReturnValue({ onAction: () => pressed, afterDismissed: () => new Subject() });
+    const run = vi.fn();
+
+    service.error('Sync incomplete', { label: 'Details', run });
+
+    expect(snackbar.open).toHaveBeenCalledWith('Sync incomplete', 'Details', expect.objectContaining({ duration: 10000 }));
+    expect(run).not.toHaveBeenCalled();
+    pressed.next();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it('labels the close action in the active language (U7)', () => {
     TestBed.inject(TranslocoService).setActiveLang('it');
 

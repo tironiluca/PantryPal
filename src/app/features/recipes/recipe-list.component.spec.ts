@@ -4,7 +4,7 @@ import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { of } from 'rxjs';
 import { RecipeListComponent } from './recipe-list.component';
 import { DbService } from '../../core/services/db.service';
-import { DietAdviceService } from '../../core/services/diet-advice.service';
+import { CookingService } from '../../core/services/cooking.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
@@ -20,7 +20,7 @@ describe('RecipeListComponent', () => {
     clearRecipeIngredients: ReturnType<typeof vi.fn>;
     softDelete: ReturnType<typeof vi.fn>;
   };
-  let dietAdviceSpy: { getIngredientAvailability: ReturnType<typeof vi.fn> };
+  let cookingSpy: { canCook: ReturnType<typeof vi.fn> };
   let dialogSpy: { open: ReturnType<typeof vi.fn> };
   let errorHandlerSpy: { handle: ReturnType<typeof vi.fn> };
   let snackbarSpy: { success: ReturnType<typeof vi.fn> };
@@ -35,7 +35,7 @@ describe('RecipeListComponent', () => {
       ],
       providers: [
         { provide: DbService, useValue: dbSpy },
-        { provide: DietAdviceService, useValue: dietAdviceSpy },
+        { provide: CookingService, useValue: cookingSpy },
         { provide: MatDialog, useValue: dialogSpy },
         { provide: ErrorHandlerService, useValue: errorHandlerSpy },
         { provide: SnackbarService, useValue: snackbarSpy },
@@ -62,7 +62,7 @@ describe('RecipeListComponent', () => {
       softDelete: vi.fn(),
       canModify: vi.fn(() => true),
     };
-    dietAdviceSpy = { getIngredientAvailability: vi.fn().mockReturnValue(100) };
+    cookingSpy = { canCook: vi.fn().mockReturnValue(true) };
     dialogSpy = { open: vi.fn() };
     errorHandlerSpy = { handle: vi.fn() };
     snackbarSpy = { success: vi.fn() };
@@ -79,7 +79,7 @@ describe('RecipeListComponent', () => {
   });
 
   it('marks a recipe as not cookable when availability is below 100%', async () => {
-    dietAdviceSpy.getIngredientAvailability.mockReturnValue(50);
+    cookingSpy.canCook.mockReturnValue(false);
     await setup();
 
     expect(component.canCookMap.get('r1')).toBe(false);
@@ -89,7 +89,7 @@ describe('RecipeListComponent', () => {
     dbSpy.getCurrentUserId.mockReturnValue(null);
     await setup();
 
-    expect(dietAdviceSpy.getIngredientAvailability).not.toHaveBeenCalled();
+    expect(cookingSpy.canCook).not.toHaveBeenCalled();
     expect(component.canCookMap.size).toBe(0);
   });
 

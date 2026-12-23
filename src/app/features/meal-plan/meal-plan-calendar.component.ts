@@ -14,16 +14,13 @@ import { MatDividerModule } from '@angular/material/divider';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { PluralService } from '../../core/services/plural.service';
-import { PluralPipe } from '../../shared/pipes/plural.pipe';
+import { CookDialog, CookDialogData } from '../../shared/dialogs/cook/cook.dialog';
 import { scan } from 'rxjs';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { DbService } from '../../core/services/db.service';
-import { UnitConverterService, Unit } from '../../core/services/unit-converter.service';
-import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { MealPlanAddDialog } from './meal-plan-add.dialog';
 import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { LocaleDateAdapter } from '../../core/services/locale-date-adapter';
@@ -57,7 +54,6 @@ interface CalendarDay {
     NgTemplateOutlet,
     RouterLink,
     TranslocoModule,
-    PluralPipe,
     MatCardModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -82,11 +78,8 @@ export class MealPlanCalendarComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private injector = inject(Injector);
   private db = inject(DbService);
-  private unitConverter = inject(UnitConverterService);
-  private errorHandler = inject(ErrorHandlerService);
   private dateAdapter = inject(LocaleDateAdapter);
   private transloco = inject(TranslocoService);
-  private plural = inject(PluralService);
 
   /**
    * Ticks when the app language changes, so names and the week start follow it.
@@ -350,6 +343,10 @@ export class MealPlanCalendarComponent implements OnInit {
   }
 
   toggleCompleted(meal: MealPlanWithRecipe): void {
+    if (!this.db.canModify(meal)) {
+      this.snackbar.info(this.transloco.translate('errors.sharedRowReadOnly'));
+      return;
+    }
     const isCompleting = !meal.completed;
 
     // Marking incomplete: no deduction prompt
@@ -360,99 +357,19 @@ export class MealPlanCalendarComponent implements OnInit {
       return;
     }
 
-    // Marking complete: ask to deduct from inventory
+    // Marking complete: show what the recipe takes from the inventory first. Closing the preview changes nothing.
+    if (this.db.getRecipeIngredients(meal.recipeId).length === 0) {
+      this.mealPlanService.markAsCompleted(meal.id, true);
+      this.loadMealPlans();
+      this.snackbar.success(this.transloco.translate('mealPlan.markedComplete'));
+      return;
+    }
+    const data: CookDialogData = { recipeId: meal.recipeId, meal: { id: meal.id, times: meal.servings ?? 1 } };
     this.dialog
-      .open(ConfirmDialog, {
-        data: {
-          title: this.transloco.translate('mealPlan.deductTitle'),
-          message: this.transloco.translate('mealPlan.deductMessage', { name: meal.recipeName }),
-          confirmLabel: this.transloco.translate('mealPlan.deductConfirm'),
-          cancelLabel: this.transloco.translate('mealPlan.deductSkip'),
-          icon: 'remove_shopping_cart',
-        },
-      })
+      .open(CookDialog, { data, maxWidth: '520px', width: '95vw' })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(shouldDeduct => {
-        this.mealPlanService.markAsCompleted(meal.id, true);
-        this.loadMealPlans();
-        if (shouldDeduct) {
-          this.deductIngredients(meal);
-        } else {
-          this.snackbar.success(this.transloco.translate('mealPlan.markedComplete'));
-        }
-      });
-  }
-
-  private deductIngredients(meal: MealPlanWithRecipe): void {
-    try {
-      const recipeIngredients = this.db.getRecipeIngredients(meal.recipeId);
-
-      if (recipeIngredients.length === 0) {
-        this.snackbar.success(this.transloco.translate('mealPlan.noIngredientsToDeduct'));
-        return;
-      }
-
-      let deducted = 0;
-      let skipped = 0;
-      const now = new Date().toISOString();
-
-      for (const ri of recipeIngredients) {
-        const servings = meal.servings ?? 1;
-        let remaining = ri.quantity * servings;
-        const neededUnit = ri.unit as Unit;
-
-        // Fetch inventory rows ordered by earliest expiry first (FIFO)
-        const invRows = this.db.getInventoryForIngredient(ri.ingredientId);
-
-        let fullyDeducted = false;
-
-        for (const inv of invRows) {
-          if (remaining <= 0) {
-            fullyDeducted = true;
-            break;
-          }
-
-          // A housemate's stock is read-only; leave it for them to update.
-          if (!this.db.canModify(inv)) continue;
-
-          const invUnit = inv.unit as Unit;
-          const invInRecipeUnit = this.unitConverter.convert(inv.quantity, invUnit, neededUnit);
-          if (invInRecipeUnit === null) continue; // Incompatible units — skip this row
-
-          if (invInRecipeUnit >= remaining) {
-            // This row covers the rest
-            const deductInInvUnit = this.unitConverter.convert(remaining, neededUnit, invUnit);
-            if (deductInInvUnit === null) continue;
-            const newQty = Math.max(0, inv.quantity - deductInInvUnit);
-            this.db.setInventoryQuantity(inv.id, newQty, now);
-            remaining = 0;
-            fullyDeducted = true;
-            break;
-          } else {
-            // Partially deplete this row
-            remaining -= invInRecipeUnit;
-            this.db.setInventoryQuantity(inv.id, 0, now);
-          }
-        }
-
-        if (fullyDeducted || remaining <= 0) {
-          deducted++;
-        } else {
-          skipped++;
-        }
-      }
-
-      this.dataEvents.emit('inventory', 'update');
-
-      if (skipped === 0) {
-        this.snackbar.success(this.plural.translate('mealPlan.deducted', deducted));
-      } else {
-        this.snackbar.warning(this.transloco.translate('mealPlan.deductedPartial', { deducted, skipped }));
-      }
-    } catch (error) {
-      this.errorHandler.handle(error, this.transloco.translate('mealPlan.failedDeduct'));
-    }
+      .subscribe(changed => changed && this.loadMealPlans());
   }
 
   deleteMeal(meal: MealPlanWithRecipe): void {
@@ -488,7 +405,7 @@ export class MealPlanCalendarComponent implements OnInit {
 
   getMealTooltip(meal: MealPlanWithRecipe): string {
     const name = meal.recipeName || this.transloco.translate('mealPlan.unknownRecipe');
-    const servings = meal.servings > 1 ? ` (${this.plural.translate('mealPlan.servingsCount', meal.servings)})` : '';
+    const servings = meal.servings > 1 ? ` (×${meal.servings})` : '';
     return `${name}${servings}${meal.notes ? `\n${meal.notes}` : ''}`;
   }
 

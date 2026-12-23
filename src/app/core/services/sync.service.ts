@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { DB_TABLE_COLUMNS, DbService } from './db.service';
 import { UserProfileService } from './user-profile.service';
@@ -18,6 +19,28 @@ export interface SyncResult {
   errors: string[];
 }
 
+/** Why a table did not sync, in terms the user can act on. The raw error only goes to the log. */
+export type SyncFailureReason = 'network' | 'refused' | 'signedOut' | 'unknown';
+
+export interface SyncFailure {
+  /** null when the sync stopped before it reached a table. */
+  table: DataTable | null;
+  reason: SyncFailureReason;
+}
+
+/** Sorts an error from Supabase or fetch into what the user can do about it. */
+export function syncFailureReason(error: unknown): SyncFailureReason {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  const text = `${typeof message === 'string' ? message : ''}`;
+  if (typeof code === 'string') {
+    if (/^PGRST30\d$/.test(code)) return 'signedOut'; // PostgREST: missing, expired or invalid JWT
+    if (/^(22|23|42|PGRST)/.test(code)) return 'refused'; // bad value, constraint, permission or schema
+  }
+  // supabase-js reports a failed request as an error with an empty code and fetch's own message.
+  if (/fetch|network|load failed|timed? ?out|abort/i.test(text)) return 'network';
+  return 'unknown';
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -30,6 +53,7 @@ export class SyncService {
   private householdService = inject(HouseholdService);
   private transloco = inject(TranslocoService);
   private dataEvents = inject(DataEventsService);
+  private router = inject(Router);
 
   private supabase = this.auth.getSupabaseClient();
 
@@ -37,11 +61,14 @@ export class SyncService {
   private syncStatusSignal = signal<SyncStatus>('idle');
   private lastSyncTimeSignal = signal<Date | null>(null);
   private isSyncingSignal = signal<boolean>(false);
+  private failuresSignal = signal<SyncFailure[]>([]);
 
   // Public readonly signals
   syncStatus = this.syncStatusSignal.asReadonly();
   lastSyncTime = this.lastSyncTimeSignal.asReadonly();
   isSyncing = this.isSyncingSignal.asReadonly();
+  /** What failed in the last sync that ran; empty after a complete one. */
+  failures = this.failuresSignal.asReadonly();
 
   // Tables to sync (in order of dependencies)
   private readonly SYNC_TABLES: readonly DataTable[] = [
@@ -144,6 +171,7 @@ export class SyncService {
       result.pulledCount = pullResult.count;
       result.conflictCount = pullResult.conflicts;
       result.errors.push(...pullResult.errors);
+      this.failuresSignal.set([...pushResult.failures, ...pullResult.failures]);
 
       this.db.pruneSyncLog(new Date(Date.now() - SyncService.SYNC_LOG_RETENTION_MS).toISOString());
 
@@ -154,7 +182,10 @@ export class SyncService {
         this.syncStatusSignal.set('error');
         const errorKey = result.errors.join('|');
         if (options.manual || errorKey !== this.lastReportedErrors) {
-          this.snackbar.error(this.transloco.translate('sync.incomplete', { count: result.errors.length }));
+          this.snackbar.error(this.transloco.translate('sync.incomplete'), {
+            label: this.transloco.translate('sync.details'),
+            run: () => void this.router.navigate(['/home/settings']),
+          });
         }
         this.lastReportedErrors = errorKey;
         return result;
@@ -163,7 +194,9 @@ export class SyncService {
       // Update last sync time in profile
       await this.profileService.updateLastSync();
 
-      this.lastSyncTimeSignal.set(new Date());
+      const finishedAt = new Date();
+      this.db.setLastCompleteSync(userId, finishedAt.toISOString());
+      this.lastSyncTimeSignal.set(finishedAt);
       this.syncStatusSignal.set('success');
       this.lastReportedErrors = '';
 
@@ -183,6 +216,7 @@ export class SyncService {
     } catch (error) {
       console.error('Sync error:', error);
       this.syncStatusSignal.set('error');
+      this.failuresSignal.set([{ table: null, reason: syncFailureReason(error) }]);
 
       result.success = false;
       result.errors.push(error instanceof Error ? error.message : 'Unknown error');
@@ -285,9 +319,10 @@ export class SyncService {
   /**
    * Push local changes to Supabase
    */
-  private async pushChanges(userId: string): Promise<{ count: number; errors: string[] }> {
+  private async pushChanges(userId: string): Promise<{ count: number; errors: string[]; failures: SyncFailure[] }> {
     let count = 0;
     const errors: string[] = [];
+    const failures: SyncFailure[] = [];
 
     for (const table of this.SYNC_TABLES) {
       try {
@@ -324,14 +359,19 @@ export class SyncService {
       } catch (error) {
         const errorMsg = `Failed to push ${table}: ${this.describeError(error)}`;
         errors.push(errorMsg);
+        failures.push({ table, reason: syncFailureReason(error) });
         console.error(errorMsg);
 
         // Log failure
         this.db.logSync(table, 'push', '', false, errorMsg);
+
+        // The server is out of reach, and each read is retried for seconds before it fails: leave the
+        // other tables for the next run instead of failing them one by one.
+        if (failures.at(-1)?.reason === 'network') break;
       }
     }
 
-    return { count, errors };
+    return { count, errors, failures };
   }
 
   /**
@@ -387,10 +427,11 @@ export class SyncService {
   /**
    * Pull remote changes from Supabase
    */
-  private async pullChanges(userId: string): Promise<{ count: number; conflicts: number; errors: string[] }> {
+  private async pullChanges(userId: string): Promise<{ count: number; conflicts: number; errors: string[]; failures: SyncFailure[] }> {
     let count = 0;
     let conflicts = 0;
     const errors: string[] = [];
+    const failures: SyncFailure[] = [];
 
     // Get all user IDs in the household (includes self)
     const householdUserIds = await this.householdService.getHouseholdUserIds();
@@ -524,10 +565,13 @@ export class SyncService {
       } catch (error) {
         const errorMsg = `Failed to pull ${table}: ${this.describeError(error)}`;
         errors.push(errorMsg);
+        failures.push({ table, reason: syncFailureReason(error) });
         console.error(errorMsg);
 
         // Log failure
         this.db.logSync(table, 'pull', '', false, errorMsg);
+
+        if (failures.at(-1)?.reason === 'network') break;
       }
     }
 
@@ -538,7 +582,7 @@ export class SyncService {
       this.db.clearHouseholdBackfill(userId, backfillIds);
     }
 
-    return { count, conflicts, errors };
+    return { count, conflicts, errors, failures };
   }
 
   // Named reference so we can remove the listener in stopAutoSync (BUG-03)
@@ -588,6 +632,12 @@ export class SyncService {
       console.log('Auto-sync stopped');
     }
     window.removeEventListener('online', this.onlineHandler);
+  }
+
+  /** When this device last finished a complete sync for the signed-in user; survives a reload. */
+  lastCompleteSync(): string | null {
+    const userId = this.auth.getCurrentUserId();
+    return userId ? this.db.getLastCompleteSync(userId) : null;
   }
 
   /**

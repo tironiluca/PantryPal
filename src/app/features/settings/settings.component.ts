@@ -7,6 +7,7 @@ import { LanguageService } from '../../core/services/language.service';
 import { TranslocoModule } from '@jsverse/transloco';
 import { HouseholdSettingsComponent } from './household-settings.component';
 import { BackupSettingsComponent } from './backup-settings.component';
+import { SyncSettingsComponent } from './sync-settings.component';
 
 @Component({
   standalone: true,
@@ -19,6 +20,7 @@ import { BackupSettingsComponent } from './backup-settings.component';
     TranslocoModule,
     HouseholdSettingsComponent,
     BackupSettingsComponent,
+    SyncSettingsComponent,
   ],
   templateUrl: './settings.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

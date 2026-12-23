@@ -11,7 +11,8 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { RouterModule } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { DbService } from '../../core/services/db.service';
-import { DietAdviceService } from '../../core/services/diet-advice.service';
+import { CookingService } from '../../core/services/cooking.service';
+import { CookDialog, CookDialogData } from '../../shared/dialogs/cook/cook.dialog';
 import { RecipeEditDialog } from './recipe-edit.dialog';
 import { RecipeImportDialog } from './recipe-import.dialog';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
@@ -52,7 +53,7 @@ import { FabMenuComponent } from '../../shared/components/fab-menu/fab-menu.comp
 })
 export class RecipeListComponent {
   private db = inject(DbService);
-  private dietAdvice = inject(DietAdviceService);
+  private cooking = inject(CookingService);
   private dialog = inject(MatDialog);
   private errorHandler = inject(ErrorHandlerService);
   private snackbar = inject(SnackbarService);
@@ -109,8 +110,7 @@ export class RecipeListComponent {
     this.canCookMap.clear();
     if (!userId) return;
     for (const r of this.rows) {
-      const pct = this.dietAdvice.getIngredientAvailability(r.id, userId);
-      this.canCookMap.set(r.id, pct === 100);
+      this.canCookMap.set(r.id, this.cooking.canCook(r.id));
     }
   }
 
@@ -119,6 +119,13 @@ export class RecipeListComponent {
     this.filteredRows = term
       ? this.rows.filter(r => r.name.toLowerCase().includes(term))
       : [...this.rows];
+  }
+
+  /** Scale the recipe, see what it takes from the inventory, and take it out (F10). */
+  cook(row: { id: string }) {
+    const data: CookDialogData = { recipeId: row.id };
+    // The list follows the inventory events, so there is nothing to do when it closes.
+    this.dialog.open(CookDialog, { data, maxWidth: '520px', width: '95vw' });
   }
 
   add() {

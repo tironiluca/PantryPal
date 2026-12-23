@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import initSqlJs from 'sql.js';
 import { expect, testUser } from './fixtures';
 
 // Realistic data for e2e checks that need full screens (U8 accessibility gate).
@@ -156,3 +157,35 @@ export const SEEDED_SCREENS: SeededScreen[] = [
   { path: '/home/settings', ready: page => page.getByRole('combobox').first() },
   { path: '/home/profile', ready: page => page.getByRole('heading', { name: 'Profile Settings' }) },
 ];
+
+/**
+ * Puts the "Eggs" that devices started with until 2026-12-22 in the page's stored database, and forgets
+ * that this account's local data was already claimed. The next load claims the row and says so.
+ */
+export async function storeRowWithoutOwner(page: Page): Promise<void> {
+  const file = 'pantrypal.db';
+  const read = () =>
+    page.evaluate(async name => {
+      const dir = await navigator.storage.getDirectory();
+      const handle = await dir.getFileHandle(name).catch(() => null);
+      return handle ? [...new Uint8Array(await (await handle.getFile()).arrayBuffer())] : [];
+    }, file);
+  await expect.poll(async () => (await read()).length).toBeGreaterThan(0);
+
+  const SQL = await initSqlJs();
+  const db = new SQL.Database(Uint8Array.from(await read()));
+  db.run("INSERT INTO ingredients (id, name, categoryId) VALUES ('ing-eggs', 'Eggs', 'cat-fridge')");
+  const bytes = [...db.export()];
+  db.close();
+
+  await page.evaluate(
+    async ([name, content]) => {
+      const dir = await navigator.storage.getDirectory();
+      const writable = await (await dir.getFileHandle(name)).createWritable();
+      await writable.write(Uint8Array.from(content));
+      await writable.close();
+      localStorage.removeItem('pantrypal_migration_status');
+    },
+    [file, bytes] as const
+  );
+}

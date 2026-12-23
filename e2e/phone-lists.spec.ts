@@ -88,7 +88,7 @@ test.describe('Inventory at 390 x 844 (U4)', () => {
     await openAuthenticated(page, '/home/inventory');
     await page.locator('pp-fab-menu button.mat-mdc-fab').click();
     const items = page.getByRole('menuitem');
-    await expect(items).toHaveText([/add inventory item/i, /scan barcode/i, /scan expiry/i]);
+    await expect(items).toHaveText([/add inventory item/i, /scan barcode/i, /scan expiry/i, /import receipt/i]);
   });
 
   test('Recipes keeps the labels of its header actions', async ({ authenticatedPage: page }) => {

@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, from, of, switchMap, tap } from 'rxjs';
 import { CacheService } from './cache.service';
+import { isProductBarcode } from '../utils/item-code';
 
 interface OFFResponse { status: number; product?: any; }
 
@@ -22,6 +23,8 @@ export class ProductsService {
    * @returns Observable of product data
    */
   byBarcode(barcode: string): Observable<OFFResponse> {
+    // A label's code, or whatever else a QR code held: no product has it.
+    if (!isProductBarcode(barcode)) return of({ status: 0 });
     return from(this.cacheReady).pipe(
       switchMap(() => from(this.cache.get(barcode))),
       switchMap(cached => {

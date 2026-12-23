@@ -1,0 +1,80 @@
+name: GitHub Pages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+
+      - name: Build and verify Pages bundle
+        env:
+          # Pull requests validate a real build with mock values, never production keys.
+          SUPABASE_URL: ${{ github.event_name == 'pull_request' && 'https://ci-placeholder.supabase.co' || secrets.PROD_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ github.event_name == 'pull_request' && 'ci-placeholder-anon-key' || secrets.PROD_SUPABASE_ANON_KEY }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            node scripts/check-pages-config.mjs
+          fi
+          # Remove the Vercel-only Insights script before the service worker hashes the index.
+          sed -i '\|<script defer src="/_vercel/insights/script.js"></script>|d' src/index.html
+          npm run build -- --base-href /PantryPal/
+          # GitHub Pages serves 404.html for deep links. The Angular app handles
+          # the original URL (including Supabase callback query/fragment).
+          cp dist/pantrypal/index.html dist/pantrypal/404.html
+          node scripts/check-pages-build.mjs
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with:
+          path: dist/pantrypal
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

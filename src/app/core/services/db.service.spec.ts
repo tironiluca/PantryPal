@@ -494,6 +494,36 @@ describe('DbService sync bookkeeping (real SQLite schema)', () => {
     expect(ids).toEqual(['edited', 'never-synced']);
   });
 
+  it('counts a recipe as waiting while one of its ingredient lines is, but only once', () => {
+    const synced = '2026-01-03T00:00:00.000Z';
+    service.exec("INSERT INTO recipes (id, name, userId, updatedAt, syncedAt) VALUES ('soup', 'Soup', 'user-1', ?, ?)", [synced, synced]);
+    const line = (ingredientId: string, syncedAt: string | null) => service.exec(
+      "INSERT INTO recipe_ingredients (recipeId, ingredientId, quantity, unit, userId, updatedAt, syncedAt) VALUES ('soup', ?, 1, 'g', 'user-1', ?, ?)",
+      [ingredientId, synced, syncedAt]
+    );
+    service.exec('DELETE FROM ingredients');
+
+    line('leek', synced);
+    expect(service.getSyncStats().unsyncedCount).toBe(0);
+
+    line('carrot', null);
+    line('potato', null);
+    expect(service.getSyncStats().tables['recipes'].unsynced).toBe(1);
+    expect(service.getSyncStats().unsyncedCount).toBe(1);
+  });
+
+  it('remembers the last complete sync per user, without taking it for a pull cursor', () => {
+    expect(service.getLastCompleteSync('user-1')).toBeNull();
+
+    service.setLastCompleteSync('user-1', '2026-01-01T00:00:00.000Z');
+    service.setLastCompleteSync('user-1', '2026-01-02T00:00:00.000Z');
+
+    expect(service.getLastCompleteSync('user-1')).toBe('2026-01-02T00:00:00.000Z');
+    expect(service.getLastCompleteSync('user-2')).toBeNull();
+    // A device upgrading from the old single cursor would otherwise pull every deleted row back.
+    expect(service.hasSyncCursors('user-1')).toBe(false);
+  });
+
   it('marks pushed rows synced unless they were edited again during the push', async () => {
     insertIngredient('a', '2026-01-01T00:00:00.000Z', null);
     insertIngredient('b', '2026-01-01T00:00:00.000Z', null);

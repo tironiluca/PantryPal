@@ -272,7 +272,8 @@ export class NutritionService {
   }
 
   getWeeklySummary(startDate: string): WeeklyNutritionReport {
-    const start = new Date(startDate);
+    // A bare date is midnight UTC to Date(), which is the day before west of Greenwich.
+    const start = new Date(`${startDate}T00:00`);
     const end = new Date(start);
     end.setDate(end.getDate() + 6);
     const endDate = this.formatDate(end);

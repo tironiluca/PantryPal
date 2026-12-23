@@ -1,0 +1,124 @@
+<ng-container *transloco="let t">
+  <h2 mat-dialog-title>{{ t('receiptImport.title') }}</h2>
+  <mat-dialog-content class="receipt-content">
+    <p>{{ t('receiptImport.instructions') }}</p>
+    <input
+      #fileInput
+      hidden
+      type="file"
+      accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,text/plain,.txt"
+      (change)="onFile($event)"
+    />
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="reading() || saving()"
+      (click)="fileInput.click()"
+    >
+      <mat-icon>upload_file</mat-icon>
+      {{ t('receiptImport.upload') }}
+    </button>
+    <button mat-button type="button" [disabled]="reading() || saving()" (click)="clearReceipt()">
+      {{ t('receiptImport.startOver') }}
+    </button>
+    @if (reading()) {
+      <p role="status">{{ t('receiptImport.reading') }}</p>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>{{ t('receiptImport.receiptText') }}</mat-label>
+      <textarea
+        matInput
+        rows="5"
+        [maxlength]="maxText"
+        [ngModel]="receiptText"
+        (ngModelChange)="onTextChange($event)"
+        [disabled]="reading() || saving()"
+      ></textarea>
+    </mat-form-field>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="reading() || saving() || duplicate() || !receiptText.trim()"
+      (click)="parse()"
+    >
+      {{ t('receiptImport.extract') }}
+    </button>
+
+    <h3>{{ t('receiptImport.review') }}</h3>
+    <p>{{ t('receiptImport.reviewHint') }}</p>
+    @if (error(); as errorKey) {
+      <p role="alert">{{ t(errorKey) }}</p>
+    }
+
+    @for (row of rows; track row) {
+      <div class="receipt-row">
+        @if (row.source) {
+          <p class="receipt-source">{{ t('receiptImport.detectedLine', { line: row.source }) }}</p>
+        }
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ t('inventory.ingredientName') }}</mat-label>
+          <input
+            matInput
+            [(ngModel)]="row.name"
+            [maxlength]="maxName"
+            [disabled]="reading() || saving()"
+            [matAutocomplete]="ingredientOptions"
+            required
+          />
+          <mat-autocomplete #ingredientOptions="matAutocomplete">
+            @for (name of suggestions(row.name); track $index) {
+              <mat-option [value]="name">{{ name }}</mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
+        <div class="receipt-quantity">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t('inventory.quantity') }}</mat-label>
+            <input
+              matInput
+              type="number"
+              [(ngModel)]="row.quantity"
+              min="0"
+              step="any"
+              [disabled]="reading() || saving()"
+              required
+            />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t('inventory.unit') }}</mat-label>
+            <mat-select [(ngModel)]="row.unit" [disabled]="reading() || saving()">
+              @for (unit of units; track unit) {
+                <mat-option [value]="unit">{{ t('units.' + unit) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="t('receiptImport.removeLine')"
+            [disabled]="reading() || saving()"
+            (click)="removeRow(row)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      </div>
+    }
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="reading() || saving() || duplicate() || rows.length >= maxItems"
+      (click)="addRow()"
+    >
+      <mat-icon>add</mat-icon>
+      {{ t('receiptImport.addLine') }}
+    </button>
+    <p>{{ t('receiptImport.stockHint') }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close type="button">{{ t('common.cancel') }}</button>
+    <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()">
+      {{ t('receiptImport.confirm', { count: rows.length }) }}
+    </button>
+  </mat-dialog-actions>
+</ng-container>

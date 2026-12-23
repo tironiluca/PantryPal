@@ -9,6 +9,7 @@ import { provideTransloco, TranslocoModule, TranslocoService } from '@jsverse/tr
 import { firstValueFrom, timeout } from 'rxjs';
 import { MAT_DIALOG_DEFAULT_OPTIONS, MatDialogConfig } from '@angular/material/dialog';
 import { TranslocoHttpLoader } from './transloco-loader';
+import { SharedReceiptInboxService } from './core/services/shared-receipt-inbox.service';
 import { DbService } from './core/services/db.service';
 import { NotificationsService } from './core/services/notifications.service';
 import { LanguageService } from './core/services/language.service';
@@ -17,10 +18,12 @@ import { TranslocoTitleStrategy } from './core/services/transloco-title.strategy
 
 function initAppFactory() {
   const db = inject(DbService);
+  const sharedReceipt = inject(SharedReceiptInboxService);
   const notif = inject(NotificationsService);
   const lang = inject(LanguageService);
   const transloco = inject(TranslocoService);
   return async () => {
+    sharedReceipt.captureNavigation();
     await db.init();
     lang.init();
     // Load the active language before the app starts (U7). Startup work such as
@@ -47,7 +50,7 @@ export const appConfig: ApplicationConfig = {
     // Route titles are translation keys (U7).
     { provide: TitleStrategy, useClass: TranslocoTitleStrategy },
     provideAnimations(),
-    provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode() }),
+    provideServiceWorker('share-target-sw.js', { enabled: !isDevMode() }),
     provideTransloco({
       config: {
         availableLangs: ['en', 'it'],

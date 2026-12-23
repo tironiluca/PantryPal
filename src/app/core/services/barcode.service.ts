@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import { BrowserMultiFormatReader } from '@zxing/library';
+import { BarcodeFormat, BrowserMultiFormatReader } from '@zxing/library';
+import { isItemCode } from '../utils/item-code';
 import { UserFacingError } from './error-handler.service';
 
 @Injectable({ providedIn: 'root' })
@@ -51,17 +52,16 @@ export class BarcodeService {
           }
 
           const detector = new (window as any).BarcodeDetector({
-            formats: ['ean_13', 'ean_8', 'code_128', 'upc_a']
+            formats: ['ean_13', 'ean_8', 'code_128', 'upc_a', 'qr_code']
           });
 
           const end = Date.now() + 8000;
           while (!cancelled && Date.now() < end) {
             try {
               const bitmap = await createImageBitmap(videoEl as any);
-              const codes = await detector.detect(bitmap);
-              if (codes?.length) {
-                return codes[0].rawValue;
-              }
+              const codes: { rawValue: string; format?: string }[] = (await detector.detect(bitmap)) ?? [];
+              const code = codes.find(({ rawValue, format }) => isItemCode(rawValue, format === 'qr_code'));
+              if (code) return code.rawValue;
             } catch (detectionError) {
               // Frame not ready yet, continue
             }
@@ -103,7 +103,7 @@ export class BarcodeService {
         this.activeCleanup = () => finish(null);
 
         codeReader.decodeFromVideoDevice(null, videoEl, (result, error) => {
-          if (result) {
+          if (result && isItemCode(result.getText(), result.getBarcodeFormat() === BarcodeFormat.QR_CODE)) {
             finish(result.getText());
           } else if (error) {
             // Not found yet, keep scanning

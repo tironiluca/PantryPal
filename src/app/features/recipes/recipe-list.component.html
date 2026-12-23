@@ -50,6 +50,10 @@
           </div>
 
           <div class="list-card__actions">
+            <button mat-button (click)="cook(r)" [attr.aria-label]="t('cook.cookItem', { name: r.name })">
+              <mat-icon>restaurant</mat-icon>
+              {{ t('cook.cook') }}
+            </button>
             <button mat-icon-button (click)="edit(r)" [matTooltip]="t('common.edit')"
                     [attr.aria-label]="t('common.editItem', { name: r.name })">
               <mat-icon>edit</mat-icon>

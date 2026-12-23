@@ -6,6 +6,12 @@ import { TranslocoService } from '@jsverse/transloco';
 /** On <html> while a toast is on screen, so FABs can move up instead of being covered (U3). */
 export const TOAST_OPEN_CLASS = 'has-toast';
 
+/** A button that takes the place of "Close" on a toast. */
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SnackbarService {
   private snackbar = inject(MatSnackBar);
@@ -18,8 +24,9 @@ export class SnackbarService {
     this.open(message, 3000, 'success-snackbar');
   }
 
-  error(message: string) {
-    this.open(message, 5000, 'error-snackbar');
+  /** With an action the toast stays longer, so there is time to reach the button. */
+  error(message: string, action?: ToastAction) {
+    this.open(message, action ? 10000 : 5000, 'error-snackbar', action);
   }
 
   info(message: string) {
@@ -30,13 +37,14 @@ export class SnackbarService {
     this.open(message, 4000, 'warning-snackbar');
   }
 
-  private open(message: string, duration: number, panelClass?: string) {
-    const ref = this.snackbar.open(message, this.closeLabel(), {
+  private open(message: string, duration: number, panelClass?: string, action?: ToastAction) {
+    const ref = this.snackbar.open(message, action?.label ?? this.closeLabel(), {
       duration,
       ...(panelClass ? { panelClass } : {}),
       horizontalPosition: 'center',
       verticalPosition: 'bottom',
     });
+    if (action) ref?.onAction().subscribe(() => action.run());
     this.track(ref);
   }
 

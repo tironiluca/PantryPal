@@ -216,7 +216,7 @@ describe('ExportService', () => {
 
       service.printShoppingList(items());
 
-      expect(alertSpy).toHaveBeenCalledWith('Please allow popups to print the shopping list');
+      expect(alertSpy).toHaveBeenCalledWith('Please allow popups to print');
 
       (window.open as any).mockRestore();
       alertSpy.mockRestore();

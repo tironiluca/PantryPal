@@ -1,0 +1,37 @@
+<ng-container *transloco="let t">
+  <h2 mat-dialog-title>{{ t('label.title') }}</h2>
+
+  <div mat-dialog-content>
+    <div class="label">
+      <!-- Dark on white in both themes: many scanners cannot read an inverted code. -->
+      <svg
+        [attr.viewBox]="'0 0 ' + qr.size + ' ' + qr.size"
+        shape-rendering="crispEdges"
+        role="img"
+        [attr.aria-label]="t('label.qrCode')"
+      >
+        <rect width="100%" height="100%" fill="white" />
+        <path [attr.d]="qr.path" fill="black" />
+      </svg>
+      <div class="text">
+        <strong>{{ data.label.name }}</strong>
+        @for (line of data.label.details; track $index) {
+          <span>{{ line }}</span>
+        }
+        <span class="code">{{ data.label.code }}</span>
+      </div>
+    </div>
+    <p>{{ t('label.hint') }}</p>
+    @if (data.unsaved) {
+      <p class="unsaved">{{ t('label.saveItem') }}</p>
+    }
+  </div>
+
+  <div mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close>{{ t('common.close') }}</button>
+    <button mat-flat-button (click)="print()">
+      <mat-icon>print</mat-icon>
+      {{ t('label.print') }}
+    </button>
+  </div>
+</ng-container>

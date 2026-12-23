@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { test, expect, openAuthenticated } from './fixtures';
-import { seedRemote } from './seed';
+import { seedRemote, storeRowWithoutOwner } from './seed';
 
 // U7 (IMPLEMENTATION_PLAN.md): an Italian session shows no English. Each check
 // below was English, or lost, before the i18n sweep.
@@ -57,6 +57,9 @@ test.describe('Italian session (U7)', () => {
   });
 
   test('an ingredient card, its delete dialog and the toast read in Italian', async ({ authenticatedPage: page }) => {
+    // The ingredient that devices started with until 2026-12-22; accounts from before still have it.
+    const rows = await seedRemote(page);
+    rows['ingredients'].push({ ...rows['ingredients'][0], id: 'ing-eggs', name: 'Eggs', category_id: 'cat-fridge' });
     await useItalian(page);
     // In-app navigation: a reload is covered by its own test below.
     await page.locator('a[href="/home/ingredients"]').first().click();
@@ -107,6 +110,9 @@ test.describe('Italian session (U7)', () => {
     // The device remembers Italian; nothing is switched in the UI.
     await page.addInitScript(key => localStorage.setItem(key, 'it'), 'pp-language');
     await openAuthenticated(page, '/home/inventory');
+    // Opened first by a version that gave each new device an "Eggs" without an owner.
+    await storeRowWithoutOwner(page);
+    await page.reload();
 
     // The startup "items migrated" toast used to show its raw key, before the
     // translations had loaded.

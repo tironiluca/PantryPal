@@ -1,0 +1,38 @@
+.receipt-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+
+  > button {
+    align-self: flex-start;
+  }
+
+  p,
+  h3 {
+    margin: 0;
+  }
+}
+
+.receipt-row {
+  display: grid;
+  gap: var(--spacing-sm);
+  padding-block: var(--spacing-sm);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.receipt-source {
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.receipt-quantity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-xs);
+
+  mat-form-field {
+    min-width: 0;
+    width: 100%;
+  }
+}

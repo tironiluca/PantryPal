@@ -91,6 +91,19 @@ describe('NotificationsService', () => {
       expect(localStorage.getItem('notified:inv-1')).toBeTruthy();
     });
 
+    it('starts at midnight where the user is, not in UTC', async () => {
+      const showNotification = withServiceWorker();
+      const service = bare();
+      service.db = { getExpiringInventory: () => [{ id: 'inv-1', name: 'Milk', expiry: '2026-03-10', notifyStartDays: 3 }] };
+
+      vi.setSystemTime(new Date(2026, 2, 6, 23, 59));
+      await service.checkAndNotify();
+      expect(showNotification).not.toHaveBeenCalled();
+      vi.setSystemTime(new Date(2026, 2, 7, 0, 1));
+      await service.checkAndNotify();
+      expect(showNotification).toHaveBeenCalledTimes(1);
+    });
+
     it('does not re-notify before the repeat window has elapsed', async () => {
       vi.setSystemTime(new Date('2026-01-08T00:00:00Z'));
       localStorage.setItem('notified:inv-1', String(Date.now() - 1000));

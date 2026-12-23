@@ -5,6 +5,7 @@ import { SettingsComponent } from './settings.component';
 import { LanguageService } from '../../core/services/language.service';
 import { HouseholdService } from '../../core/services/household.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
+import { SyncService } from '../../core/services/sync.service';
 import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('SettingsComponent', () => {
@@ -29,6 +30,13 @@ describe('SettingsComponent', () => {
         { provide: LanguageService, useValue: langSpy },
         { provide: HouseholdService, useValue: { household: signal(null), members: signal([]), loading: signal(false), loadHousehold: vi.fn(), invitations: signal([]), loadError: signal(null) } },
         { provide: ErrorHandlerService, useValue: { handle: vi.fn() } },
+        {
+          provide: SyncService,
+          useValue: {
+            syncStatus: signal('idle'), isSyncing: signal(false), lastSyncTime: signal(null), failures: signal([]),
+            lastCompleteSync: () => null, getSyncStats: () => ({ unsyncedCount: 0, lastSyncTime: null, tables: {} }), syncNow: vi.fn(),
+          },
+        },
       ],
     }).compileComponents();
 

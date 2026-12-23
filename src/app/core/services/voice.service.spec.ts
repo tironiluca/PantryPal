@@ -20,6 +20,7 @@ function bare(): VoiceService & Record<string, any> {
   service.isListening = signal(false);
   service.transcriptSubject = new Subject<VoiceTranscript>();
   service.errorSubject = new Subject<string>();
+  service.zone = { run: (action: () => void) => action() };
   return service;
 }
 

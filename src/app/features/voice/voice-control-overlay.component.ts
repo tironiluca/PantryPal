@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 
@@ -42,8 +42,13 @@ export class VoiceControlOverlayComponent implements OnInit {
   isProcessing = signal(false);
   lastCommand = signal<ParsedCommand | null>(null);
 
+  showAll = signal(false);
+  /** The browser stops listening after each sentence; the list of commands stays until it is closed. */
+  isOpen = computed(() => this.isListening() || this.showAll());
   /** Spoken commands are English only (VoiceCommandService), so these stay English in every language. */
-  suggestions = ['Go to recipes', 'Add ingredient', 'Search for milk', 'Show inventory'];
+  suggestions = computed(() =>
+    this.showAll() ? this.commandService.examples : ['Go to recipes', 'Add ingredient', 'Search for milk', 'Show inventory']
+  );
 
   ngOnInit(): void {
     this.voiceService.transcript$
@@ -76,10 +81,17 @@ export class VoiceControlOverlayComponent implements OnInit {
 
       if (command) {
         this.lastCommand.set(command);
+        if (command.action === 'help') {
+          this.showHelp();
+        } else if (command.action === 'add') {
+          // The form takes the focus: close first, as closing gives the focus back to the voice button.
+          this.stopListening();
+          await new Promise(resolve => setTimeout(resolve));
+        }
         const success = await this.commandService.executeCommand(command);
         this.voiceService.logCommand(transcript, command.action, success);
 
-        if (success) {
+        if (success && command.action !== 'help' && command.action !== 'add') {
           // Close overlay after successful command
           setTimeout(() => {
             this.stopListening();
@@ -99,6 +111,7 @@ export class VoiceControlOverlayComponent implements OnInit {
 
   stopListening(): void {
     this.voiceService.stopListening();
+    this.showAll.set(false);
     this.currentTranscript.set('');
     this.lastCommand.set(null);
   }
@@ -108,18 +121,11 @@ export class VoiceControlOverlayComponent implements OnInit {
   }
 
   onEscape(): void {
-    if (this.isListening()) this.stopListening();
+    if (this.isOpen()) this.stopListening();
   }
 
   showHelp(): void {
-    const commands = this.commandService.getSupportedCommands();
-    console.log('=== Voice Commands Help ===');
-    commands.forEach(cmd => {
-      console.log(`\n${cmd.pattern}: ${cmd.description}`);
-      console.log('Examples:');
-      cmd.examples.forEach(ex => console.log(`  - "${ex}"`));
-    });
-    this.snackbar.info(this.transloco.translate('voice.commandsLogged'));
+    this.showAll.set(true);
   }
 
   getCommandIcon(action: string): string {

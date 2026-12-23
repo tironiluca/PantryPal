@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { ReceiptImportDialog } from './receipt-import.dialog';
 import { InventoryListComponent } from './inventory-list.component';
 import { DbService } from '../../core/services/db.service';
@@ -25,6 +25,7 @@ describe('InventoryListComponent', () => {
   let component: InventoryListComponent;
   let dbSpy: { queryByUser: ReturnType<typeof vi.fn>; getIngredientsByIds: ReturnType<typeof vi.fn>; softDelete: ReturnType<typeof vi.fn>; canModify: ReturnType<typeof vi.fn> };
   let ocrSpy: { extractExpiry: ReturnType<typeof vi.fn> };
+  const search$ = new Subject<string>();
   let dialogSpy: { open: ReturnType<typeof vi.fn> };
   let errorHandlerSpy: { handle: ReturnType<typeof vi.fn> };
   let snackbarSpy: { success: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn> };
@@ -51,7 +52,7 @@ describe('InventoryListComponent', () => {
         { provide: ErrorHandlerService, useValue: errorHandlerSpy },
         { provide: SnackbarService, useValue: snackbarSpy },
         { provide: DataEventsService, useValue: dataEventsSpy },
-        { provide: KeyboardService, useValue: { addNew$: of(), focusSearch$: of(), escape$: of() } },
+        { provide: KeyboardService, useValue: { addNew$: of(), focusSearch$: of(), escape$: of(), search$ } },
         { provide: DietAdviceService, useValue: {} },
         { provide: SampleDataService, useValue: samplesSpy },
       ],
@@ -77,6 +78,15 @@ describe('InventoryListComponent', () => {
     errorHandlerSpy = { handle: vi.fn() };
     snackbarSpy = { success: vi.fn(), info: vi.fn(), warning: vi.fn() };
     dataEventsSpy = { on: vi.fn().mockReturnValue(of()), emit: vi.fn() };
+  });
+
+  it('applies a search that was spoken, to all items', async () => {
+    await setup();
+    component.locationFilter = 'fridge'; // The eggs are in the pantry.
+    search$.next('eggs');
+    expect(component.searchTerm).toBe('eggs');
+    expect(component.locationFilter).toBeNull();
+    expect(component.filteredRows.map(r => r.id)).toEqual(['i2']);
   });
 
   it('loads inventory and resolves ingredient names on construction', async () => {

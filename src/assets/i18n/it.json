@@ -674,8 +674,6 @@
     "addIngredient": "Aggiungi ingrediente",
     "searchForMilk": "Cerca latte",
     "showInventory": "Mostra inventario",
-    "help": "Aiuto",
-    "commandsLogged": "Elenco dei comandi vocali scritto nella console",
     "notSupported": "I comandi vocali non sono supportati da questo browser",
     "failedStart": "Impossibile avviare i comandi vocali",
     "unknownCommand": "Comando sconosciuto: {{ action }}",
@@ -685,7 +683,6 @@
     "openingAdd": "Apertura dell'aggiunta in {{ target }}...",
     "searchingFor": "Ricerca di \"{{ query }}\" in {{ target }}",
     "noSearchQuery": "Nessun testo da cercare",
-    "helpLogged": "Comandi vocali disponibili. Controlla la console per i dettagli.",
     "errors": {
       "no-speech": "Nessuna voce rilevata",
       "not-allowed": "Accesso al microfono negato",

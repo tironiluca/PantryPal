@@ -1,4 +1,4 @@
-import { Component, inject, signal, DestroyRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal, DestroyRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -62,6 +62,7 @@ export class IngredientListComponent {
   private destroyRef = inject(DestroyRef);
   private dataEvents = inject(DataEventsService);
   private keyboard = inject(KeyboardService);
+  private cdr = inject(ChangeDetectorRef);
 
   @ViewChild(FilterBarComponent) filterBar?: FilterBarComponent;
 
@@ -83,6 +84,12 @@ export class IngredientListComponent {
       .subscribe(() => this.refresh());
 
     this.keyboard.addNew$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.add());
+
+    this.keyboard.search$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(text => {
+      this.searchTerm = text;
+      this.applyFilters();
+      this.cdr.markForCheck();
+    });
 
     this.keyboard.focusSearch$
       .pipe(takeUntilDestroyed(this.destroyRef))

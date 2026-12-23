@@ -21,7 +21,7 @@ describe('VoiceControlOverlayComponent', () => {
     stopListening: ReturnType<typeof vi.fn>;
     logCommand: ReturnType<typeof vi.fn>;
   };
-  let commandSpy: { parseCommand: ReturnType<typeof vi.fn>; executeCommand: ReturnType<typeof vi.fn>; getSupportedCommands: ReturnType<typeof vi.fn> };
+  let commandSpy: { parseCommand: ReturnType<typeof vi.fn>; executeCommand: ReturnType<typeof vi.fn>; examples: string[] };
   let snackbarSpy: { warning: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
@@ -31,7 +31,7 @@ describe('VoiceControlOverlayComponent', () => {
     commandSpy = {
       parseCommand: vi.fn(),
       executeCommand: vi.fn().mockResolvedValue(true),
-      getSupportedCommands: vi.fn().mockReturnValue([{ pattern: 'Navigate', description: 'Go to a page', examples: ['Go to recipes'] }]),
+      examples: ['Open recipes', 'Find recipe pasta', 'Show commands'],
     };
     snackbarSpy = { warning: vi.fn(), error: vi.fn(), info: vi.fn() };
 
@@ -99,6 +99,22 @@ describe('VoiceControlOverlayComponent', () => {
     await vi.advanceTimersByTimeAsync(1500);
 
     expect(voiceSpy.stopListening).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('closes before an "add" command opens its form, so the form keeps the focus', async () => {
+    vi.useFakeTimers();
+    commandSpy.parseCommand.mockReturnValue({ action: 'add', target: 'recipe' });
+    transcript$.next({ transcript: 'add recipe', isFinal: true });
+
+    expect(voiceSpy.stopListening).toHaveBeenCalledTimes(1);
+    expect(commandSpy.executeCommand).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(commandSpy.executeCommand).toHaveBeenCalledTimes(1);
+
+    // Someone who starts listening again right away is not cut off.
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(voiceSpy.stopListening).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
 
@@ -215,10 +231,34 @@ describe('VoiceControlOverlayComponent', () => {
   });
 
   describe('showHelp', () => {
-    it('logs the supported commands and informs the user', () => {
-      component.showHelp();
-      expect(commandSpy.getSupportedCommands).toHaveBeenCalled();
-      expect(snackbarSpy.info).toHaveBeenCalledWith('Voice commands list logged to console');
+    const chips = () => Array.from(fixture.nativeElement.querySelectorAll('mat-chip'), chip => (chip as HTMLElement).textContent?.trim());
+    const helpButton = () => fixture.nativeElement.querySelector('.controls button[mat-button]') as HTMLButtonElement | null;
+
+    it('lists everything that can be said', () => {
+      expect(chips()).toHaveLength(4);
+      helpButton()!.click();
+      fixture.detectChanges();
+      expect(chips()).toEqual(commandSpy.examples);
+      expect(helpButton()).toBeNull();
+    });
+
+    it('does the same when asked aloud, stays open, and starts short again the next time', async () => {
+      vi.useFakeTimers();
+      commandSpy.parseCommand.mockReturnValue({ action: 'help' });
+      transcript$.next({ transcript: 'show commands', isFinal: true });
+      voiceSpy.listening.set(false); // The browser stops after each sentence.
+      await vi.advanceTimersByTimeAsync(2000);
+      fixture.detectChanges();
+      expect(chips()).toEqual(commandSpy.examples);
+      expect(fixture.nativeElement.querySelector('.controls button').getAttribute('aria-label')).toBe('Close');
+
+      component.onEscape();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.voice-overlay')).toBeNull();
+      voiceSpy.listening.set(true);
+      fixture.detectChanges();
+      expect(chips()).toHaveLength(4);
+      vi.useRealTimers();
     });
   });
 

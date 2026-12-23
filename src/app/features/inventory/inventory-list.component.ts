@@ -111,6 +111,13 @@ export class InventoryListComponent {
 
     this.keyboard.addNew$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.add());
 
+    this.keyboard.search$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(text => {
+      this.clearFilters();
+      this.searchTerm = text;
+      this.applyFilters();
+      this.cdr.markForCheck();
+    });
+
     this.keyboard.focusSearch$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.filterBar?.focusSearch());

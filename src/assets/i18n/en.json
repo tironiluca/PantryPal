@@ -674,8 +674,6 @@
     "addIngredient": "Add ingredient",
     "searchForMilk": "Search for milk",
     "showInventory": "Show inventory",
-    "help": "Help",
-    "commandsLogged": "Voice commands list logged to console",
     "notSupported": "Voice commands are not supported in this browser",
     "failedStart": "Failed to start voice control",
     "unknownCommand": "Unknown command: {{ action }}",
@@ -685,7 +683,6 @@
     "openingAdd": "Opening add {{ target }} dialog...",
     "searchingFor": "Searching for \"{{ query }}\" in {{ target }}",
     "noSearchQuery": "No search query provided",
-    "helpLogged": "Voice commands available. Check console for details.",
     "errors": {
       "no-speech": "No speech was detected",
       "not-allowed": "Microphone access was denied",

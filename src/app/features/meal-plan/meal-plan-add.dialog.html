@@ -47,8 +47,8 @@
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>{{ t('mealPlan.times') }}</mat-label>
-            <input matInput type="number" formControlName="servings" min="1" max="20" required />
+            <mat-label>{{ t('mealPlan.servings') }}</mat-label>
+            <input matInput type="number" formControlName="servings" min="1" [max]="maxServings" required />
             <mat-hint>{{ servingsHint() }}</mat-hint>
             @if (form.get('servings')?.hasError('required')) {
               <mat-error>{{ t('mealPlan.servingsRequired') }}</mat-error>
@@ -58,6 +58,9 @@
             }
             @if (form.get('servings')?.hasError('max')) {
               <mat-error>{{ t('mealPlan.maxServing') }}</mat-error>
+            }
+            @if (form.get('servings')?.hasError('pattern') && !form.get('servings')?.hasError('min')) {
+              <mat-error>{{ t('mealPlan.wholeServings') }}</mat-error>
             }
           </mat-form-field>
 

@@ -11,13 +11,14 @@ import { PluralService } from '../../../core/services/plural.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { CookLine, CookStatus } from '../../../core/utils/cook-plan';
 import { recipeSteps } from '../../../core/utils/recipe-steps';
+import { timesToCook } from '../../../core/utils/servings';
 import { QuantityPipe } from '../../pipes/number.pipe';
 import { PluralPipe } from '../../pipes/plural.pipe';
 
 export interface CookDialogData {
   recipeId: string;
-  /** The planned meal this is for. It is marked complete too. */
-  meal?: { id: string; times: number };
+  /** The planned meal this is for, and how many people it feeds. It is marked complete too. */
+  meal?: { id: string; servings: number };
 }
 
 const ICONS: Record<CookStatus, string> = {
@@ -63,9 +64,9 @@ export class CookDialog {
 
   /** How many servings the recipe makes. Some imports do not say; then the amount is a plain multiple. */
   readonly makes = this.recipe?.servings && this.recipe.servings > 0 ? this.recipe.servings : null;
-  readonly amount = signal((this.data.meal?.times ?? 1) * (this.makes ?? 1));
+  readonly amount = signal(this.data.meal?.servings ?? this.makes ?? 1);
   readonly max = MAX_TIMES * (this.makes ?? 1);
-  readonly times = computed(() => this.amount() / (this.makes ?? 1));
+  readonly times = computed(() => timesToCook(this.amount(), this.makes));
   readonly lines = computed(() => this.cooking.plan(this.data.recipeId, this.times()));
   readonly takesSomething = computed(() => this.lines().some(line => line.takes.length > 0));
 

@@ -284,6 +284,15 @@ describe('NutritionService (real SQLite schema)', () => {
     expect(service.getLogsForRange('2026-03-10', '2026-03-10')).toEqual([]);
   });
 
+  it('logs the share of the recipe that was eaten', () => {
+    service.updateIngredientNutrition('oats', { energyKcal: 370, proteinG: 13, carbsG: 60, fatG: 7 });
+    insertRow(db, 'recipes', { id: 'pot', name: 'Porridge for four', servings: 4, ...own });
+    insertRow(db, 'recipe_ingredients', { recipeId: 'pot', ingredientId: 'oats', quantity: 200, unit: 'g', ...own });
+
+    service.logMeal('2026-03-10', 'breakfast', 'pot');
+    expect(service.getDailyNutrition('2026-03-10')).toEqual(expect.objectContaining({ totalKcal: 185, totalProtein: 6.5 }));
+  });
+
   it("does not change a housemate's ingredient", () => {
     expect(() => service.updateIngredientNutrition('theirs', { energyKcal: 1, proteinG: 1, carbsG: 1, fatG: 1 })).toThrow();
   });

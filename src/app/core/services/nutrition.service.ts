@@ -4,6 +4,7 @@ import { DbService } from './db.service';
 import { ProductsService } from './products.service';
 import { AuthService } from './auth.service';
 import { UnitConverterService, Unit } from './unit-converter.service';
+import { timesToCook } from '../utils/servings';
 
 export interface NutritionData {
   energyKcal: number;
@@ -214,6 +215,8 @@ export class NutritionService {
 
     const nutrition = this.getRecipeNutrition(recipeId);
     if (!nutrition) throw new Error('Could not calculate nutrition for this recipe');
+    // The recipe's nutrition is for all the servings it makes.
+    const times = timesToCook(servings, this.db.getRecipe(recipeId)?.servings);
 
     const id = `log-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
     const now = new Date().toISOString();
@@ -223,13 +226,13 @@ export class NutritionService {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id, userId, date, recipeId, mealType, servings,
-        nutrition.energyKcal * servings,
-        nutrition.proteinG * servings,
-        nutrition.carbsG * servings,
-        nutrition.fatG * servings,
-        (nutrition.fiberG || 0) * servings,
-        (nutrition.sugarG || 0) * servings,
-        (nutrition.sodiumMg || 0) * servings,
+        nutrition.energyKcal * times,
+        nutrition.proteinG * times,
+        nutrition.carbsG * times,
+        nutrition.fatG * times,
+        (nutrition.fiberG || 0) * times,
+        (nutrition.sugarG || 0) * times,
+        (nutrition.sodiumMg || 0) * times,
         notes || null, now,
       ]
     );

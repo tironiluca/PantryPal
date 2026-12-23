@@ -141,15 +141,22 @@ describe('CookDialog', () => {
   });
 
   it('completes a planned meal, with or without the inventory', () => {
-    const meal = { id: 'm', times: 2 };
+    const meal = { id: 'm', servings: 3 };
     const { text, press } = render({ meal });
-    expect(text('.amount')).toContain('8 servings');
+    expect(text('.amount')).toContain('3 servings');
     press('Take from inventory');
-    expect(cooking.cook).toHaveBeenCalledWith('r', 2, 'm');
+    expect(cooking.cook).toHaveBeenCalledWith('r', 0.75, 'm');
 
     press('Only mark complete');
     expect(mealPlans.markAsCompleted).toHaveBeenCalledWith('m');
     expect(snackbar.success).toHaveBeenLastCalledWith('Marked as complete');
+  });
+
+  it('counts a recipe that does not say what it makes as one serving', () => {
+    recipe['servings'] = 0;
+    const { text } = render({ meal: { id: 'm', servings: 3 } });
+    expect(text('.amount')).toContain('×3');
+    expect(cooking.plan).toHaveBeenLastCalledWith('r', 3);
   });
 
   it('stays open when the change failed', () => {

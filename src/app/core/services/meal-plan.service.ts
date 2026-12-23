@@ -3,6 +3,7 @@ import { DbService, SHARED_ROW_READ_ONLY_MESSAGE } from './db.service';
 import { UserFacingError } from './error-handler.service';
 import { AuthService } from './auth.service';
 import { UnitConverterService } from './unit-converter.service';
+import { timesToCook } from '../utils/servings';
 
 export interface MealPlan {
   id: string;
@@ -10,6 +11,7 @@ export interface MealPlan {
   date: string; // ISO date string (YYYY-MM-DD)
   mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   recipeId: string;
+  /** How many people it feeds, not how often the recipe is cooked: see `timesToCook`. */
   servings: number;
   notes?: string;
   completed: boolean;
@@ -24,6 +26,8 @@ export interface MealPlan {
 export interface MealPlanWithRecipe extends MealPlan {
   recipeName?: string;
   recipeSteps?: string;
+  /** How many servings the recipe makes, when it says. */
+  recipeServings?: number | null;
 }
 
 export interface ShoppingListItem {
@@ -206,14 +210,16 @@ export class MealPlanService {
   }
 
   /**
-   * What the planned meals in a period need, and how much of it is there. Meals already cooked need
-   * nothing any more. Amounts are added up and compared across units; an ingredient that recipes ask
-   * for in units that cannot be compared, such as pieces and grams, gets a line for each.
+   * What the planned meals in a period need, and how much of it is there. Each recipe is scaled to
+   * the people its meal feeds. Meals already cooked need nothing any more. Amounts are added up and
+   * compared across units; an ingredient that recipes ask for in units that cannot be compared, such
+   * as pieces and grams, gets a line for each.
    */
   getShoppingListForPeriod(startDate: string, endDate: string): ShoppingListItem[] {
     const lines = new Map<string, ShoppingListItem[]>();
 
     for (const plan of this.getPlanForDateRange(startDate, endDate).filter(plan => !plan.completed)) {
+      const times = timesToCook(plan.servings, plan.recipeServings);
       for (const ri of this.db.getRecipeIngredients(plan.recipeId)) {
         const ofIngredient = lines.get(ri.ingredientId) ?? [];
         lines.set(ri.ingredientId, ofIngredient);
@@ -231,8 +237,7 @@ export class MealPlanService {
           };
           ofIngredient.push(line);
         }
-        // `servings` says how many times the recipe is cooked.
-        line.totalQuantity += this.units.between(ri.quantity * plan.servings, ri.unit, line.unit) ?? 0;
+        line.totalQuantity += this.units.between(ri.quantity * times, ri.unit, line.unit) ?? 0;
         const recipeName = plan.recipeName || 'Unknown Recipe';
         if (!line.mealPlans.includes(recipeName)) line.mealPlans.push(recipeName);
       }
@@ -276,6 +281,7 @@ export class MealPlanService {
         ...plan,
         recipeName: recipe?.name,
         recipeSteps: recipe?.steps,
+        recipeServings: recipe?.servings,
       };
     });
   }

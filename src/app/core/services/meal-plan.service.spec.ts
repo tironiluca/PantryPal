@@ -205,7 +205,7 @@ describe('MealPlanService', () => {
       expect(service.getShoppingListForPeriod('2026-06-01', '2026-06-07')).toEqual([]);
     });
 
-    it('aggregates ingredient quantities across meal plans, scaled by servings', () => {
+    it('aggregates quantities across meals, counting a recipe without servings as one', () => {
       const service = bare();
       service.db = {
         queryByUser: vi.fn(() => [
@@ -253,6 +253,25 @@ describe('MealPlanService', () => {
       };
       return service.getShoppingListForPeriod('2026-06-01', '2026-06-07');
     };
+
+    it('scales each recipe to the people its meal feeds before adding up', () => {
+      // Two recipes that share an ingredient (#18).
+      const service = bare();
+      service.db = {
+        queryByUser: vi.fn(() => [
+          { id: 'm1', recipeId: 'a', servings: 3, date: '2026-06-01' },
+          { id: 'm2', recipeId: 'b', servings: 1, date: '2026-06-02' },
+        ]),
+        getRecipe: vi.fn((id: string) => (id === 'a' ? { name: 'Pasta A', servings: 4 } : { name: 'Pasta B', servings: 2 })),
+        getRecipeIngredients: vi.fn((id: string) => [{ ingredientId: 'pasta', quantity: id === 'a' ? 400 : 180, unit: 'g' }]),
+        getIngredientsByIds: vi.fn(() => [{ id: 'pasta', name: 'Pasta' }]),
+        getIngredientInventory: vi.fn(() => ({ inventory: [{ quantity: 350, unit: 'g' }] })),
+      };
+
+      expect(service.getShoppingListForPeriod('2026-06-01', '2026-06-07')).toEqual([
+        expect.objectContaining({ totalQuantity: 390, inventoryQuantity: 350, needed: 40, mealPlans: ['Pasta A', 'Pasta B'] }),
+      ]);
+    });
 
     it('adds up and compares amounts in different units', () => {
       const recipes = { risotto: { quantity: 300, unit: 'g' }, pudding: { quantity: 1, unit: 'kg' } };

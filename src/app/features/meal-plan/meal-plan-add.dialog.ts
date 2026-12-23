@@ -18,6 +18,7 @@ import { DbService } from '../../core/services/db.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { recipeSteps } from '../../core/utils/recipe-steps';
+import { MAX_PLANNED_SERVINGS } from '../../core/utils/servings';
 
 export interface MealPlanDialogData {
   date?: string;
@@ -68,6 +69,7 @@ export class MealPlanAddDialog implements OnInit {
 
   form!: FormGroup;
   isEditMode = false;
+  readonly maxServings = MAX_PLANNED_SERVINGS;
   recipes = signal<Recipe[]>([]);
 
   selectedRecipe = signal<Recipe | null>(null);
@@ -84,7 +86,15 @@ export class MealPlanAddDialog implements OnInit {
     this.form.get('recipeId')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(recipeId => {
       const recipe = this.recipes().find(r => r.id === recipeId);
       this.selectedRecipe.set(recipe || null);
+      this.suggestServings(recipe);
     });
+  }
+
+  /** A new meal starts as the whole recipe, until the user says how many people it is for. */
+  private suggestServings(recipe?: Recipe): void {
+    const servings = this.form.get('servings');
+    if (this.isEditMode || !servings?.pristine) return;
+    servings.setValue(Math.min(Math.max(Math.round(recipe?.servings || 1), 1), MAX_PLANNED_SERVINGS));
   }
 
   initForm(): void {
@@ -97,7 +107,8 @@ export class MealPlanAddDialog implements OnInit {
       recipeId: [mealPlan?.recipeId || '', Validators.required],
       servings: [
         mealPlan?.servings || 1,
-        [Validators.required, Validators.min(1), Validators.max(20)],
+        // Whole people: the server's column is an integer, and one refused row stops the table's sync.
+        [Validators.required, Validators.min(1), Validators.max(MAX_PLANNED_SERVINGS), Validators.pattern(/^\d+$/)],
       ],
       notes: [mealPlan?.notes || ''],
       completed: [mealPlan?.completed || false],
@@ -120,12 +131,11 @@ export class MealPlanAddDialog implements OnInit {
     this.recipes.set(allRecipes);
   }
 
-  /** A plan says how many times the recipe is cooked, so say what that comes to. */
+  /** A plan says how many people it feeds, so say what the recipe makes. */
   servingsHint(): string {
     const makes = this.selectedRecipe()?.servings ?? 0;
-    const times = Number(this.form.value.servings) || 0;
-    return makes > 1 && times > 0
-      ? this.transloco.translate('mealPlan.totalServings', { makes, total: makes * times })
+    return makes > 0
+      ? this.transloco.translate('mealPlan.recipeMakes', { makes })
       : this.transloco.translate('mealPlan.numberOfServings');
   }
 

@@ -58,9 +58,14 @@ test('cooking a recipe logs what I ate of it, and a wrong entry can be removed',
   await expect(log.locator('li')).toHaveText(/Tomato pasta\s*Lunch ·\s*1\.5 servings\s*· 525 kcal/);
   await noSeriousIssue(page, 'main');
 
+  const calories = page.locator('.stat-card').filter({ hasText: 'Calories' });
+  await expect(calories).toContainText('525');
   await log.getByRole('button', { name: 'Remove Tomato pasta from the log' }).click();
   await page.getByRole('dialog').getByRole('button').last().click();
   await expect(log).toContainText('Nothing logged today');
+  // The totals follow without a reload.
+  await expect(calories).not.toContainText('525');
+  await expect(calories).toContainText(/\b0\s*kcal/);
 });
 
 test('a completed meal is logged once, and taken out when it is not complete after all', async ({
@@ -82,4 +87,12 @@ test('a completed meal is logged once, and taken out when it is not complete aft
   await meal.getByRole('button', { name: 'Mark Incomplete' }).click();
   await expect(page.getByText('taken out of your nutrition log')).toBeVisible();
   await complete();
+  await page.waitForTimeout(500); // Local writes reach the disk in batches.
+
+  await page.goto('/home/nutrition');
+  await expect(page.locator('pp-nutrition-log li')).toHaveCount(1);
+  // 200 g of rice for 4 people, and one of them ate.
+  await expect(page.locator('pp-nutrition-log li')).toContainText(
+    /Rice pudding\s*Dinner ·\s*1 serving\s*· 180 kcal/
+  );
 });

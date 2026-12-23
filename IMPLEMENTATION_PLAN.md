@@ -510,7 +510,7 @@ Every recipe card has a "Cook" button. It opens the recipe with its steps, scale
 - **All or nothing,** with the inventory and the planned meal. It can also be logged without touching the inventory.
 - **One entry per planned meal.** The entry's id is made from the meal's id, because the table has no column for it. Completing the meal again replaces the entry, and marking it incomplete removes it. A restored backup keeps the two together.
 - **The "Today" tab lists the day's entries** and can remove one. It follows changes without a reload.
-- **Left as it is:** the log and the goals stay on the device (only the backup carries them), and the screen says so. Ticking "completed" in the meal's edit form does not log anything. Removing a meal from the plan keeps its entry. Entries of other days are in the weekly totals but have no list, so one can only be removed there by marking its meal incomplete.
+- **Left as it is:** the log and the goals stay on the device (only the backup carries them), and the screen says so. Ticking "completed" in the meal's edit form does not log anything; unticking it there removes the entry without a message. Changing the day, meal, recipe or servings of a meal that was already logged does not change its entry: mark it incomplete and complete it again. Removing a meal from the plan keeps its entry. Entries of other days are in the weekly totals but have no list, so one can only be removed there by marking its meal incomplete.
 
 ### F5: backup and restore (2026-12-22)
 

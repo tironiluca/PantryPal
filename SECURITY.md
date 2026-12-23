@@ -4,8 +4,8 @@
 
 Please **do not open a public issue** for a security problem.
 
-Report it privately through GitHub: on this repository's **Security** tab, choose **Report a
-vulnerability**. Only the maintainers see the report and the discussion that follows. If that button is
+Report it privately through GitHub: [open a private report](https://github.com/tironiluca/PantryPal/security/advisories/new),
+or choose **Report a vulnerability** on this repository's **Security** tab. Only the maintainers see the report and the discussion that follows. If that button is
 not offered, open an issue titled "Security contact" with **no details**, and a maintainer will give you
 a private channel.
 

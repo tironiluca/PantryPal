@@ -4,6 +4,13 @@
   "outputDirectory": "dist/pantrypal",
   "installCommand": "npm ci --include=dev",
   "framework": null,
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "preview/**": true
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

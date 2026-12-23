@@ -56,7 +56,7 @@ Set `PLAYWRIGHT_CHROMIUM_PATH` to use an already-installed Chromium for `npm run
 ## CI and deployment
 
 - `.github/workflows/ci.yml` installs from `package-lock.json`, then runs unit tests with coverage, the production build and Playwright. Without repository secrets it uses placeholder Supabase values, which is enough for the build and the mocked tests.
-- Vercel deploys `main` to production and supplies the real `SUPABASE_URL`/`SUPABASE_ANON_KEY`.
+- Vercel deploys `main` to production and supplies the real `SUPABASE_URL`/`SUPABASE_ANON_KEY`. Only branches named `preview/…` get a preview (`git.deploymentEnabled` in `vercel.json`), because every preview counts towards the plan's daily number of deployments, and a production deploy is refused once that is used up. If your production branch has another name, change `main` there, or nothing is deployed.
 - GitHub Pages builds the same app at [tironiluca.github.io/PantryPal/](https://tironiluca.github.io/PantryPal/) via `.github/workflows/pages.yml`; pull requests validate the bundle, and pushes to `main` (or manual runs on `main`) publish it.
 - Commit `package-lock.json` whenever dependencies change; CI uses `npm ci`.
 

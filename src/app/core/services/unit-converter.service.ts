@@ -154,7 +154,7 @@ export class UnitConverterService {
   /**
    * One line per ingredient: lines for the same ingredient are added up in the first one's unit.
    * A recipe stores one quantity per ingredient, so `conflict` is the first line that cannot be
-   * added to an earlier one (100 g and 1 cup).
+   * added to an earlier one (100 g and 1 cup). A line without an amount ("salt to taste") adds nothing.
    */
   combineLines<T extends { ingredientId: string; quantity: number; unit: string }>(
     lines: T[]
@@ -162,10 +162,11 @@ export class UnitConverterService {
     const byIngredient = new Map<string, T>();
     for (const line of lines) {
       const first = byIngredient.get(line.ingredientId);
-      if (!first) {
+      if (!first || !first.quantity) {
         byIngredient.set(line.ingredientId, { ...line });
         continue;
       }
+      if (!line.quantity) continue;
       const quantity = first.unit === line.unit
         ? line.quantity
         : this.convert(line.quantity, line.unit as Unit, first.unit as Unit);

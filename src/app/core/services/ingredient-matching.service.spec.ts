@@ -75,6 +75,18 @@ describe('IngredientMatchingService', () => {
       expect(result.needsReview).toBe(false);
     });
 
+    it('suggests nothing when the closest ingredient has nothing in common', () => {
+      dbSpy.queryByUser.mockReturnValue([{ id: 'eggs', name: 'Eggs' }]);
+      expect(service.mapIngredients(['flour'])[0]).toMatchObject({ bestMatch: null, needsReview: true });
+    });
+
+    it('suggests an ingredient that shares a word, for review', () => {
+      dbSpy.queryByUser.mockReturnValue([{ id: 'eggs', name: 'Eggs' }, { id: 'flour', name: 'Flour' }]);
+      const [result] = service.mapIngredients(['all-purpose flour']);
+      expect(result.bestMatch?.ingredientId).toBe('flour');
+      expect(result.needsReview).toBe(true);
+    });
+
     it('flags as needing review when there are no ingredients at all', () => {
       dbSpy.queryByUser.mockReturnValue([]);
 
@@ -82,38 +94,6 @@ describe('IngredientMatchingService', () => {
 
       expect(result.bestMatch).toBeNull();
       expect(result.needsReview).toBe(true);
-    });
-  });
-
-  describe('extractQuantityAndUnit', () => {
-    it('parses a decimal quantity with a unit', () => {
-      expect(service.extractQuantityAndUnit('1.5 cups flour')).toEqual({
-        quantity: 1.5,
-        unit: 'cup',
-        ingredient: 'flour',
-      });
-    });
-
-    it('parses a fractional quantity', () => {
-      const result = service.extractQuantityAndUnit('1/2 cup milk');
-      expect(result.quantity).toBe(0.5);
-      expect(result.unit).toBe('cup');
-      expect(result.ingredient).toBe('milk');
-    });
-
-    it('parses a range by taking the lower bound', () => {
-      const result = service.extractQuantityAndUnit('2-3 tbsp olive oil');
-      expect(result.quantity).toBe(2);
-      expect(result.unit).toBe('tbsp');
-      expect(result.ingredient).toBe('olive oil');
-    });
-
-    it('falls back to 1 piece when no quantity/unit is present', () => {
-      expect(service.extractQuantityAndUnit('salt to taste')).toEqual({
-        quantity: 1,
-        unit: 'piece',
-        ingredient: 'salt to taste',
-      });
     });
   });
 
@@ -149,6 +129,15 @@ describe('IngredientMatchingService', () => {
       expect(sql).toContain('INSERT INTO ingredients');
       expect(params[1]).toBe('Red Bell Pepper');
       expect(params[2]).toBe('cat-1');
+    });
+
+    it.each([
+      ['crème fraîche', 'Crème Fraîche'],
+      ["farina d'avena", "Farina D'avena"],
+      ['émincé', 'Émincé'],
+    ])('capitalizes words, not letters after an accent: %s', (name, stored) => {
+      service.createIngredientFromImport(name);
+      expect(dbSpy.exec.mock.calls[0][1][1]).toBe(stored);
     });
   });
 });

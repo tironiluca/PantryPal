@@ -63,7 +63,9 @@ export class IngredientMatchingService {
   mapIngredients(ingredientNames: string[]): IngredientMappingResult[] {
     return ingredientNames.map(name => {
       const matches = this.findMatches(name);
-      const bestMatch = matches.length > 0 ? matches[0] : null;
+      // The closest of a few ingredients can still be nothing like it: flour is not eggs.
+      const closest = matches[0];
+      const bestMatch = closest && (closest.score >= this.AUTO_MATCH_THRESHOLD || this.sharesWord(name, closest.name)) ? closest : null;
       const needsReview = !bestMatch || bestMatch.score < this.AUTO_MATCH_THRESHOLD;
 
       return {
@@ -117,6 +119,12 @@ export class IngredientMatchingService {
       .trim();
   }
 
+  private sharesWord(a: string, b: string): boolean {
+    const words = (name: string) => this.normalizeIngredientName(name).match(/\p{L}{3,}/gu) ?? [];
+    const other = new Set(words(b));
+    return words(a).some(word => other.has(word));
+  }
+
   /**
    * Calculate similarity score between two strings (0-100)
    */
@@ -148,54 +156,8 @@ export class IngredientMatchingService {
    * Capitalize first letter of each word
    */
   private capitalizeWords(str: string): string {
-    return str.replace(/\b\w/g, char => char.toUpperCase());
-  }
-
-  /**
-   * Extract quantity and unit from ingredient text
-   */
-  extractQuantityAndUnit(ingredientText: string): {
-    quantity: number;
-    unit: string;
-    ingredient: string;
-  } {
-    const text = ingredientText.trim();
-
-    // Common patterns: "2 cups flour", "1/2 cup milk", "3.5 oz chicken"
-    const patterns = [
-      // Fraction: "1/2 cup"
-      /^(\d+\/\d+)\s+(cup|tablespoon|teaspoon|tbsp|tsp|oz|lb|g|kg|ml|l)s?\s+(.+)/i,
-      // Decimal: "1.5 cups"
-      /^(\d+\.?\d*)\s+(cup|tablespoon|teaspoon|tbsp|tsp|oz|lb|g|kg|ml|l)s?\s+(.+)/i,
-      // Range: "2-3 cups"
-      /^(\d+)-\d+\s+(cup|tablespoon|teaspoon|tbsp|tsp|oz|lb|g|kg|ml|l)s?\s+(.+)/i,
-    ];
-
-    for (const pattern of patterns) {
-      const match = text.match(pattern);
-      if (match) {
-        let quantity = 1;
-        const unit = match[2].toLowerCase();
-        const ingredient = match[3].trim();
-
-        // Parse quantity
-        if (match[1].includes('/')) {
-          const [num, denom] = match[1].split('/').map(Number);
-          quantity = num / denom;
-        } else {
-          quantity = parseFloat(match[1]);
-        }
-
-        return { quantity, unit, ingredient };
-      }
-    }
-
-    // No quantity/unit found, assume 1 piece
-    return {
-      quantity: 1,
-      unit: 'piece',
-      ingredient: text,
-    };
+    // Not \b\w: to that, the "m" after the "è" in "crème" starts a word.
+    return str.replace(/(?<![\p{L}\p{N}'’])\p{L}/gu, char => char.toUpperCase());
   }
 
   /**

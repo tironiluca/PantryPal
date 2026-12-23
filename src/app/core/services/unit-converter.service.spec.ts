@@ -126,4 +126,23 @@ describe('UnitConverterService', () => {
       expect(total).toBeNull();
     });
   });
+
+  describe('combineLines', () => {
+    const line = (quantity: number, unit: string, ingredientId = 'salt') => ({ ingredientId, quantity, unit });
+
+    it('adds up lines for the same ingredient, and names one it cannot add', () => {
+      expect(service.combineLines([line(500, 'g'), line(1, 'kg'), line(2, 'pcs', 'egg')])).toEqual({
+        lines: [line(1500, 'g'), line(2, 'pcs', 'egg')],
+        conflict: null,
+      });
+      expect(service.combineLines([line(100, 'g'), line(1, 'cup')]).conflict).toEqual(line(1, 'cup'));
+    });
+
+    it.each([
+      ['first', [line(0, 'pcs'), line(5, 'g')]],
+      ['last', [line(5, 'g'), line(0, 'pcs')]],
+    ])('lets a line without an amount go with any other: %s', (_where, lines) => {
+      expect(service.combineLines(lines)).toEqual({ lines: [line(5, 'g')], conflict: null });
+    });
+  });
 });

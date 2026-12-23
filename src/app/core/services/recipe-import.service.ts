@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { IngredientMatchingService } from './ingredient-matching.service';
+import { isIpLiteral, isPrivateAddress } from '../../../../supabase/functions/recipe-proxy/validate';
+import { parseIngredientLine } from '../utils/ingredient-line';
 import { AuthService } from './auth.service';
 import { UserFacingError } from './error-handler.service';
 import { TranslocoService } from '@jsverse/transloco';
@@ -35,7 +36,6 @@ export class RecipeUrlRejectedError extends Error {}
 })
 export class RecipeImportService {
   private http = inject(HttpClient);
-  private ingredientMatcher = inject(IngredientMatchingService);
   private auth = inject(AuthService, { optional: true });
   private transloco = inject(TranslocoService);
 
@@ -68,256 +68,110 @@ export class RecipeImportService {
     }
   }
 
-  /**
-   * Parse recipe from HTML content
-   */
+  /** Schema.org data in a script (what most sites publish), or marked up in the page itself. */
   private parseRecipeFromHtml(html: string, sourceUrl: string): ImportedRecipe | null {
-    // Try Schema.org JSON-LD first (most common on recipe sites)
-    const jsonLdRecipe = this.parseSchemaOrgJsonLd(html, sourceUrl);
-    if (jsonLdRecipe) {
-      return jsonLdRecipe;
-    }
-
-    // Try microdata format
-    const microdataRecipe = this.parseMicrodata(html, sourceUrl);
-    if (microdataRecipe) {
-      return microdataRecipe;
-    }
-
-    return null;
+    // A parsed document that is never shown: its scripts do not run and nothing is loaded.
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    return this.parseJsonLd(page, sourceUrl) ?? this.parseMicrodata(page, sourceUrl);
   }
 
-  /**
-   * Parse Schema.org JSON-LD markup
-   */
-  private parseSchemaOrgJsonLd(html: string, sourceUrl: string): ImportedRecipe | null {
-    try {
-      // Extract JSON-LD script tags
-      const scriptMatches = html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
-
-      for (const match of scriptMatches) {
-        try {
-          const json = JSON.parse(match[1]);
-
-          // Handle both single objects and arrays
-          const recipes = Array.isArray(json) ? json : [json];
-
-          for (const item of recipes) {
-            // Check if it's a Recipe type (or graph containing Recipe)
-            if (item['@type'] === 'Recipe') {
-              return this.extractRecipeFromSchemaOrg(item, sourceUrl);
-            } else if (item['@graph']) {
-              // Some sites use @graph array
-              const recipe = item['@graph'].find((node: any) => node['@type'] === 'Recipe');
-              if (recipe) {
-                return this.extractRecipeFromSchemaOrg(recipe, sourceUrl);
-              }
-            }
-          }
-        } catch (e) {
-          // Invalid JSON in this script tag, continue to next
-          continue;
-        }
+  private parseJsonLd(page: Document, sourceUrl: string): ImportedRecipe | null {
+    for (const script of Array.from(page.querySelectorAll('script[type="application/ld+json"]'))) {
+      try {
+        const json = JSON.parse(script.textContent ?? '');
+        const nodes = [json].flat().flatMap(item => [item, item?.['@graph']].flat());
+        // The type can be a list: ["Recipe", "NewsArticle"]
+        const recipe = nodes.find(node => [node?.['@type']].flat().includes('Recipe'));
+        if (recipe) return this.extractRecipeFromSchemaOrg(recipe, sourceUrl);
+      } catch {
+        // Invalid JSON in this script: the page may have another one.
       }
-    } catch (error) {
-      console.warn('Error parsing JSON-LD:', error);
     }
-
     return null;
   }
 
-  /**
-   * Extract recipe data from Schema.org object
-   */
   private extractRecipeFromSchemaOrg(data: any, sourceUrl: string): ImportedRecipe {
-    // Parse ingredients
-    const ingredients = this.parseIngredients(data.recipeIngredient || []);
-
-    // Parse instructions
-    const instructions = this.parseInstructions(data.recipeInstructions || []);
-
-    // Parse times (convert ISO 8601 duration to minutes)
-    const prepTime = this.parseDuration(data.prepTime);
-    const cookTime = this.parseDuration(data.cookTime);
-    const totalTime = this.parseDuration(data.totalTime);
-
-    // Parse servings
-    const servings = this.parseServings(data.recipeYield);
-
-    // Get image URL
-    const imageUrl = this.extractImageUrl(data.image);
-
     return {
-      name: data.name || 'Untitled Recipe',
-      ingredients,
-      instructions,
-      prepTime,
-      cookTime,
-      totalTime,
-      servings,
-      description: data.description,
-      imageUrl,
+      name: this.plainText(data.name) || 'Untitled Recipe',
+      ingredients: [data.recipeIngredient ?? []].flat()
+        .map(line => this.plainText(line?.text ?? line))
+        .filter(line => line.length > 0),
+      instructions: this.parseInstructions(data.recipeInstructions),
+      prepTime: this.parseDuration(data.prepTime),
+      cookTime: this.parseDuration(data.cookTime),
+      totalTime: this.parseDuration(data.totalTime),
+      servings: this.parseServings(data.recipeYield),
+      description: this.plainText(data.description) || undefined,
+      imageUrl: this.extractImageUrl(data.image),
       sourceUrl,
       sourceName: this.extractDomain(sourceUrl),
     };
   }
 
-  /**
-   * Parse microdata format (fallback)
-   */
-  private parseMicrodata(html: string, sourceUrl: string): ImportedRecipe | null {
-    // This is a simplified parser - in production you'd use a proper HTML parser
-    // For now, we'll just extract basic info using regex
+  /** `itemprop` attributes. Read inside the recipe: the site and its author have a name as well. */
+  private parseMicrodata(page: Document, sourceUrl: string): ImportedRecipe | null {
+    const scope = page.querySelector('[itemtype*="schema.org/Recipe"]') ?? page;
+    const texts = (...props: string[]) =>
+      Array.from(scope.querySelectorAll(props.map(prop => `[itemprop="${prop}"]`).join()), element => this.plainText(element.innerHTML))
+        .filter(text => text.length > 0);
 
-    const nameMatch = html.match(/<[^>]*itemprop=["']name["'][^>]*>([^<]+)</i);
-    const name = nameMatch ? nameMatch[1].trim() : 'Untitled Recipe';
-
-    // Extract ingredients
-    const ingredientMatches = html.matchAll(/<[^>]*itemprop=["']recipeIngredient["'][^>]*>([^<]+)</gi);
-    const ingredients = Array.from(ingredientMatches, m => m[1].trim());
-
-    // Extract instructions
-    const instructionMatches = html.matchAll(/<[^>]*itemprop=["']recipeInstructions["'][^>]*>([\s\S]*?)<\//gi);
-    const instructions = Array.from(instructionMatches, m => this.stripHtml(m[1])).join('\n\n');
-
-    if (ingredients.length === 0) {
-      return null; // Not a valid recipe
-    }
+    const ingredients = texts('recipeIngredient', 'ingredients');
+    if (ingredients.length === 0) return null; // Not a valid recipe
 
     return {
-      name,
-      ingredients,
-      instructions: instructions || this.transloco.translate('recipes.noInstructions'),
+      name: texts('name')[0] ?? 'Untitled Recipe',
+      ingredients: ingredients.map(line => line.replace(/\s+/g, ' ')),
+      instructions: texts('recipeInstructions').join('\n\n') || this.transloco.translate('recipes.noInstructions'),
       sourceUrl,
       sourceName: this.extractDomain(sourceUrl),
     };
   }
 
-  /**
-   * Parse ingredients array
-   */
-  private parseIngredients(ingredients: any): string[] {
-    if (Array.isArray(ingredients)) {
-      return ingredients.map(ing => {
-        if (typeof ing === 'string') {
-          return ing.trim();
-        } else if (ing.text) {
-          return ing.text.trim();
-        }
-        return '';
-      }).filter(ing => ing.length > 0);
-    }
-
-    if (typeof ingredients === 'string') {
-      return [ingredients.trim()];
-    }
-
-    return [];
-  }
-
-  /**
-   * Parse instructions (can be string, array of strings, or HowToStep objects)
-   */
+  /** A text, or steps: strings, HowToStep objects, or HowToSection groups of steps. */
   private parseInstructions(instructions: any): string {
+    let text = '';
     if (typeof instructions === 'string') {
-      return this.stripHtml(instructions);
+      text = this.plainText(instructions);
+    } else if (instructions) {
+      const flatten = (items: any): any[] =>
+        [items].flat().flatMap(item => (item?.itemListElement ? flatten(item.itemListElement) : [item]));
+      const steps = flatten(instructions)
+        .map(step => this.plainText(step?.text ?? step?.name ?? step))
+        .filter(step => step.length > 0);
+      text = Array.isArray(instructions) || steps.length > 1 ? steps.map((step, i) => `${i + 1}. ${step}`).join('\n\n') : steps.join();
     }
-
-    if (Array.isArray(instructions)) {
-      // Steps may be strings, HowToStep objects, or HowToSection groups of steps.
-      const flatten = (items: any[]): any[] =>
-        items.flatMap(item => (item && Array.isArray(item.itemListElement) ? flatten(item.itemListElement) : [item]));
-      return flatten(instructions)
-        .map(step => (typeof step === 'string' ? step : step?.text ?? ''))
-        .map(text => this.stripHtml(String(text)).trim())
-        .filter(text => text.length > 0)
-        .map((text, index) => `${index + 1}. ${text}`)
-        .join('\n\n');
-    }
-
-    if (instructions.text) {
-      return this.stripHtml(instructions.text);
-    }
-
-    return this.transloco.translate('recipes.noInstructions');
+    return text || this.transloco.translate('recipes.noInstructions');
   }
 
-  /**
-   * Parse ISO 8601 duration to minutes
-   */
-  private parseDuration(duration?: string): number | undefined {
-    if (!duration) return undefined;
-
-    // ISO 8601 format: PT1H30M = 1 hour 30 minutes
-    const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
-    if (match) {
-      const hours = parseInt(match[1] || '0', 10);
-      const minutes = parseInt(match[2] || '0', 10);
-      return hours * 60 + minutes;
-    }
-
-    return undefined;
+  /** Minutes in an ISO 8601 duration: PT1H30M, P0DT30M, PT90S. */
+  private parseDuration(duration: unknown): number | undefined {
+    const match = typeof duration === 'string'
+      && /^P(?:[\d.]+Y)?(?:[\d.]+M)?(?:([\d.]+)D)?(?:T(?:([\d.]+)H)?(?:([\d.]+)M)?(?:([\d.]+)S)?)?$/i.exec(duration.trim());
+    if (!match) return undefined;
+    const [days, hours, minutes, seconds] = match.slice(1).map(part => Number(part) || 0);
+    return Math.round((days * 24 + hours) * 60 + minutes + seconds / 60);
   }
 
-  /**
-   * Parse servings (can be number or string like "4 servings")
-   */
-  private parseServings(yield_?: any): number | undefined {
-    if (!yield_) return undefined;
-
-    if (typeof yield_ === 'number') {
-      return yield_;
-    }
-
-    if (typeof yield_ === 'string') {
-      const match = yield_.match(/\d+/);
-      if (match) {
-        return parseInt(match[0], 10);
-      }
-    }
-
-    if (Array.isArray(yield_) && yield_.length > 0) {
-      return this.parseServings(yield_[0]);
-    }
-
-    return undefined;
+  /** 4, "4 servings" or ["4", "4 servings"]. Always whole: the server's column takes nothing else. */
+  private parseServings(value: unknown): number | undefined {
+    const [first] = [value].flat();
+    const servings = typeof first === 'number' ? Math.round(first) : parseInt(/\d+/.exec(String(first ?? ''))?.[0] ?? '', 10);
+    return servings > 0 ? servings : undefined;
   }
 
-  /**
-   * Extract image URL from various formats
-   */
+  /** A link, an ImageObject, or a list of either. */
   private extractImageUrl(image: any): string | undefined {
-    if (!image) return undefined;
-
-    if (typeof image === 'string') {
-      return image;
-    }
-
-    if (image.url) {
-      return image.url;
-    }
-
-    if (Array.isArray(image) && image.length > 0) {
-      return this.extractImageUrl(image[0]);
-    }
-
-    return undefined;
+    const [first] = [image].flat();
+    const url = first?.url ?? first;
+    return typeof url === 'string' && url ? url : undefined;
   }
 
-  /**
-   * Strip HTML tags from text
-   */
-  private stripHtml(html: string): string {
-    return html
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/p>/gi, '\n\n')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .trim();
+  /** The text of some HTML, with its line breaks and with `&#39;` and the like decoded. Empty for anything else. */
+  private plainText(html: unknown): string {
+    if (typeof html !== 'string') return '';
+    const withBreaks = html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n');
+    const text = new DOMParser().parseFromString(withBreaks, 'text/html').body.textContent ?? '';
+    return text.replace(/\u00a0/g, ' ').trim();
   }
 
   /**
@@ -333,12 +187,13 @@ export class RecipeImportService {
   }
 
   /**
-   * Reject URLs pointing to local/private networks to prevent SSRF (SEC-09)
+   * Reject URLs pointing to local/private networks to prevent SSRF (SEC-09), by the rules of the
+   * `recipe-proxy` function
    */
   private isSsrfTarget(url: string): boolean {
     try {
-      const { hostname } = new URL(url);
-      return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1|0\.0\.0\.0)/i.test(hostname);
+      const host = new URL(url).hostname.toLowerCase();
+      return host === 'localhost' || /\.(localhost|local|internal)$/.test(host) || (isIpLiteral(host) && isPrivateAddress(host));
     } catch {
       return true; // treat malformed URLs as unsafe
     }
@@ -440,13 +295,8 @@ export class RecipeImportService {
    */
   parseIngredientsWithQuantities(ingredients: string[]): ParsedIngredient[] {
     return ingredients.map(original => {
-      const parsed = this.ingredientMatcher.extractQuantityAndUnit(original);
-      return {
-        original,
-        quantity: parsed.quantity,
-        unit: parsed.unit,
-        ingredientName: parsed.ingredient,
-      };
+      const { quantity, unit, ingredient } = parseIngredientLine(original);
+      return { original, quantity, unit, ingredientName: ingredient };
     });
   }
 

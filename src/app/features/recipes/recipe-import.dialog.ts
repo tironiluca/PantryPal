@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -7,7 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatStepperModule } from '@angular/material/stepper';
+import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { MatCardModule } from '@angular/material/card';
 import { MatListModule } from '@angular/material/list';
 import { MatSelectModule } from '@angular/material/select';
@@ -73,6 +73,8 @@ export class RecipeImportDialog {
   private dialogRef = inject(MatDialogRef<RecipeImportDialog>);
   private units = inject(UnitConverterService);
 
+  private stepper = viewChild(MatStepper);
+
   urlForm!: FormGroup;
   loading = signal(false);
   saving = signal(false);
@@ -115,6 +117,7 @@ export class RecipeImportDialog {
 
       this.ingredientMappings.set(mappings);
       this.snackbar.success(this.transloco.translate('recipes.recipeFetched'));
+      this.stepper()?.next();
     } catch (err) {
       this.error.set(this.errorHandler.detail(err));
       this.snackbar.error(this.transloco.translate('recipes.failedFetch'));

@@ -57,6 +57,10 @@ test('cooking a recipe logs what I ate of it, and a wrong entry can be removed',
   await page.goto('/home/nutrition');
   await expect(log.locator('li')).toHaveText(/Tomato pasta\s*Lunch ·\s*1\.5 servings\s*· 525 kcal/);
   await noSeriousIssue(page, 'main');
+  const icons = await page
+    .locator('.nutrient-item mat-icon')
+    .evaluateAll(all => all.map(icon => icon.getBoundingClientRect().width));
+  expect(icons).toEqual([24, 24, 24]); // Not squeezed by the amount next to it.
 
   const calories = page.locator('.stat-card').filter({ hasText: 'Calories' });
   await expect(calories).toContainText('525');

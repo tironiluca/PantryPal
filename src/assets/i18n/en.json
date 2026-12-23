@@ -541,6 +541,7 @@
       "balanced": "Keep up the good work! Your nutrition is well balanced today."
     },
     "per100g": "per 100g",
+    "perServing": "per serving",
     "manual": "Manual",
     "macroSummary": "{{ kcal }} kcal · {{ protein }}g protein · {{ carbs }}g carbs · {{ fat }}g fat",
     "inPantry": "{{ percent }}% in pantry",
@@ -906,7 +907,9 @@
   },
   "notifications": {
     "expiringSoon": "Expiring soon",
-    "expiresOn": "{{ name }} expires on {{ date }}"
+    "expiresOn": "{{ name }} expires on {{ date }}",
+    "expired": "Expired",
+    "expiredOn": "{{ name }} expired on {{ date }}"
   },
   "titles": {
     "signIn": "Sign In",

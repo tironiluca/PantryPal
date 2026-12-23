@@ -541,6 +541,7 @@
       "balanced": "Continua così! Oggi la tua alimentazione è ben bilanciata."
     },
     "per100g": "per 100g",
+    "perServing": "a porzione",
     "manual": "Manuale",
     "macroSummary": "{{ kcal }} kcal · {{ protein }} g proteine · {{ carbs }} g carboidrati · {{ fat }} g grassi",
     "inPantry": "{{ percent }}% in dispensa",
@@ -906,7 +907,9 @@
   },
   "notifications": {
     "expiringSoon": "In scadenza",
-    "expiresOn": "{{ name }} scade il {{ date }}"
+    "expiresOn": "{{ name }} scade il {{ date }}",
+    "expired": "Scaduto",
+    "expiredOn": "{{ name }} scadeva il {{ date }}"
   },
   "titles": {
     "signIn": "Accedi",

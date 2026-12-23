@@ -1,3 +1,8 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
+import { AuthService } from './auth.service';
+import { DbService } from './db.service';
 import { NotificationsService } from './notifications.service';
 import { fakeTransloco } from '../../../testing/transloco-testing';
 import { resolveDateLocale } from './locale-date-adapter';
@@ -50,6 +55,8 @@ describe('NotificationsService', () => {
   });
 
   describe('checkAndNotify', () => {
+    beforeEach(() => vi.stubGlobal('Notification', { permission: 'granted' }));
+
     function withServiceWorker(showNotification = vi.fn()) {
       vi.stubGlobal('navigator', {
         ...navigator,
@@ -89,6 +96,47 @@ describe('NotificationsService', () => {
         body: `Milk expires on ${new Date(2026, 0, 10).toLocaleDateString(resolveDateLocale('en'))}`,
       });
       expect(localStorage.getItem('notified:inv-1')).toBeTruthy();
+    });
+
+    it('says that an item has expired once its day is over', async () => {
+      vi.setSystemTime(new Date(2026, 0, 12, 9));
+      const showNotification = withServiceWorker();
+      const service = bare();
+      service.db = { getExpiringInventory: () => [{ id: 'inv-1', name: 'Milk', expiry: '2026-01-10' }] };
+
+      await service.checkAndNotify();
+
+      expect(showNotification).toHaveBeenCalledWith('Expired', {
+        body: `Milk expired on ${new Date(2026, 0, 10).toLocaleDateString(resolveDateLocale('en'))}`,
+      });
+    });
+
+    it('names an item that is not linked to an ingredient by what was typed', async () => {
+      vi.setSystemTime(new Date(2026, 0, 10, 9));
+      const showNotification = withServiceWorker();
+      const service = bare();
+      service.db = { getExpiringInventory: () => [{ id: 'inv-1', ingredientId: 'Leftover soup', name: null, expiry: '2026-01-10' }] };
+
+      await service.checkAndNotify();
+
+      expect(showNotification.mock.calls[0][1].body).toMatch(/^Leftover soup expires on/);
+    });
+
+    it.each([
+      ['notifications are not allowed', 'denied', () => ({ showNotification: vi.fn() })],
+      ['no service worker is registered yet', 'granted', () => undefined],
+      ['showing it fails', 'granted', () => ({ showNotification: vi.fn().mockRejectedValue(new TypeError('No active registration')) })],
+    ])('does not count a notice as sent when %s', async (_why, permission, registration) => {
+      vi.setSystemTime(new Date(2026, 0, 10, 9));
+      vi.stubGlobal('Notification', { permission });
+      vi.stubGlobal('navigator', { ...navigator, serviceWorker: { getRegistration: vi.fn(async () => registration()) } });
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const service = bare();
+      service.db = { getExpiringInventory: () => [{ id: 'inv-1', name: 'Milk', expiry: '2026-01-10' }] };
+
+      await service.checkAndNotify();
+
+      expect(localStorage.getItem('notified:inv-1')).toBeNull();
     });
 
     it('starts at midnight where the user is, not in UTC', async () => {
@@ -153,49 +201,76 @@ describe('NotificationsService', () => {
     });
   });
 
-  describe('polling', () => {
-    it('schedules checkAndNotify on the given interval and stops cleanly', () => {
-      const intervalHandle = {};
-      let scheduled: (() => void) | undefined;
-      const setIntervalSpy = vi
-        .spyOn(globalThis, 'setInterval')
-        .mockImplementation((fn: any) => {
-          scheduled = fn;
-          return intervalHandle as any;
-        });
-      const clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval').mockImplementation(() => {});
+  describe('start', () => {
+    const HOUR = 60 * 60 * 1000;
 
-      const service = bare();
-      service.pollHandle = null;
-      const checkAndNotify = vi.fn();
-      service.checkAndNotify = checkAndNotify;
+    function create(signedIn: boolean, permission = 'granted') {
+      vi.useFakeTimers();
+      const isAuthenticated = signal(signedIn);
+      const ask = vi.fn(async () => 'granted');
+      vi.stubGlobal('Notification', { permission, requestPermission: ask });
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: AuthService, useValue: { isAuthenticated } },
+          { provide: DbService, useValue: {} },
+          { provide: TranslocoService, useValue: fakeTransloco() },
+        ],
+      });
+      const service = TestBed.inject(NotificationsService);
+      const check = vi.spyOn(service, 'checkAndNotify').mockResolvedValue();
+      const settle = () => {
+        TestBed.tick();
+        return vi.advanceTimersByTimeAsync(0);
+      };
+      return { service, isAuthenticated, ask, check, settle };
+    }
 
-      service.startPolling(5000);
-      expect(setIntervalSpy).toHaveBeenCalledWith(expect.any(Function), 5000);
-      scheduled?.();
-      expect(checkAndNotify).toHaveBeenCalledTimes(1);
+    afterEach(() => vi.useRealTimers());
 
-      service.stopPolling();
-      expect(clearIntervalSpy).toHaveBeenCalledWith(intervalHandle);
+    it('waits for the database, then checks at once and every hour', async () => {
+      const { service, check, settle } = create(true);
+      await settle();
+      expect(check).not.toHaveBeenCalled();
+
+      service.start();
+      await settle();
+      expect(check).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2 * HOUR);
+      expect(check).toHaveBeenCalledTimes(3);
     });
 
-    it('ignores a second startPolling call while already polling', () => {
-      const setIntervalSpy = vi.spyOn(globalThis, 'setInterval').mockImplementation(() => ({}) as any);
+    it('begins when the user signs in, stops when they sign out, and begins again', async () => {
+      const { service, isAuthenticated, ask, check, settle } = create(false, 'default');
+      service.start();
+      await settle();
+      await vi.advanceTimersByTimeAsync(2 * HOUR);
+      expect(ask).not.toHaveBeenCalled();
+      expect(check).not.toHaveBeenCalled();
 
-      const service = bare();
-      service.pollHandle = null;
-      service.checkAndNotify = vi.fn();
+      isAuthenticated.set(true);
+      await settle();
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(check).toHaveBeenCalledTimes(1);
 
-      service.startPolling(1000);
-      service.startPolling(1000);
+      isAuthenticated.set(false);
+      await settle();
+      await vi.advanceTimersByTimeAsync(2 * HOUR);
+      expect(check).toHaveBeenCalledTimes(1);
 
-      expect(setIntervalSpy).toHaveBeenCalledTimes(1);
+      isAuthenticated.set(true);
+      await settle();
+      expect(check).toHaveBeenCalledTimes(2);
     });
 
-    it('is a no-op to stop polling when nothing is scheduled', () => {
-      const service = bare();
-      service.pollHandle = null;
-      expect(() => service.stopPolling()).not.toThrow();
+    it('survives a failed check', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { service, check, settle } = create(true);
+      check.mockRejectedValueOnce(new Error('database closed'));
+      service.start();
+      await settle();
+      expect(error).toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(HOUR);
+      expect(check).toHaveBeenCalledTimes(2);
     });
   });
 });

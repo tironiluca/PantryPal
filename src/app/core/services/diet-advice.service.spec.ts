@@ -119,9 +119,80 @@ describe('DietAdviceService', () => {
       expect(advice.insights).toEqual([{ key: 'nutrition.tips.balanced' }]);
     });
 
-    it('recommends a meal type consistent with the current hour', () => {
-      const advice = service.generateAdvice(emptySummary, goals);
-      expect(['breakfast', 'lunch', 'dinner', 'snack']).toContain(advice.mealTypeRecommendation);
+    it.each([[6, 'breakfast'], [10, 'lunch'], [14, 'dinner'], [20, 'snack']])('at %i:00 it is time for %s', (hour, meal) => {
+      vi.useFakeTimers({ now: new Date(2026, 0, 15, hour) });
+      expect(service.generateAdvice(emptySummary, goals).mealTypeRecommendation).toBe(meal);
+      vi.useRealTimers();
+    });
+
+    describe('tips', () => {
+      const tips = (summary: Partial<DailyNutritionSummary>, changed: Partial<NutritionGoals> = {}, hour = 12) => {
+        vi.useFakeTimers({ now: new Date(2026, 0, 15, hour) });
+        const { insights } = service.generateAdvice({ ...emptySummary, ...summary }, { ...goals, trackFiber: false, ...changed });
+        vi.useRealTimers();
+        return insights.map(({ key, params }) => [key.replace('nutrition.tips.', ''), ...Object.values(params ?? {})]);
+      };
+      const fine = { totalKcal: 1500, totalProtein: 80, totalCarbs: 200, totalFiber: 20 };
+
+      it('says how much is left in the afternoon, not before', () => {
+        expect(tips({ ...fine, totalKcal: 800 }, {}, 15)).toEqual([['caloriesLeft', 1200]]);
+        expect(tips({ ...fine, totalKcal: 800 }, {}, 11)).toEqual([['balanced']]);
+      });
+
+      it('says when a goal is met', () => {
+        expect(tips({ ...fine, totalKcal: 1900, totalProtein: 100 })).toEqual([['caloriesOnTrack'], ['proteinMet']]);
+      });
+
+      it('warns about many carbohydrates and little fibre', () => {
+        expect(tips({ ...fine, totalCarbs: 330 })).toEqual([['carbsHigh']]);
+        expect(tips({ ...fine, totalFiber: 5 }, { trackFiber: true })).toEqual([['fiberLow']]);
+      });
+
+      it('says nothing about a goal that is not set', () => {
+        expect(tips(emptySummary, { dailyKcalGoal: 0, proteinGoal: 0, carbsGoal: 0 }, 15)).toEqual([['balanced']]);
+      });
+    });
+
+    describe('suggested recipes', () => {
+      const nutrition = (energyKcal: number, share = 1) => ({ energyKcal, proteinG: 50 * share, carbsG: 100 * share, fatG: 30 * share });
+      const suggest = (recipes: object[], values: Record<string, unknown>) => {
+        authSpy.getCurrentUserId.mockReturnValue('user-1');
+        dbSpy.queryByUser.mockReturnValue(recipes);
+        nutritionSpy.getRecipeNutrition.mockImplementation((id: string) => values[id] ?? null);
+        return service.generateAdvice({ ...emptySummary, totalKcal: 1200 }, goals).suggestedRecipes;
+      };
+
+      it('compares one serving, not the whole pot, with what is left for the day', () => {
+        // 800 kcal are left. A stew of 2800 kcal for 4 is 700 kcal each.
+        const suggestions = suggest(
+          [{ id: 'snack', name: 'Snack', servings: 1 }, { id: 'stew', name: 'Stew', servings: 4 }],
+          { snack: nutrition(100, 0.1), stew: nutrition(2800, 4) }
+        );
+        expect(suggestions[0]).toMatchObject({ recipeName: 'Stew', energyKcal: 700, proteinG: 50, carbsG: 100, fatG: 30 });
+        expect(suggestions[0].fitScore).toBeGreaterThan(suggestions[1].fitScore);
+      });
+
+      it('takes the whole recipe when it does not say how many it serves', () => {
+        expect(suggest([{ id: 'a', name: 'A', servings: null }], { a: nutrition(500) })[0].energyKcal).toBe(500);
+      });
+
+      it('leaves out recipes without nutrition and keeps the best five', () => {
+        const ids = ['1', '2', '3', '4', '5', '6', '7'];
+        const suggestions = suggest(
+          ids.map(id => ({ id, name: id, servings: 1 })),
+          { 1: nutrition(0), 3: nutrition(300), 4: nutrition(400), 5: nutrition(500), 6: nutrition(600), 7: nutrition(700), 2: nutrition(200) }
+        );
+        expect(suggestions.map(r => r.recipeId)).toEqual(['7', '6', '5', '4', '3']);
+      });
+
+      it('scores a recipe lower the further it goes over what is left', () => {
+        const [fits, over, far] = suggest(
+          [{ id: 'far', name: 'far' }, { id: 'over', name: 'over' }, { id: 'fits', name: 'fits' }],
+          { fits: nutrition(800), over: nutrition(1000), far: nutrition(5000) }
+        );
+        expect([fits.recipeId, over.recipeId, far.recipeId]).toEqual(['fits', 'over', 'far']);
+        expect(far.fitScore).toBeGreaterThanOrEqual(0);
+      });
     });
   });
 
@@ -174,6 +245,16 @@ describe('DietAdviceService', () => {
         ['two', 2],
         ['three', 3],
       ]);
+    });
+
+    it('puts the three recipes that use most of it first', () => {
+      const expiry = toLocalDateString(new Date());
+      dbSpy.getExpiringInventory.mockReturnValue([{ id: 'i1', ingredientId: 'milk', name: 'Milk', expiry }, { id: 'i2', ingredientId: 'milk', name: 'Milk', expiry }]);
+      dbSpy.getRecipesUsingIngredients.mockReturnValue(
+        [1, 3, 2, 1].map((count, i) => ({ id: `r${i}`, name: `R${i}`, matchedIngredientIds: Array(count).fill('x') }))
+      );
+      expect(service.getUseItUpSuggestions().matchedRecipes.map(r => [r.recipeId, r.matchCount])).toEqual([['r1', 3], ['r2', 2], ['r0', 1]]);
+      expect(dbSpy.getRecipesUsingIngredients).toHaveBeenCalledWith(['milk']);
     });
 
     it('falls back to the typed name stored as ingredientId when no ingredient row exists', () => {

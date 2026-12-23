@@ -35,11 +35,7 @@ function initAppFactory() {
     } catch (error) {
       console.error('Translations did not load at startup', error);
     }
-    try {
-      await notif.requestPermission();
-      await notif.checkAndNotify();
-    } catch {}
-    notif.startPolling();
+    notif.start();
   };
 }
 

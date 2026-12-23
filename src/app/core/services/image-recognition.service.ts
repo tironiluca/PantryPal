@@ -16,6 +16,17 @@ export interface RecognitionResult {
   imagePath?: string;
 }
 
+/** The food among the 1,000 things MobileNet can name, as `cleanClassName` returns them. */
+export const FOOD_LABELS: ReadonlySet<string> = new Set([
+  'guacamole', 'consomme', 'hot pot', 'trifle', 'ice cream', 'ice lolly', 'french loaf', 'bagel', 'pretzel',
+  'cheeseburger', 'hotdog', 'mashed potato', 'head cabbage', 'broccoli', 'cauliflower', 'zucchini',
+  'spaghetti squash', 'acorn squash', 'butternut squash', 'cucumber', 'artichoke', 'bell pepper', 'cardoon',
+  'mushroom', 'granny smith', 'strawberry', 'orange', 'lemon', 'fig', 'pineapple', 'banana', 'jackfruit',
+  'custard apple', 'pomegranate', 'carbonara', 'chocolate sauce', 'dough', 'meat loaf', 'pizza', 'potpie',
+  'burrito', 'red wine', 'espresso', 'eggnog', 'corn', 'bolete', 'hen-of-the-woods',
+  'dungeness crab', 'rock crab', 'king crab', 'american lobster', 'spiny lobster', 'crayfish', 'coho', 'eel',
+]);
+
 @Injectable({
   providedIn: 'root',
 })
@@ -24,6 +35,7 @@ export class ImageRecognitionService {
   private auth = inject(AuthService);
 
   private model: mobilenet.MobileNet | null = null;
+  private pendingLoad: Promise<void> | null = null;
   private modelLoading = signal(false);
   private modelLoaded = signal(false);
 
@@ -31,13 +43,15 @@ export class ImageRecognitionService {
   isModelLoaded = this.modelLoaded.asReadonly();
 
   /**
-   * Load the MobileNet model
+   * Load the MobileNet model. Whoever asks while it is loading waits for the same load.
    */
   async loadModel(): Promise<void> {
-    if (this.model || this.modelLoading()) {
-      return; // Already loaded or loading
-    }
+    if (this.model) return;
+    this.pendingLoad ??= this.fetchModel().finally(() => (this.pendingLoad = null));
+    return this.pendingLoad;
+  }
 
+  private async fetchModel(): Promise<void> {
     this.modelLoading.set(true);
 
     try {
@@ -236,16 +250,7 @@ export class ImageRecognitionService {
    * Check if a prediction is likely food-related
    */
   isFoodRelated(className: string): boolean {
-    const foodKeywords = [
-      'food', 'fruit', 'vegetable', 'meat', 'bread', 'cheese', 'milk',
-      'egg', 'fish', 'chicken', 'beef', 'pork', 'pasta', 'rice', 'bean',
-      'tomato', 'potato', 'carrot', 'apple', 'banana', 'orange', 'lemon',
-      'strawberry', 'grape', 'watermelon', 'pizza', 'burger', 'sandwich',
-      'salad', 'soup', 'cake', 'cookie', 'chocolate', 'coffee', 'tea',
-    ];
-
-    const lowerClassName = className.toLowerCase();
-    return foodKeywords.some(keyword => lowerClassName.includes(keyword));
+    return FOOD_LABELS.has(className.toLowerCase());
   }
 
   /**

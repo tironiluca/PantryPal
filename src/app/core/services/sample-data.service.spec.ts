@@ -73,7 +73,9 @@ describe('SampleDataService (real SQLite schema)', () => {
           r => ids('ingredients').has(r.ingredientId) && ids('recipes').has(r.recipeId)
         )
       ).toBe(true);
-      expect(live('meal_plans').every(r => ids('recipes').has(r.recipeId))).toBe(true);
+      // Each sample meal is its whole recipe.
+      const makes = new Map(live('recipes').map(r => [r.id, r.servings]));
+      expect(live('meal_plans').every(r => r.servings === makes.get(r.recipeId))).toBe(true);
       expect(JSON.parse(live('recipes')[0].steps)).toHaveLength(3);
     });
 

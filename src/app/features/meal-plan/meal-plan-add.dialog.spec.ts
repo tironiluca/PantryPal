@@ -51,18 +51,67 @@ describe('MealPlanAddDialog', () => {
     expect(component.form.value.servings).toBe(1);
   });
 
-  it('says how many servings the plan comes to', async () => {
+  it('says how many servings the recipe makes', async () => {
     await setup({ date: '2026-03-10' });
     const translate = vi.spyOn(TestBed.inject(TranslocoService), 'translate');
-    component.form.patchValue({ servings: 2 });
 
     component.selectedRecipe.set({ id: 'r1', name: 'Soup', servings: 4 });
     component.servingsHint();
-    expect(translate).toHaveBeenLastCalledWith('mealPlan.totalServings', { makes: 4, total: 8 });
+    expect(translate).toHaveBeenLastCalledWith('mealPlan.recipeMakes', { makes: 4 });
 
     // An import that does not say what it makes.
     component.selectedRecipe.set({ id: 'r2', name: 'Stew', servings: null });
     expect(component.servingsHint()).toBe('mealPlan.numberOfServings');
+  });
+
+  describe('servings of a new meal', () => {
+    const recipes = [
+      { id: 'four', name: 'Soup', servings: 4 },
+      { id: 'two', name: 'Omelette', servings: 2 },
+      { id: 'party', name: 'Lasagne', servings: 30 },
+      { id: 'unknown', name: 'Import', servings: null },
+      { id: 'zero', name: 'Old import', servings: 0 },
+    ];
+    const choose = (id: string) => {
+      component.form.get('recipeId')!.setValue(id);
+      return component.form.value.servings;
+    };
+    const setupWithRecipes = async (data: MealPlanDialogData) => {
+      await setup(data);
+      dbSpy.queryByUser.mockReturnValue(recipes);
+      component.loadRecipes();
+    };
+
+    it("are the chosen recipe's, up to the most a meal can have", async () => {
+      await setupWithRecipes({});
+      expect(['four', 'two', 'party', 'unknown', 'zero'].map(choose)).toEqual([4, 2, 20, 1, 1]);
+      expect(component.form.get('servings')!.valid).toBe(true);
+    });
+
+    it('are whole numbers, as the server stores them', async () => {
+      await setupWithRecipes({});
+      const servings = component.form.get('servings')!;
+      servings.setValue(1.5);
+      expect(servings.hasError('pattern')).toBe(true);
+      servings.setValue(2);
+      expect(servings.valid).toBe(true);
+    });
+
+    it('stay as the user typed them', async () => {
+      await setupWithRecipes({});
+      choose('four');
+      const servings = component.form.get('servings')!;
+      servings.setValue(3);
+      servings.markAsDirty();
+      expect(choose('two')).toBe(3);
+    });
+
+    it('stay as saved when a meal is edited', async () => {
+      const mealPlan: any = { id: 'mp1', date: '2026-03-10', mealType: 'lunch', recipeId: 'four', servings: 3 };
+      await setupWithRecipes({ mealPlan });
+      expect(component.form.value.servings).toBe(3);
+      expect(choose('two')).toBe(3);
+    });
   });
 
   it('defaults to dinner today when nothing is provided', async () => {

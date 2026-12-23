@@ -500,8 +500,8 @@ Every recipe card has a "Cook" button. It opens the recipe with its steps, scale
 - **What expires first is used first.** The old code said so but did not sort. A housemate's items are counted, but only they can change them. Amounts in units that cannot be compared (pieces and grams) are left alone and named.
 - **All or nothing.** The items and the meal change in one transaction, planned again at that moment.
 - **The meal-plan shopping list converts units too.** A 1 kg bag used to count as nothing for a recipe in grams, and 300 g plus 1 kg came to 301 g. Meals already cooked no longer ask for ingredients.
-- **Open question for the owner: what a planned meal's number means.** The stored `meal_plans.servings` is how many times the recipe is cooked: the default is 1 and everything multiplies by it. The form called it "Servings". The maths is unchanged, because stored plans, housemates and older app versions share it; the form now says "Times the recipe" and what that comes to ("The recipe makes 4: 8 servings in all"). Counting portions instead would change the meaning of every stored plan.
-- **Left out:** nutrition. `NutritionService` totals are for the whole recipe, and nothing in the app calls `logMeal()` yet.
+- **A planned meal's number is how many people it feeds** (#18, the owner's decision of 2026-12-22). Quantities are the recipe's times planned servings / recipe servings (`timesToCook` in `core/utils/servings.ts`): the shopping list, the cooking preview and `logMeal()` share it. A recipe that does not say what it makes counts as one serving. A new meal starts with the recipe's servings, at most 20. Meals already planned keep their number, so one left at the old default of 1 now asks for one person's share; the calendar shows the servings of every meal, so it can be seen and changed.
+- **Left out:** nutrition. Nothing in the app calls `logMeal()` yet.
 
 ### F5: backup and restore (2026-12-22)
 
@@ -1224,14 +1224,14 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,452 tests in 102 spec files (2026-12-23), run in CI on every pull request. The latest `npm run test:coverage` measured:
+- Unit suite: 1,471 tests in 104 spec files (2026-12-23), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 93.32% |
-  | Branches | 88.05% |
-  | Functions | 93.68% |
-  | Lines | 93.98% |
+  | Statements | 93.33% |
+  | Branches | 88.11% |
+  | Functions | 93.69% |
+  | Lines | 93.99% |
 
   The gate in `vitest.config.mts` is now at the 80% stage on all four. The next stage is 90%; only the branches are still below it.
 - The unit tests run in the Los Angeles time zone unless `TZ` is set. CI runs in UTC, where reading a bare date as UTC midnight looks right; it is the day before anywhere west of Greenwich. The suite also passes in `Pacific/Auckland`.
@@ -1248,7 +1248,7 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
   - diet advice compared a whole recipe with one person's day, gave tips about goals that are not set, and did not appear until a reload after the first goals were set; its bars and those of the "Today" tab had no name for a screen reader;
   - a photo taken while the recognition model was loading failed, and broccoli was "not food";
   - **sign-in through Google, GitHub or a confirmed email never created a profile row**, and saving the profile then said "saved" without saving; "Signed in successfully" came back with every return to the tab; a cancelled sign-in was not explained; a link that no longer works left its tokens in the address of the login page; the page asked for was forgotten.
-- **Nothing records what was eaten.** No screen calls `NutritionService.logMeal()`, so today's totals, the weekly report and the tips about them always start from zero. When a screen for it is built: `logMeal()` multiplies the nutrition of the whole recipe by the servings, and must divide by the recipe's own servings first.
+- **Nothing records what was eaten.** No screen calls `NutritionService.logMeal()`, so today's totals, the weekly report and the tips about them always start from zero. `logMeal()` is ready for a screen: since #18 it counts the servings eaten, not whole recipes.
 - Lowest-covered files, next in line:
 
   | File | Statement coverage |

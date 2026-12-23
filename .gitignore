@@ -16,6 +16,9 @@
 /node_modules/
 /yarn.lock
 
+# Copied from sql.js by the postinstall script
+/src/assets/sql-wasm.wasm
+
 # Environment files
 /.env
 /src/environments/environment.ts

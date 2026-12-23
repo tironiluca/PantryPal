@@ -74,8 +74,8 @@ function seedRows(): Record<string, object[]> {
     ],
     meal_plans: [
       { id: 'seed-meal-1', date: day(0), meal_type: 'lunch', recipe_id: 'seed-rec-pasta', servings: 2, notes: null, completed: 1, ...owned },
-      { id: 'seed-meal-2', date: day(0), meal_type: 'dinner', recipe_id: 'seed-rec-pudding', servings: 1, notes: null, completed: 0, ...owned },
-      { id: 'seed-meal-3', date: day(1), meal_type: 'breakfast', recipe_id: 'seed-rec-pudding', servings: 1, notes: null, completed: 0, ...owned },
+      { id: 'seed-meal-2', date: day(0), meal_type: 'dinner', recipe_id: 'seed-rec-pudding', servings: 4, notes: null, completed: 0, ...owned },
+      { id: 'seed-meal-3', date: day(1), meal_type: 'breakfast', recipe_id: 'seed-rec-pudding', servings: 4, notes: null, completed: 0, ...owned },
     ],
   };
 }

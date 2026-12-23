@@ -21,6 +21,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { DbService } from '../../core/services/db.service';
+import { PluralService } from '../../core/services/plural.service';
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
 import { MealPlanAddDialog } from './meal-plan-add.dialog';
 import { ConfirmDialog } from '../../shared/dialogs/confirm/confirm.dialog';
 import { LocaleDateAdapter } from '../../core/services/locale-date-adapter';
@@ -64,6 +66,7 @@ interface CalendarDay {
     MatTooltipModule,
     MatDividerModule,
     DragDropModule,
+    PluralPipe,
   ],
   templateUrl: './meal-plan-calendar.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -73,6 +76,7 @@ export class MealPlanCalendarComponent implements OnInit {
   private mealPlanService = inject(MealPlanService);
   private auth = inject(AuthService);
   private dialog = inject(MatDialog);
+  private plural = inject(PluralService);
   private snackbar = inject(SnackbarService);
   private dataEvents = inject(DataEventsService);
   private destroyRef = inject(DestroyRef);
@@ -364,7 +368,7 @@ export class MealPlanCalendarComponent implements OnInit {
       this.snackbar.success(this.transloco.translate('mealPlan.markedComplete'));
       return;
     }
-    const data: CookDialogData = { recipeId: meal.recipeId, meal: { id: meal.id, times: meal.servings ?? 1 } };
+    const data: CookDialogData = { recipeId: meal.recipeId, meal: { id: meal.id, servings: meal.servings ?? 1 } };
     this.dialog
       .open(CookDialog, { data, maxWidth: '520px', width: '95vw' })
       .afterClosed()
@@ -405,8 +409,8 @@ export class MealPlanCalendarComponent implements OnInit {
 
   getMealTooltip(meal: MealPlanWithRecipe): string {
     const name = meal.recipeName || this.transloco.translate('mealPlan.unknownRecipe');
-    const servings = meal.servings > 1 ? ` (×${meal.servings})` : '';
-    return `${name}${servings}${meal.notes ? `\n${meal.notes}` : ''}`;
+    const servings = this.plural.translate('mealPlan.servingsCount', meal.servings ?? 1);
+    return `${name} (${servings})${meal.notes ? `\n${meal.notes}` : ''}`;
   }
 
   private buildDay(date: Date, month?: number): CalendarDay {

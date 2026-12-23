@@ -343,7 +343,7 @@ export class ExportService {
             showInventory
               ? `<td>${
                   item.inventoryQuantity > 0
-                    ? this.formatQuantity(item.inventoryQuantity, item.unit)
+                    ? escapeHtml(this.formatQuantity(item.inventoryQuantity, item.unit))
                     : '-'
                 }</td>`
               : ''

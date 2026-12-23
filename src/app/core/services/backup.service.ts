@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { DataEventsService } from './data-events.service';
 import { DbService, DEMO_INGREDIENT_ID, SAMPLE_PREFIX } from './db.service';
+import { plannedMealLogId } from './nutrition.service';
 import { SyncService } from './sync.service';
 import {
   BACKUP_FORMAT, BACKUP_MAX_BYTES, BACKUP_VERSION, BackupError, BackupFile, BackupRow, BackupTable, backupColumns, parseBackup,
@@ -223,13 +224,18 @@ export class BackupService {
       if (taken) barcodesDropped++;
       save('inventory', { ...row, id, ingredientId: ref('ingredients', row['ingredientId']), barcode: taken ? null : row['barcode'] }, ['id']);
     }
+    /** The entry of a planned meal has an id made from the meal's, so it follows the meal's id here. */
+    const plannedLogs = new Map<string, string>();
     for (const row of tables.meal_plans) {
       const { id, missing } = place('meal_plans', row['id'] as string);
+      plannedLogs.set(plannedMealLogId(row['id'] as string), plannedMealLogId(id));
       if (missing) save('meal_plans', { ...row, id, recipeId: ref('recipes', row['recipeId']) }, ['id']);
     }
     for (const row of tables.nutrition_logs) {
-      const { id, missing } = place('nutrition_logs', row['id'] as string);
-      if (missing) save('nutrition_logs', { ...row, id, recipeId: ref('recipes', row['recipeId']) }, ['id']);
+      const placed = place('nutrition_logs', row['id'] as string);
+      if (!placed.missing) continue;
+      const id = plannedLogs.get(row['id'] as string) ?? placed.id;
+      if (this.db.query('SELECT id FROM nutrition_logs WHERE id = ?', [id]).length === 0) save('nutrition_logs', { ...row, id, recipeId: ref('recipes', row['recipeId']) }, ['id']);
     }
     const [goals] = tables.nutrition_goals;
     if (goals && this.db.query('SELECT userId FROM nutrition_goals WHERE userId = ?', [userId]).length === 0) {

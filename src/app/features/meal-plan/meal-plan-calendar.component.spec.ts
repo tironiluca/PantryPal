@@ -7,6 +7,7 @@ import { MealPlanCalendarComponent } from './meal-plan-calendar.component';
 import { CookDialog } from '../../shared/dialogs/cook/cook.dialog';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
 import { AuthService } from '../../core/services/auth.service';
+import { NutritionService } from '../../core/services/nutrition.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 import { DbService } from '../../core/services/db.service';
@@ -39,6 +40,7 @@ function create(options: Options = {}) {
         provide: MealPlanService,
         useValue: { getPlanForDateRange: vi.fn(() => []), markAsCompleted: vi.fn(), removeMeal: vi.fn() },
       },
+      { provide: NutritionService, useValue: { unlogMeal: vi.fn(() => false) } },
       { provide: AuthService, useValue: {} },
       { provide: MatDialog, useValue: { open: vi.fn() } },
       { provide: SnackbarService, useValue: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } },
@@ -381,6 +383,15 @@ describe('MealPlanCalendarComponent', () => {
       expect(component.snackbar.success).toHaveBeenCalledWith('Marked as incomplete');
     });
 
+    it('takes it out of the nutrition log too, and says so', () => {
+      const component = bare();
+      component.loadMealPlans = vi.fn();
+      vi.mocked(TestBed.inject(NutritionService).unlogMeal).mockReturnValue(true);
+      component.toggleCompleted(meal({ completed: true }));
+      expect(TestBed.inject(NutritionService).unlogMeal).toHaveBeenCalledWith('m1');
+      expect(component.snackbar.success).toHaveBeenCalledWith('Marked as incomplete, and taken out of your nutrition log');
+    });
+
     const cooks = (result: boolean | undefined) => {
       const component = bare();
       component.loadMealPlans = vi.fn();
@@ -394,7 +405,7 @@ describe('MealPlanCalendarComponent', () => {
       const component = cooks(true);
       expect(component.dialog.open).toHaveBeenCalledWith(
         CookDialog,
-        expect.objectContaining({ data: { recipeId: 'r1', meal: { id: 'm1', servings: 2 } } })
+        expect.objectContaining({ data: { recipeId: 'r1', meal: { id: 'm1', servings: 2, date: '2026-06-15', mealType: 'dinner' } } })
       );
       expect(component.loadMealPlans).toHaveBeenCalled();
     });

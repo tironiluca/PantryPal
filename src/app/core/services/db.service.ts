@@ -109,6 +109,7 @@ export interface RecipeEditRow {
 
 export interface RecipeNutritionIngredientRow {
   ingredientId: string;
+  name?: string;
   quantity: number;
   unit: string;
   energyKcal?: number;
@@ -556,6 +557,7 @@ export class DbService {
       const nutrition = ingredients.get(recipeIngredient.ingredientId) ?? {};
       return {
         ingredientId: recipeIngredient.ingredientId,
+        name: nutrition.name,
         quantity: recipeIngredient.quantity,
         unit: recipeIngredient.unit,
         energyKcal: nutrition.energyKcal,

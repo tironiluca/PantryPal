@@ -13,9 +13,11 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { NutritionService, DailyNutritionSummary } from '../../core/services/nutrition.service';
+import { DataEventsService } from '../../core/services/data-events.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { NutritionReportsComponent } from './nutrition-reports.component';
 import { DietAdviceComponent } from './diet-advice.component';
+import { NutritionLogComponent } from './nutrition-log.component';
 import { NutritionGoalsDialog } from './nutrition-goals.dialog';
 import { NumberPipe } from '../../shared/pipes/number.pipe';
 
@@ -38,6 +40,7 @@ import { NumberPipe } from '../../shared/pipes/number.pipe';
     TranslocoModule,
     NutritionReportsComponent,
     DietAdviceComponent,
+    NutritionLogComponent,
   ],
   templateUrl: './nutrition-dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -52,6 +55,13 @@ export class NutritionDashboardComponent implements OnInit {
 
   summary = signal<DailyNutritionSummary | null>(null);
   hasGoals = signal(false);
+
+  constructor() {
+    inject(DataEventsService)
+      .on('nutrition_goals', 'nutrition_logs')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.loadTodayNutrition());
+  }
 
   ngOnInit(): void { this.loadTodayNutrition(); }
 

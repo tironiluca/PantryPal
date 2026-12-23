@@ -38,6 +38,7 @@
       mat-progress-bar { margin-bottom: var(--spacing-xs); }
       .stat-percent { font-size: 12px; color: var(--text-secondary); text-align: right; }
     }
+    pp-nutrition-log { display: block; margin-block: var(--spacing-md); }
     .details-card {
       mat-card-content { padding: var(--spacing-md); }
       .nutrients-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--spacing-md); }
@@ -46,10 +47,11 @@
         background-color: var(--surface-color); border-radius: 8px;
         mat-icon { font-size: 24px; width: 24px; height: 24px; color: var(--pp-text-muted); }
         .nutrient-label { flex: 1; font-weight: 500; }
-        .nutrient-value { font-weight: 700; color: var(--pp-text-strong); }
+        .nutrient-value { font-weight: 700; color: var(--pp-text-strong); white-space: nowrap; }
       }
     }
     .breakdown-card {
+      margin-top: var(--spacing-md);
       .breakdown-chart { padding: var(--spacing-md); }
       .breakdown-bar { display: flex; height: 40px; border-radius: 8px; overflow: hidden; margin-bottom: var(--spacing-md); }
       .breakdown-segment {

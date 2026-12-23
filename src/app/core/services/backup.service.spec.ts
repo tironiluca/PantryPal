@@ -232,6 +232,25 @@ describe('BackupService', () => {
         expect((await restore(backup)).added).toEqual({});
       });
 
+      it('keeps the entry of a planned meal with that meal, so completing it again does not log it twice', async () => {
+        const planned = (db: DbService) => db.exec("UPDATE nutrition_logs SET id = 'meal-meal-1'");
+        const theirs = await backupOf(OTHER, planned);
+        const db = await open(ME);
+        await restore(theirs);
+        const [meal] = db.query<any>('SELECT id FROM meal_plans');
+        expect(meal.id).not.toBe('meal-1');
+        expect(db.query('SELECT id FROM nutrition_logs')).toEqual([{ id: `meal-${meal.id}` }]);
+        expect((await restore(theirs)).added).toEqual({});
+
+        // A new device: the sync brought the meal, and only the log comes from the file.
+        const mine = await backupOf(ME, planned);
+        const fresh = await open(ME);
+        seedPantry(fresh, ME);
+        fresh.exec('DELETE FROM nutrition_logs');
+        expect((await restore(mine)).added).toEqual({ nutrition_logs: 1 });
+        expect(fresh.query('SELECT id FROM nutrition_logs')).toEqual([{ id: 'meal-meal-1' }]);
+      });
+
       it('goes on using a housemate\'s rows it can see instead of copying them', async () => {
         const backup = await backupOf(OTHER);
         const db = await open(ME);

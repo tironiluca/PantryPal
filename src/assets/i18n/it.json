@@ -454,6 +454,7 @@
     "update": "Aggiorna",
     "markedComplete": "Segnato come completato",
     "markedIncomplete": "Segnato come incompleto",
+    "unlogged": "Segnato come incompleto e tolto dai pasti registrati",
     "addSlot": "Aggiungi {{ type }}",
     "addOn": "Aggiungi un pasto {{ date }}",
     "addSlotOn": "Aggiungi {{ type }} il {{ date }}",
@@ -550,7 +551,16 @@
     "inPantry": "{{ percent }}% in dispensa",
     "proteinShort": "P",
     "carbsShort": "C",
-    "fatShort": "G"
+    "fatShort": "G",
+    "log": {
+      "title": "Mangiato oggi",
+      "empty": "Oggi non hai registrato nulla. Cucina una ricetta o completa un pasto pianificato e seleziona \"Registra quello che ho mangiato\".",
+      "device": "I pasti registrati e gli obiettivi restano su questo dispositivo. Il backup nelle Impostazioni li include.",
+      "remove": "Togli {{name}} dai pasti registrati",
+      "removeTitle": "Togli dai pasti registrati",
+      "removeMessage": "Togliere {{name}} dai pasti registrati di oggi?",
+      "removed": "Tolto dai pasti registrati"
+    }
   },
   "cart": {
     "title": "Carrello",
@@ -1013,6 +1023,19 @@
     "completeOnly": "Segna solo come completato",
     "updated": "Inventario aggiornato",
     "updatedPartly": "Inventario aggiornato. Controlla tu: {{names}}",
-    "failed": "Impossibile aggiornare l'inventario"
+    "failed": "Impossibile aggiornare l'inventario",
+    "log": {
+      "what": "Registra quello che ho mangiato",
+      "amount": "Quanto ho mangiato",
+      "less": "Ho mangiato meno",
+      "more": "Ho mangiato di più",
+      "planned": "Registrato come {{meal}}, {{date}}",
+      "whole": "La ricetta non dice per quante porzioni è, quindi vale per intero.",
+      "uncounted": "Non contati: {{names}}. Mancano i dati nutrizionali o sono misurati a pezzi.",
+      "unknown": "Non si può ancora registrare: gli ingredienti non hanno dati nutrizionali o sono misurati a pezzi.",
+      "only": "Registra solo il pasto",
+      "done": "Pasto registrato",
+      "failed": "Impossibile registrare il pasto"
+    }
   }
 }

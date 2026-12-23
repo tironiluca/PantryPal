@@ -17,6 +17,7 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { CookDialog, CookDialogData } from '../../shared/dialogs/cook/cook.dialog';
 import { scan } from 'rxjs';
 import { MealPlanService, MealPlanWithRecipe } from '../../core/services/meal-plan.service';
+import { NutritionService } from '../../core/services/nutrition.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
@@ -74,6 +75,7 @@ interface CalendarDay {
 })
 export class MealPlanCalendarComponent implements OnInit {
   private mealPlanService = inject(MealPlanService);
+  private nutrition = inject(NutritionService);
   private auth = inject(AuthService);
   private dialog = inject(MatDialog);
   private plural = inject(PluralService);
@@ -356,8 +358,9 @@ export class MealPlanCalendarComponent implements OnInit {
     // Marking incomplete: no deduction prompt
     if (!isCompleting) {
       this.mealPlanService.markAsCompleted(meal.id, false);
+      const unlogged = this.nutrition.unlogMeal(meal.id);
       this.loadMealPlans();
-      this.snackbar.success(this.transloco.translate('mealPlan.markedIncomplete'));
+      this.snackbar.success(this.transloco.translate(unlogged ? 'mealPlan.unlogged' : 'mealPlan.markedIncomplete'));
       return;
     }
 
@@ -368,7 +371,10 @@ export class MealPlanCalendarComponent implements OnInit {
       this.snackbar.success(this.transloco.translate('mealPlan.markedComplete'));
       return;
     }
-    const data: CookDialogData = { recipeId: meal.recipeId, meal: { id: meal.id, servings: meal.servings ?? 1 } };
+    const data: CookDialogData = {
+      recipeId: meal.recipeId,
+      meal: { id: meal.id, servings: meal.servings ?? 1, date: meal.date, mealType: meal.mealType },
+    };
     this.dialog
       .open(CookDialog, { data, maxWidth: '520px', width: '95vw' })
       .afterClosed()

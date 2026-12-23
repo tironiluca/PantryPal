@@ -5,6 +5,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { MealPlanAddDialog, MealPlanDialogData } from './meal-plan-add.dialog';
 import { MealPlanService } from '../../core/services/meal-plan.service';
 import { DbService } from '../../core/services/db.service';
+import { NutritionService } from '../../core/services/nutrition.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { DataEventsService } from '../../core/services/data-events.service';
 
@@ -16,6 +17,7 @@ describe('MealPlanAddDialog', () => {
   let snackbarSpy: { error: ReturnType<typeof vi.fn> };
   let dialogRefSpy: { close: ReturnType<typeof vi.fn> };
   let dataEventsSpy: { emit: ReturnType<typeof vi.fn> };
+  const nutrition = { unlogMeal: vi.fn() };
 
   async function setup(data: MealPlanDialogData) {
     mealPlanSpy = { addMeal: vi.fn(), updateMeal: vi.fn() };
@@ -23,6 +25,7 @@ describe('MealPlanAddDialog', () => {
     snackbarSpy = { error: vi.fn() };
     dialogRefSpy = { close: vi.fn() };
     dataEventsSpy = { emit: vi.fn() };
+    nutrition.unlogMeal.mockReset();
 
     await TestBed.configureTestingModule({
       imports: [MealPlanAddDialog, MatIconTestingModule],
@@ -31,6 +34,7 @@ describe('MealPlanAddDialog', () => {
         { provide: MatDialogRef, useValue: dialogRefSpy },
         { provide: MealPlanService, useValue: mealPlanSpy },
         { provide: DbService, useValue: dbSpy },
+        { provide: NutritionService, useValue: nutrition },
         { provide: SnackbarService, useValue: snackbarSpy },
         { provide: DataEventsService, useValue: dataEventsSpy },
         { provide: TranslocoService, useValue: { translate: vi.fn((key: string) => key) } },
@@ -181,6 +185,18 @@ describe('MealPlanAddDialog', () => {
       expect(mealPlanSpy.updateMeal).toHaveBeenCalledWith('mp1', expect.objectContaining({ servings: 4, completed: true }));
       expect(dataEventsSpy.emit).toHaveBeenCalledWith('meal_plans', 'update');
       expect(dialogRefSpy.close).toHaveBeenCalledWith(true);
+    });
+
+    it.each([
+      [true, false, 1],
+      [true, true, 0],
+      [false, false, 0],
+    ])('takes a meal out of the nutrition log when it is not complete after all: %s to %s', async (before, after, times) => {
+      const mealPlan: any = { id: 'mp1', date: '2026-03-10', mealType: 'breakfast', recipeId: 'r1', servings: 2, notes: '', completed: before };
+      await setup({ mealPlan });
+      component.form.patchValue({ completed: after });
+      component.onSave();
+      expect(nutrition.unlogMeal.mock.calls).toEqual(Array(times).fill(['mp1']));
     });
 
     it('shows a failure snackbar when saving throws', async () => {

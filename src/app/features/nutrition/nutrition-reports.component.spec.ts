@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { NutritionReportsComponent } from './nutrition-reports.component';
 import { NutritionService, WeeklyNutritionReport } from '../../core/services/nutrition.service';
+import { DataEventsService } from '../../core/services/data-events.service';
 import { translocoTesting } from '../../../testing/transloco-testing';
 
 function makeReport(overrides: Partial<WeeklyNutritionReport> = {}): WeeklyNutritionReport {
@@ -38,6 +39,13 @@ describe('NutritionReportsComponent', () => {
 
     fixture = TestBed.createComponent(NutritionReportsComponent);
     component = fixture.componentInstance;
+  });
+
+  it('counts again when the goals or the meals of the day change', () => {
+    TestBed.inject(DataEventsService).emit('nutrition_goals', 'create');
+    TestBed.inject(DataEventsService).emit('nutrition_logs', 'create');
+    TestBed.inject(DataEventsService).emit('recipes', 'update');
+    expect(nutritionSpy.getWeeklySummary).toHaveBeenCalledTimes(3);
   });
 
   it('loads a report for the current week on construction', () => {

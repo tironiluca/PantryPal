@@ -522,6 +522,13 @@ Settings downloads a JSON backup and restores one. The profile page offers the d
 - **Imported recipes could not be edited** (their steps are plain text, and the form expected JSON), and an import that named one ingredient twice failed. Both fixed.
 - **Known and left alone:** writes reach disk up to 250 ms later, so a page reload within that time loses the last change.
 
+### Recipe import, voice and notices (2026-12-23)
+
+- **Amounts are read in English and Italian** (`core/utils/ingredient-line.ts`): fractions, ranges, "2 x 400 g", amounts at the end ("Spaghetti 320 g"), decimal commas. "To taste" is saved as quantity 0, which cooking already treats as nothing to take. **The meal-plan shopping list still shows such a line as in stock when there is none;** that belongs with issue #18.
+- **Voice uses the same signals as the keyboard shortcuts** (`KeyboardService`): add opens the form of the list, search fills in its search field.
+- **Commands are English only.** The Italian interface shows the English examples; Italian commands would need their own grammar.
+- **The permission question for notifications comes after signing in,** not on the login page.
+
 ## Part 5 - UX Review And Refactor
 
 ### How the review was done
@@ -1217,37 +1224,48 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,219 tests in 92 spec files (2026-12-22), run in CI on every pull request. The latest `npm run test:coverage` measured:
+- Unit suite: 1,447 tests in 102 spec files (2026-12-23), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 91.52% |
-  | Branches | 86.39% |
-  | Functions | 91.62% |
-  | Lines | 91.96% |
+  | Statements | 93.31% |
+  | Branches | 87.92% |
+  | Functions | 93.60% |
+  | Lines | 93.99% |
 
-  The gate in `vitest.config.mts` is now at the 80% stage on all four. The next stage is 90%.
+  The gate in `vitest.config.mts` is now at the 80% stage on all four. The next stage is 90%; only the branches are still below it.
 - The unit tests run in the Los Angeles time zone unless `TZ` is set. CI runs in UTC, where reading a bare date as UTC midnight looks right; it is the day before anywhere west of Greenwich. The suite also passes in `Pacific/Auckland`.
 - SQL: `scripts/test-supabase-sql.sh` runs 34 RLS and function checks for migration 004 on three schema starting points, in CI.
 - Raising the five files that were lowest found these bugs, now fixed:
   - a new ingredient that was given nutrition before it was saved was never created, although the form closed as if it was;
   - nutrition typed by hand could not be saved (the "Manual" tab had no Save button), and search results could not be chosen by keyboard;
   - west of Greenwich the weekly nutrition report covered the wrong seven days, and expiry reminders started a day early.
+- The next round (2026-12-23: recipe import, voice, diet advice, image recognition, notifications and the sign-in links) found these, now fixed:
+  - **the first start stayed blank** until the browser's question about notifications was answered, and expiry checks never ran for anyone who signed in after the app had started;
+  - notices said "null expires on" for items without an ingredient, and counted as sent when they were not shown;
+  - **recipe import** saved "3 eggs" or "400g pasta" as 1 piece of an ingredient with that whole name, matched lines to unrelated ingredients, and stopped after a successful fetch;
+  - **voice:** "add ingredient" failed, a search was announced but not applied, and help went to the console;
+  - diet advice compared a whole recipe with one person's day, gave tips about goals that are not set, and did not appear until a reload after the first goals were set; its bars and those of the "Today" tab had no name for a screen reader;
+  - a photo taken while the recognition model was loading failed, and broccoli was "not food";
+  - **sign-in through Google, GitHub or a confirmed email never created a profile row**, and saving the profile then said "saved" without saving; "Signed in successfully" came back with every return to the tab; a cancelled sign-in was not explained; a link that no longer works left its tokens in the address of the login page; the page asked for was forgotten.
+- **Nothing records what was eaten.** No screen calls `NutritionService.logMeal()`, so today's totals, the weekly report and the tips about them always start from zero. When a screen for it is built: `logMeal()` multiplies the nutrition of the whole recipe by the servings, and must divide by the recipe's own servings first.
 - Lowest-covered files, next in line:
 
   | File | Statement coverage |
   | --- | --- |
-  | `diet-advice.service.ts` | 66% |
-  | `recipe-import.service.ts` | 69% |
-  | `image-recognition.service.ts` | 71% |
-  | `voice-command.service.ts` | 74% |
   | `weekly-shopping-list.component.ts` | 76% |
-  | `notifications.service.ts` | 79% |
+  | `nutrition-dashboard.component.ts` | 81% |
+  | `db.service.ts` | 81% |
+  | `receipt-import.dialog.ts` | 83% |
+  | `recipe-list.component.ts` | 85% |
+  | `migration.service.ts` | 85% |
+
+  `supabase/functions/recipe-proxy/validate.ts` shows 46% here because the app now uses part of it. Its own tests run in Deno.
 
 - Add tests where current mocks hide real failures:
   - **sync:** two-device scenarios against a local Supabase stack (B3 is covered with mocks and real SQLite so far);
   - **RLS:** done for 004 with an auth shim on plain PostgreSQL; a full local Supabase stack remains (A3);
-  - **auth flows** in Playwright: OAuth callback, a real recovery link, sign-out.
+  - ~~auth flows in Playwright: OAuth callback, recovery link, sign-out~~ done in `e2e/sign-in-links.spec.ts` with a simulated server. A run against a real Supabase project remains.
 - Replace route-level Playwright smoke checks with UI assertions for:
   - save;
   - product lookup;

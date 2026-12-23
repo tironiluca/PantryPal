@@ -31,7 +31,7 @@
                     <span class="stat-unit">{{ t('nutrition.kcal') }}</span>
                   </div>
                   @if (daily.percentKcal !== undefined) {
-                    <mat-progress-bar mode="determinate" [value]="daily.percentKcal" [color]="getProgressColor(daily.percentKcal)"></mat-progress-bar>
+                    <mat-progress-bar mode="determinate" [attr.aria-label]="t('nutrition.calories')" [value]="daily.percentKcal" [color]="getProgressColor(daily.percentKcal)"></mat-progress-bar>
                     <div class="stat-percent">{{ daily.percentKcal | ppNumber }}{{ t('nutrition.ofGoal') }}</div>
                   }
                 </mat-card-content>
@@ -49,7 +49,7 @@
                     <span class="stat-unit">{{ t('nutrition.g') }}</span>
                   </div>
                   @if (daily.percentProtein !== undefined) {
-                    <mat-progress-bar mode="determinate" [value]="daily.percentProtein" [color]="getProgressColor(daily.percentProtein)"></mat-progress-bar>
+                    <mat-progress-bar mode="determinate" [attr.aria-label]="t('nutrition.protein')" [value]="daily.percentProtein" [color]="getProgressColor(daily.percentProtein)"></mat-progress-bar>
                     <div class="stat-percent">{{ daily.percentProtein | ppNumber }}{{ t('nutrition.ofGoal') }}</div>
                   }
                 </mat-card-content>
@@ -67,7 +67,7 @@
                     <span class="stat-unit">{{ t('nutrition.g') }}</span>
                   </div>
                   @if (daily.percentCarbs !== undefined) {
-                    <mat-progress-bar mode="determinate" [value]="daily.percentCarbs" [color]="getProgressColor(daily.percentCarbs)"></mat-progress-bar>
+                    <mat-progress-bar mode="determinate" [attr.aria-label]="t('nutrition.carbs')" [value]="daily.percentCarbs" [color]="getProgressColor(daily.percentCarbs)"></mat-progress-bar>
                     <div class="stat-percent">{{ daily.percentCarbs | ppNumber }}{{ t('nutrition.ofGoal') }}</div>
                   }
                 </mat-card-content>
@@ -85,7 +85,7 @@
                     <span class="stat-unit">{{ t('nutrition.g') }}</span>
                   </div>
                   @if (daily.percentFat !== undefined) {
-                    <mat-progress-bar mode="determinate" [value]="daily.percentFat" [color]="getProgressColor(daily.percentFat)"></mat-progress-bar>
+                    <mat-progress-bar mode="determinate" [attr.aria-label]="t('nutrition.fat')" [value]="daily.percentFat" [color]="getProgressColor(daily.percentFat)"></mat-progress-bar>
                     <div class="stat-percent">{{ daily.percentFat | ppNumber }}{{ t('nutrition.ofGoal') }}</div>
                   }
                 </mat-card-content>

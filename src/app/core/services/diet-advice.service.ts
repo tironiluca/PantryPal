@@ -12,7 +12,8 @@ export interface UseItUpSuggestion {
 export interface RecipeSuggestion {
   recipeId: string;
   recipeName: string;
-  /** Energy and nutrients of one serving. */
+  /** Energy and nutrients are of one serving, or of the whole recipe when it does not say how many it makes. */
+  perServing: boolean;
   energyKcal: number;
   proteinG: number;
   carbsG: number;
@@ -83,7 +84,8 @@ export class DietAdviceService {
       if (!whole || whole.energyKcal === 0) continue;
 
       // The goals are one person's, so compare one serving with them.
-      const servings = recipe.servings && recipe.servings > 0 ? recipe.servings : 1;
+      const perServing = !!recipe.servings && recipe.servings > 0;
+      const servings = perServing ? recipe.servings! : 1;
       const nutrition = {
         energyKcal: Math.round(whole.energyKcal / servings),
         proteinG: whole.proteinG / servings,
@@ -105,6 +107,7 @@ export class DietAdviceService {
       scored.push({
         recipeId: recipe.id,
         recipeName: recipe.name,
+        perServing,
         energyKcal: nutrition.energyKcal,
         proteinG: nutrition.proteinG,
         carbsG: nutrition.carbsG,

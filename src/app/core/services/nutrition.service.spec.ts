@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { insertRow, realDb } from '../../../testing/real-db';
 import { NutritionService } from './nutrition.service';
+import { DataEventsService } from './data-events.service';
 import { DbService } from './db.service';
 import { AuthService } from './auth.service';
 import { ProductsService } from './products.service';
@@ -295,8 +296,11 @@ describe('NutritionService (real SQLite schema)', () => {
 
   it('saves goals once and then changes them', () => {
     const goals = { ...service.getPresetGoals('muscle_gain'), trackFiber: true };
+    const events: string[] = [];
+    TestBed.inject(DataEventsService).on('nutrition_goals').subscribe(event => events.push(event.operation));
     service.setGoals(goals);
     service.setGoals({ ...goals, dailyKcalGoal: 2600, trackFiber: false, trackSodium: true });
+    expect(events).toEqual(['create', 'update']);
     expect(db.query('SELECT userId FROM nutrition_goals')).toHaveLength(1);
     expect(service.getGoals()).toEqual(
       expect.objectContaining({ dailyKcalGoal: 2600, goalType: 'muscle_gain', trackFiber: false, trackSodium: true })

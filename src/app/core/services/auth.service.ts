@@ -85,6 +85,9 @@ export class AuthService {
         } else {
           this.greetedUserId = session.user.id;
         }
+      } else if (this.link.signsIn) {
+        // It was used before, or has expired.
+        this.link = { signsIn: false, error: 'signInNotCompleted' };
       }
 
       // Listen for auth state changes
@@ -107,6 +110,10 @@ export class AuthService {
             this.greetedUserId = session.user.id;
             this.whenAppStarted(() => this.snackbar.success(this.transloco.translate('auth.signedIn')));
             // Navigation is handled by the calling component (LoginComponent, OAuth redirect)
+            break;
+          case 'PASSWORD_RECOVERY':
+            // The page for the new password says enough.
+            this.greetedUserId = session?.user.id ?? null;
             break;
           case 'SIGNED_OUT':
             this.greetedUserId = null;
@@ -290,15 +297,15 @@ export class AuthService {
     }
   }
 
-  /** Why the link that opened the app did not sign anybody in: a key under `auth.errors`. */
-  linkError(): string | null {
-    return this.link.error;
+  /** The app was opened by a sign-in link, so the address holds its tokens or its error. */
+  openedByLink(): boolean {
+    return this.link.signsIn || this.link.error !== null;
   }
 
-  /** The same, once: for the page that tells the user. */
+  /** Why that link did not sign anybody in: a key under `auth.errors`. Given once, to the page that tells the user. */
   takeLinkError(): string | null {
     const error = this.link.error;
-    this.link = { ...this.link, error: null };
+    this.link = { signsIn: false, error: null };
     return error;
   }
 

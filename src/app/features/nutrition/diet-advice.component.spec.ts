@@ -33,7 +33,7 @@ describe('DietAdviceComponent', () => {
   it('recomputes the advice when synced recipe data changes', async () => {
     const advice = (recipeName: string) => ({
       remainingKcal: 500, remainingProtein: 20, remainingCarbs: 50, remainingFat: 10, insights: [], mealTypeRecommendation: 'dinner',
-      suggestedRecipes: [{ recipeId: 'r1', recipeName, energyKcal: 300, proteinG: 20, carbsG: 2, fatG: 15, fitScore: 80, pantryPercent: 100 }],
+      suggestedRecipes: [{ recipeId: 'r1', recipeName, perServing: false, energyKcal: 300, proteinG: 20, carbsG: 2, fatG: 15, fitScore: 80, pantryPercent: 100 }],
     });
     nutritionSpy = { getGoals: vi.fn().mockReturnValue({ dailyKcalGoal: 2000 }), getDailyNutrition: vi.fn().mockReturnValue({}) };
     adviceSpy = { generateAdvice: vi.fn().mockReturnValue(advice('Omelette')) };
@@ -45,6 +45,7 @@ describe('DietAdviceComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Frittata');
+    expect(fixture.nativeElement.textContent).not.toContain('per serving'); // The recipe does not say how many it makes.
   });
 
   it('shows a prompt to set goals when none exist', async () => {
@@ -59,6 +60,20 @@ describe('DietAdviceComponent', () => {
     expect(fixture.nativeElement.querySelector('.no-goals')).toBeTruthy();
   });
 
+  it('gives advice as soon as the first goals are set', async () => {
+    nutritionSpy = { getGoals: vi.fn().mockReturnValue(null), getDailyNutrition: vi.fn().mockReturnValue({}) };
+    adviceSpy = { generateAdvice: vi.fn().mockReturnValue({ insights: [], suggestedRecipes: [] }) };
+    await setup();
+    fixture.detectChanges();
+    nutritionSpy.getGoals.mockReturnValue({ dailyKcalGoal: 2000 });
+
+    TestBed.inject(DataEventsService).emit('nutrition_goals', 'create');
+    fixture.detectChanges();
+
+    expect(component.hasGoals()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.no-goals')).toBeNull();
+  });
+
   it('generates advice from today\'s summary when goals exist', async () => {
     const goals = { dailyKcalGoal: 2000, proteinGoal: 100, carbsGoal: 250, fatGoal: 70 };
     const summary = { totalKcal: 1500 };
@@ -68,7 +83,7 @@ describe('DietAdviceComponent', () => {
       remainingCarbs: 50,
       remainingFat: 10,
       suggestedRecipes: [
-        { recipeId: 'r1', recipeName: 'Omelette', energyKcal: 300, proteinG: 20, carbsG: 2, fatG: 15, fitScore: 80, pantryPercent: 100 },
+        { recipeId: 'r1', recipeName: 'Omelette', perServing: true, energyKcal: 300, proteinG: 20, carbsG: 2, fatG: 15, fitScore: 80, pantryPercent: 100 },
       ],
       insights: [{ key: 'nutrition.tips.caloriesLeft', params: { kcal: 500 } }],
       mealTypeRecommendation: 'dinner' as const,

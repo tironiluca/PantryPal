@@ -168,12 +168,12 @@ describe('DietAdviceService', () => {
           [{ id: 'snack', name: 'Snack', servings: 1 }, { id: 'stew', name: 'Stew', servings: 4 }],
           { snack: nutrition(100, 0.1), stew: nutrition(2800, 4) }
         );
-        expect(suggestions[0]).toMatchObject({ recipeName: 'Stew', energyKcal: 700, proteinG: 50, carbsG: 100, fatG: 30 });
+        expect(suggestions[0]).toMatchObject({ recipeName: 'Stew', perServing: true, energyKcal: 700, proteinG: 50, carbsG: 100, fatG: 30 });
         expect(suggestions[0].fitScore).toBeGreaterThan(suggestions[1].fitScore);
       });
 
       it('takes the whole recipe when it does not say how many it serves', () => {
-        expect(suggest([{ id: 'a', name: 'A', servings: null }], { a: nutrition(500) })[0].energyKcal).toBe(500);
+        expect(suggest([{ id: 'a', name: 'A', servings: null }], { a: nutrition(500) })[0]).toMatchObject({ energyKcal: 500, perServing: false });
       });
 
       it('leaves out recipes without nutrition and keeps the best five', () => {

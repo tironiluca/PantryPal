@@ -63,6 +63,22 @@ plain.describe('Coming back from Google or GitHub', () => {
       'The sign-in was not completed. Try again.'
     );
   });
+
+  plain('does not pass on the tokens of a link that no longer works', async ({ page }) => {
+    await serve(page);
+    await page.route('**/auth/v1/user', route =>
+      route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'session_not_found', message: 'Session not found' }),
+      })
+    );
+    await page.goto(`/home#${session}`);
+    await expect(page).toHaveURL(/\/auth\/login\?returnUrl=%2Fhome%2Finventory$/);
+    await expect(page.locator('mat-snack-bar-container')).toContainText(
+      'The sign-in was not completed. Try again.'
+    );
+  });
 });
 
 plain.describe('The link in a password email', () => {
@@ -74,6 +90,11 @@ plain.describe('The link in a password email', () => {
     const update = page.waitForRequest(
       r => r.url().includes('/auth/v1/user') && r.method() === 'PUT'
     );
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+    );
+    await page.waitForTimeout(700);
+    expect(await page.locator('mat-snack-bar-container').allInnerTexts()).toEqual([]);
     await page.getByRole('button', { name: 'Update Password' }).click();
     expect((await update).postDataJSON()).toMatchObject({ password: 'new-secret-1' });
     expect((await update).headers()['authorization']).toBe('Bearer link-token');
@@ -130,10 +151,12 @@ test.describe('While signed in', () => {
     authenticatedPage: page,
   }) => {
     await page.goto('/home/inventory');
-    await page.getByRole('button', { name: /account|user menu/i }).click();
+    await expect(heading(page, 'Inventory')).toBeVisible();
+    await page.getByRole('button', { name: /user menu/i }).click();
     await page.getByRole('menuitem', { name: 'Sign Out' }).click();
 
-    await expect(page.getByRole('heading', { name: /welcome/i })).toBeVisible();
+    // The first-run guide has a "Welcome" heading too, so look for the form.
+    await expect(page.locator('input[name="password"]')).toBeVisible();
     await expect(page.locator('mat-snack-bar-container')).toContainText('Signed out');
     expect(
       await page.evaluate(() => Object.keys(localStorage).filter(key => key.includes('auth-token')))

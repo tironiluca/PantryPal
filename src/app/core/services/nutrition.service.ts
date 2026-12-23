@@ -4,6 +4,7 @@ import { DbService } from './db.service';
 import { ProductsService } from './products.service';
 import { AuthService } from './auth.service';
 import { UnitConverterService, Unit } from './unit-converter.service';
+import { DataEventsService } from './data-events.service';
 
 export interface NutritionData {
   energyKcal: number;
@@ -84,6 +85,7 @@ export class NutritionService {
   private products = inject(ProductsService);
   private auth = inject(AuthService);
   private unitConverter = inject(UnitConverterService);
+  private dataEvents = inject(DataEventsService);
 
   async getNutritionByBarcode(barcode: string): Promise<NutritionData | null> {
     try {
@@ -233,6 +235,7 @@ export class NutritionService {
         notes || null, now,
       ]
     );
+    this.dataEvents.emit('nutrition_logs', 'create', id);
 
     return id;
   }
@@ -368,6 +371,7 @@ export class NutritionService {
         ]
       );
     }
+    this.dataEvents.emit('nutrition_goals', existing ? 'update' : 'create');
   }
 
   getLogsForRange(startDate: string, endDate: string): NutritionLog[] {
@@ -380,6 +384,7 @@ export class NutritionService {
     // Include userId check to prevent deleting another user's log (BUG-13)
     const userId = this.db.getCurrentUserId();
     this.db.exec('DELETE FROM nutrition_logs WHERE id = ? AND userId = ?', [logId, userId]);
+    this.dataEvents.emit('nutrition_logs', 'delete', logId);
   }
 
   getDefaultGoals(): Omit<NutritionGoals, 'userId'> {

@@ -69,10 +69,12 @@
                       <span>{{ recipe.proteinG | ppNumber: 1 }}g {{ t('nutrition.proteinShort') }}</span>
                       <span>{{ recipe.carbsG | ppNumber: 1 }}g {{ t('nutrition.carbsShort') }}</span>
                       <span>{{ recipe.fatG | ppNumber: 1 }}g {{ t('nutrition.fatShort') }}</span>
-                      <span>{{ t('nutrition.perServing') }}</span>
+                      @if (recipe.perServing) {
+                        <span>{{ t('nutrition.perServing') }}</span>
+                      }
                     </div>
                     <div class="pantry-row">
-                      <mat-progress-bar mode="determinate" [value]="recipe.pantryPercent" [color]="recipe.pantryPercent === 100 ? 'primary' : 'accent'"></mat-progress-bar>
+                      <mat-progress-bar mode="determinate" [attr.aria-label]="t('nutrition.inPantry', { percent: recipe.pantryPercent })" [value]="recipe.pantryPercent" [color]="recipe.pantryPercent === 100 ? 'primary' : 'accent'"></mat-progress-bar>
                       <span class="pantry-label">{{ t('nutrition.inPantry', { percent: recipe.pantryPercent }) }}</span>
                     </div>
                   </div>

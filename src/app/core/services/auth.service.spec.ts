@@ -549,9 +549,32 @@ describe('AuthService', () => {
     it('hands out the reason of a failed link once', () => {
       const service = bare();
       service.link = { signsIn: false, error: 'linkExpired' };
-      expect(service.linkError()).toBe('linkExpired');
+      expect(service.openedByLink()).toBe(true);
       expect(service.takeLinkError()).toBe('linkExpired');
       expect(service.takeLinkError()).toBeNull();
+      expect(service.openedByLink()).toBe(false);
+    });
+
+    it('says so when the tokens of a link are no longer good', async () => {
+      const service = bare();
+      service.supabase = withSupabase(null).supabase;
+      service.link = { signsIn: true, error: null };
+      await service.initializeAuthState();
+      expect(service.openedByLink()).toBe(true);
+      expect(service.takeLinkError()).toBe('signInNotCompleted');
+    });
+
+    it('does not greet somebody who is choosing a new password', async () => {
+      const service = bare();
+      const user = { id: 'u1' };
+      const { supabase, getCallback } = withSupabase({ user });
+      service.supabase = supabase;
+      service.link = { signsIn: true, error: null };
+      service.ensureUserProfile = vi.fn();
+      await service.initializeAuthState();
+      getCallback()('PASSWORD_RECOVERY', { user });
+      getCallback()('SIGNED_IN', { user }); // Back from the password manager.
+      expect(service.snackbar.success).not.toHaveBeenCalled();
     });
 
     it('notifies on a post-init profile update event', async () => {

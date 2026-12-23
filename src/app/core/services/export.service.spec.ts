@@ -161,6 +161,10 @@ describe('ExportService', () => {
       const [header, row] = csvText.trim().split('\n').slice(-2);
       expect(header).toContain('Unità');
       expect(row).toBe('Milk,1.5,L,0.5,1,Pancakes');
+
+      const salt = { ...items()[0], ingredientName: 'Salt', totalQuantity: 0, needed: 0, unit: 'pcs' };
+      TestBed.inject(ExportService).exportToCsv([{ ...salt, inventoryQuantity: 0 }, { ...salt, inventoryQuantity: 1, unit: 'kg' }]);
+      expect(csvText.trim().split('\n').slice(-2)).toEqual(['Salt,Quanto basta,,Quanto basta,0,Pancakes', 'Salt,Quanto basta,kg,0,1,Pancakes']);
     });
   });
 
@@ -190,6 +194,21 @@ describe('ExportService', () => {
   });
 
   describe('printShoppingList', () => {
+    it('prints whatever text a restored backup or a housemate brings in as text', () => {
+      const write = vi.fn();
+      vi.spyOn(window, 'open').mockReturnValue({ document: { write, close: vi.fn() }, focus: vi.fn(), print: vi.fn() } as any);
+      const markup = '<img src=x onerror=alert(1)>';
+
+      TestBed.inject(ExportService).printShoppingList(
+        [1, 0].map(needed => ({ ...items()[0], ingredientName: markup, unit: markup, needed, mealPlans: [markup] })),
+        { title: markup, showInventory: true, showRecipes: true }
+      );
+
+      const page = new DOMParser().parseFromString(write.mock.calls[0][0], 'text/html');
+      expect(page.querySelectorAll('img')).toHaveLength(0);
+      expect(page.querySelector('tbody')?.textContent).toContain(`1 ${markup}`);
+    });
+
     it('writes the generated HTML into a new window and triggers print', () => {
       vi.useFakeTimers();
       const service = TestBed.inject(ExportService);

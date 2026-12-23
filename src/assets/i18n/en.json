@@ -137,6 +137,8 @@
     "resetEmailSentShort": "Password reset email sent. Please check your inbox.",
     "passwordUpdated": "Password updated successfully",
     "errors": {
+      "linkExpired": "This link has expired or was already used. Sign in, or ask for a new one.",
+      "signInNotCompleted": "The sign-in was not completed. Try again.",
       "unavailable": "The sign-in service is unavailable. Check your connection and try again later.",
       "invalidCredentials": "Invalid email or password",
       "emailNotConfirmed": "Please verify your email address before signing in",
@@ -542,6 +544,7 @@
       "balanced": "Keep up the good work! Your nutrition is well balanced today."
     },
     "per100g": "per 100g",
+    "perServing": "per serving",
     "manual": "Manual",
     "macroSummary": "{{ kcal }} kcal · {{ protein }}g protein · {{ carbs }}g carbs · {{ fat }}g fat",
     "inPantry": "{{ percent }}% in pantry",
@@ -675,8 +678,6 @@
     "addIngredient": "Add ingredient",
     "searchForMilk": "Search for milk",
     "showInventory": "Show inventory",
-    "help": "Help",
-    "commandsLogged": "Voice commands list logged to console",
     "notSupported": "Voice commands are not supported in this browser",
     "failedStart": "Failed to start voice control",
     "unknownCommand": "Unknown command: {{ action }}",
@@ -686,7 +687,6 @@
     "openingAdd": "Opening add {{ target }} dialog...",
     "searchingFor": "Searching for \"{{ query }}\" in {{ target }}",
     "noSearchQuery": "No search query provided",
-    "helpLogged": "Voice commands available. Check console for details.",
     "errors": {
       "no-speech": "No speech was detected",
       "not-allowed": "Microphone access was denied",
@@ -910,7 +910,9 @@
   },
   "notifications": {
     "expiringSoon": "Expiring soon",
-    "expiresOn": "{{ name }} expires on {{ date }}"
+    "expiresOn": "{{ name }} expires on {{ date }}",
+    "expired": "Expired",
+    "expiredOn": "{{ name }} expired on {{ date }}"
   },
   "titles": {
     "signIn": "Sign In",

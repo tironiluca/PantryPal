@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { RecipeListComponent } from './recipe-list.component';
 import { DbService } from '../../core/services/db.service';
 import { CookingService } from '../../core/services/cooking.service';
@@ -25,6 +25,7 @@ describe('RecipeListComponent', () => {
   let errorHandlerSpy: { handle: ReturnType<typeof vi.fn> };
   let snackbarSpy: { success: ReturnType<typeof vi.fn> };
   let dataEventsSpy: { on: ReturnType<typeof vi.fn>; emit: ReturnType<typeof vi.fn> };
+  const search$ = new Subject<string>();
 
   async function setup() {
     await TestBed.configureTestingModule({
@@ -40,7 +41,7 @@ describe('RecipeListComponent', () => {
         { provide: ErrorHandlerService, useValue: errorHandlerSpy },
         { provide: SnackbarService, useValue: snackbarSpy },
         { provide: DataEventsService, useValue: dataEventsSpy },
-        { provide: KeyboardService, useValue: { addNew$: of(), focusSearch$: of(), escape$: of() } },
+        { provide: KeyboardService, useValue: { addNew$: of(), focusSearch$: of(), escape$: of(), search$ } },
       ],
     }).compileComponents();
 
@@ -67,6 +68,13 @@ describe('RecipeListComponent', () => {
     errorHandlerSpy = { handle: vi.fn() };
     snackbarSpy = { success: vi.fn() };
     dataEventsSpy = { on: vi.fn().mockReturnValue(of()), emit: vi.fn() };
+  });
+
+  it('applies a search that was spoken', async () => {
+    await setup();
+    search$.next('pancakes');
+    expect(component.searchTerm).toBe('pancakes');
+    expect(component.filteredRows.map(r => r.id)).toEqual(['r1']);
   });
 
   it('loads recipes and computes whether each can be cooked', async () => {

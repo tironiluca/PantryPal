@@ -28,9 +28,9 @@ export class DietAdviceComponent implements OnInit {
   hasGoals = signal(false);
 
   constructor() {
-    // The suggested recipes and their nutrition come from synced tables.
+    // All tabs of the page exist from the start, so this one is there before the first goals are set.
     inject(DataEventsService)
-      .on('recipes', 'recipe_ingredients', 'ingredients')
+      .on('nutrition_goals', 'nutrition_logs', 'recipes', 'recipe_ingredients', 'ingredients')
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
   }

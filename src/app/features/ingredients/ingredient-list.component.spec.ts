@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { IngredientListComponent } from './ingredient-list.component';
 import { DbService } from '../../core/services/db.service';
 import { ProductsService } from '../../core/services/products.service';
@@ -15,6 +15,7 @@ describe('IngredientListComponent', () => {
   let component: IngredientListComponent;
   let dialogSpy: { open: ReturnType<typeof vi.fn> };
   let productsSpy: { byBarcode: ReturnType<typeof vi.fn> };
+  const search$ = new Subject<string>();
   let errorHandlerSpy: { handleWithMessage: ReturnType<typeof vi.fn> };
   let dbSpy: { queryByUser: ReturnType<typeof vi.fn>; query: ReturnType<typeof vi.fn>; canModify: ReturnType<typeof vi.fn> };
 
@@ -39,7 +40,7 @@ describe('IngredientListComponent', () => {
         { provide: DbService, useValue: dbSpy },
         {
           provide: KeyboardService,
-          useValue: { addNew$: of(), focusSearch$: of(), escape$: of() },
+          useValue: { addNew$: of(), focusSearch$: of(), escape$: of(), search$ },
         },
       ],
     })
@@ -48,6 +49,14 @@ describe('IngredientListComponent', () => {
 
     fixture = TestBed.createComponent(IngredientListComponent);
     component = fixture.componentInstance;
+  });
+
+  it('applies a search that was spoken', () => {
+    dbSpy.queryByUser.mockReturnValue([{ id: 'ing-1', name: 'Milk' }, { id: 'ing-2', name: 'Salt' }]);
+    component.refresh();
+    search$.next('salt');
+    expect(component.searchTerm).toBe('salt');
+    expect(component.filteredRows.map(r => r.id)).toEqual(['ing-2']);
   });
 
   it('reports failed barcode lookups and opens the fallback editor', () => {

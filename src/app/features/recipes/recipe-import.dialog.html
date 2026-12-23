@@ -157,14 +157,18 @@
 
               <div class="mapping-details">
                 <span class="quantity-unit">
-                  {{ mapping.original.quantity | ppQuantity: mapping.original.unit : 3 }}
+                  @if (mapping.original.quantity > 0) {
+                    {{ mapping.original.quantity | ppQuantity: mapping.original.unit : 3 }}
+                  } @else {
+                    {{ t('cook.status.free') }}
+                  }
                 </span>
                 <span class="ingredient-name">{{ mapping.original.ingredientName }}</span>
               </div>
 
               <mat-form-field appearance="outline" class="ingredient-select">
                 <mat-label>{{ t('recipes.mapToIngredient') }}</mat-label>
-                <mat-select [(value)]="mapping.selectedIngredientId">
+                <mat-select [(value)]="mapping.selectedIngredientId" canSelectNullableOptions>
                   <mat-option [value]="null">
                     <mat-icon>add</mat-icon>
                     {{ t('recipes.createNewIngredient') }}

@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import * as tf from '@tensorflow/tfjs';
 import * as mobilenet from '@tensorflow-models/mobilenet';
-import { ImageRecognitionService } from './image-recognition.service';
+import { IMAGENET_CLASSES } from '@tensorflow-models/mobilenet/dist/imagenet_classes';
+import { FOOD_LABELS, ImageRecognitionService } from './image-recognition.service';
 
 vi.mock('@tensorflow/tfjs', () => ({
   setBackend: vi.fn(async () => true),
@@ -53,13 +54,32 @@ describe('ImageRecognitionService', () => {
       expect(mobilenet.load).not.toHaveBeenCalled();
     });
 
-    it('skips loading again while a load is already in flight', async () => {
+    it('makes a second caller wait for the load that is running', async () => {
+      const model = fakeModel();
+      model.classify.mockResolvedValue([{ className: 'banana', probability: 0.9 }]);
+      let finish!: (value: unknown) => void;
+      (mobilenet.load as any).mockReturnValue(new Promise(resolve => (finish = resolve)));
       const service = bare();
-      service.modelLoading.set(true);
 
+      const preload = service.preloadModel();
+      const photo = service.recognizeFood({} as HTMLCanvasElement);
+      await vi.waitFor(() => expect(mobilenet.load).toHaveBeenCalled());
+      expect(service.modelLoading()).toBe(true);
+      finish(model);
+
+      await preload;
+      expect(await photo).toEqual([{ className: 'banana', probability: 0.9 }]);
+      expect(mobilenet.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('can load again after a failure, and a failed preload stays quiet', async () => {
+      (mobilenet.load as any).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(fakeModel());
+      const service = bare();
+
+      await expect(service.preloadModel()).resolves.toBeUndefined();
       await service.loadModel();
 
-      expect(mobilenet.load).not.toHaveBeenCalled();
+      expect(service.modelLoaded()).toBe(true);
     });
 
     it('wraps a load failure and clears the loading flags', async () => {
@@ -99,6 +119,30 @@ describe('ImageRecognitionService', () => {
       expect(service.fileToImage).toHaveBeenCalledWith(file);
       expect(model.classify).toHaveBeenCalledWith(fakeImg, 5);
       expect(predictions).toEqual([{ className: 'apple', probability: 0.8 }]);
+    });
+
+    it('reads the picture out of a file, and says so when it is not one', async () => {
+      const model = fakeModel();
+      model.classify.mockResolvedValue([]);
+      const service = bare();
+      service.model = model;
+      class FakeImage {
+        onload?: () => void;
+        onerror?: () => void;
+        url = '';
+        set src(url: string) {
+          this.url = url;
+          queueMicrotask(() => (url.startsWith('data:image/') ? this.onload?.() : this.onerror?.()));
+        }
+      }
+      vi.stubGlobal('Image', FakeImage);
+
+      await service.recognizeFood(new File(['data'], 'photo.png', { type: 'image/png' }));
+      expect(model.classify.mock.calls[0][0].url).toBe('data:image/png;base64,ZGF0YQ==');
+      await expect(service.recognizeFood(new File(['data'], 'list.txt', { type: 'text/plain' }))).rejects.toThrow(
+        'Failed to recognize food in image'
+      );
+      vi.unstubAllGlobals();
     });
 
     it('throws when the model still cannot be loaded', async () => {
@@ -212,15 +256,19 @@ describe('ImageRecognitionService', () => {
   });
 
   describe('isFoodRelated', () => {
-    it('matches known food keywords case-insensitively', () => {
-      const service = bare();
-      expect(service.isFoodRelated('Granny Smith Apple')).toBe(true);
-      expect(service.isFoodRelated('BANANA')).toBe(true);
-    });
+    it.each(['banana', 'Banana', 'broccoli', 'French loaf', 'Granny Smith', 'mushroom', 'cucumber', 'red wine', 'king crab'])(
+      'takes %s for food',
+      label => expect(bare().isFoodRelated(label)).toBe(true)
+    );
 
-    it('rejects unrelated labels', () => {
-      const service = bare();
-      expect(service.isFoodRelated('sports car')).toBe(false);
+    it.each(['laptop', 'triceratops', 'steam locomotive', 'teapot', 'goldfish', 'hay', 'cup'])(
+      'does not take %s for food',
+      label => expect(bare().isFoodRelated(label)).toBe(false)
+    );
+
+    it('only lists labels that the model knows', () => {
+      const known = new Set(Object.values(IMAGENET_CLASSES).map(label => label.split(',')[0].toLowerCase()));
+      expect([...FOOD_LABELS].filter(label => !known.has(label))).toEqual([]);
     });
   });
 

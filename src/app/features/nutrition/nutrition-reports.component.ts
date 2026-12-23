@@ -1,4 +1,5 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { TranslocoModule } from '@jsverse/transloco';
 import { NutritionService, WeeklyNutritionReport } from '../../core/services/nutrition.service';
+import { DataEventsService } from '../../core/services/data-events.service';
 import { NumberPipe } from '../../shared/pipes/number.pipe';
 
 @Component({
@@ -25,6 +27,10 @@ export class NutritionReportsComponent {
 
   constructor() {
     this.loadReport();
+    inject(DataEventsService)
+      .on('nutrition_goals', 'nutrition_logs')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.loadReport());
   }
 
   setPeriod(p: string): void {

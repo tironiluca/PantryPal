@@ -12,6 +12,8 @@ export interface UseItUpSuggestion {
 export interface RecipeSuggestion {
   recipeId: string;
   recipeName: string;
+  /** Energy and nutrients are of one serving, or of the whole recipe when it does not say how many it makes. */
+  perServing: boolean;
   energyKcal: number;
   proteinG: number;
   carbsG: number;
@@ -73,13 +75,23 @@ export class DietAdviceService {
     if (!userId) return [];
 
     // Get all recipes
-    const recipes = this.db.queryByUser<{ id: string; name: string }>('recipes');
+    const recipes = this.db.queryByUser<{ id: string; name: string; servings: number | null }>('recipes');
 
     const scored: RecipeSuggestion[] = [];
 
     for (const recipe of recipes) {
-      const nutrition = this.nutritionService.getRecipeNutrition(recipe.id);
-      if (!nutrition || nutrition.energyKcal === 0) continue;
+      const whole = this.nutritionService.getRecipeNutrition(recipe.id);
+      if (!whole || whole.energyKcal === 0) continue;
+
+      // The goals are one person's, so compare one serving with them.
+      const perServing = !!recipe.servings && recipe.servings > 0;
+      const servings = perServing ? recipe.servings! : 1;
+      const nutrition = {
+        energyKcal: Math.round(whole.energyKcal / servings),
+        proteinG: whole.proteinG / servings,
+        carbsG: whole.carbsG / servings,
+        fatG: whole.fatG / servings,
+      };
 
       // Score: how well does this recipe fill remaining without overshoot
       const kcalScore = this.scoreFit(nutrition.energyKcal, remainingKcal);
@@ -95,6 +107,7 @@ export class DietAdviceService {
       scored.push({
         recipeId: recipe.id,
         recipeName: recipe.name,
+        perServing,
         energyKcal: nutrition.energyKcal,
         proteinG: nutrition.proteinG,
         carbsG: nutrition.carbsG,
@@ -149,13 +162,13 @@ export class DietAdviceService {
 
     if (kcalPct > 110) {
       insights.push({ key: 'nutrition.tips.caloriesOver', params: { kcal: Math.round(summary.totalKcal - goals.dailyKcalGoal) } });
-    } else if (kcalPct < 50 && new Date().getHours() > 14) {
+    } else if (goals.dailyKcalGoal > 0 && kcalPct < 50 && new Date().getHours() > 14) {
       insights.push({ key: 'nutrition.tips.caloriesLeft', params: { kcal: Math.round(remainingKcal) } });
     } else if (kcalPct >= 90 && kcalPct <= 110) {
       insights.push({ key: 'nutrition.tips.caloriesOnTrack' });
     }
 
-    if (proteinPct < 60) {
+    if (goals.proteinGoal > 0 && proteinPct < 60) {
       insights.push({ key: 'nutrition.tips.proteinLow', params: { grams: Math.round(remainingProtein) } });
     } else if (proteinPct >= 100) {
       insights.push({ key: 'nutrition.tips.proteinMet' });

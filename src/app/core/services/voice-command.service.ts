@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Router } from '@angular/router';
-import { DbService } from './db.service';
+import { KeyboardService } from './keyboard.service';
 import { SnackbarService } from './snackbar.service';
 
 export interface ParsedCommand {
@@ -11,50 +11,87 @@ export interface ParsedCommand {
   confidence: number;
 }
 
+/** Sections in the order they are looked for. The shopping list is part of the meal plan. */
+const SECTIONS: readonly { target: string; route: string; words: RegExp }[] = [
+  { target: 'shopping-list', route: '/home/meal-plan/shopping-list', words: /\bshopping list\b/ },
+  { target: 'inventory', route: '/home/inventory', words: /\b(?:inventory|pantry)\b/ },
+  { target: 'recipes', route: '/home/recipes', words: /\brecipes?\b/ },
+  { target: 'ingredients', route: '/home/ingredients', words: /\bingredients?\b/ },
+  { target: 'meal-plan', route: '/home/meal-plan', words: /\bmeals?\b/ },
+  { target: 'cart', route: '/home/cart', words: /\bcart\b/ },
+  { target: 'settings', route: '/home/settings', words: /\bsettings?\b/ },
+  { target: 'nutrition', route: '/home/nutrition', words: /\bnutrition\b/ },
+  { target: 'home', route: '/home', words: /\bhome\b/ },
+];
+
+/** The first of these in a sentence is the command: "search for new potatoes" adds nothing. */
+const VERBS: readonly { action: string; words: RegExp }[] = [
+  { action: 'search', words: /\b(?:search(?: for)?|find|look(?:ing)? for)\b/ },
+  { action: 'navigate', words: /\b(?:go to|navigate to|open|show)\b/ },
+  { action: 'add', words: /\b(?:add|create|new)\b/ },
+  { action: 'show', words: /\b(?:display|list)\b/ },
+];
+
+const HELP = /\bhelp\b|\bwhat can (?:you|i) (?:do|say)\b|\bcommands\b/;
+
+/** "recipes for", in front of what to search for, and "in my recipes" or "recipes" behind it. */
+const LIST_IN_FRONT = /^(?:(?:the|my|an?)\s+)?(recipes?|ingredients?|inventory|pantry)\b(?:\s+(?:for|with|called|named)\b)?\s*/;
+const LIST_BEHIND = /(?:^|\s+)(?:(?:in|from|on)\s+(?:(?:the|my)\s+)?)?(recipes?|ingredients?|inventory|pantry)$/;
+
+/**
+ * Turns spoken English into actions. A list opens its form and applies a search itself, through the
+ * same service as the keyboard shortcuts.
+ */
 @Injectable({
   providedIn: 'root',
 })
 export class VoiceCommandService {
   private router = inject(Router);
-  private db = inject(DbService);
+  private keyboard = inject(KeyboardService);
   private snackbar = inject(SnackbarService);
   private transloco = inject(TranslocoService);
+
+  /** What to say. Each of these works as written. */
+  readonly examples: readonly string[] = [
+    'Go to inventory',
+    'Open recipes',
+    'Show meal plan',
+    'Open the shopping list',
+    'Navigate to settings',
+    'Add ingredient',
+    'Create recipe',
+    'Add inventory item',
+    'Search for milk',
+    'Find recipe pasta',
+    'Look for tomatoes',
+    'List ingredients',
+    'Show commands',
+  ];
 
   /**
    * Parse a voice transcript into a structured command
    */
   parseCommand(transcript: string): ParsedCommand | null {
-    const normalized = transcript.toLowerCase().trim();
+    const text = transcript.toLowerCase().replace(/[.,!?]+\s*$/, '').trim();
 
-    // Navigation commands
-    if (this.matchesPattern(normalized, ['go to', 'navigate to', 'open', 'show'])) {
-      return this.parseNavigationCommand(normalized);
+    let action = '';
+    let start = Infinity;
+    let end = 0;
+    for (const verb of VERBS) {
+      const match = verb.words.exec(text);
+      if (match && match.index < start) {
+        action = verb.action;
+        start = match.index;
+        end = start + match[0].length;
+      }
     }
 
-    // Add commands
-    if (this.matchesPattern(normalized, ['add', 'create', 'new'])) {
-      return this.parseAddCommand(normalized);
-    }
+    if (action === 'search') return this.parseSearch(text.slice(end).trim());
+    if (HELP.test(text)) return { action: 'help', confidence: 0.9 };
+    if (action === 'add') return this.parseAdd(text);
 
-    // Search commands
-    if (this.matchesPattern(normalized, ['search', 'find', 'look for'])) {
-      return this.parseSearchCommand(normalized);
-    }
-
-    // Show/Display commands
-    if (this.matchesPattern(normalized, ['show me', 'display', 'list'])) {
-      return this.parseShowCommand(normalized);
-    }
-
-    // Help command
-    if (this.matchesPattern(normalized, ['help', 'what can you do', 'commands'])) {
-      return {
-        action: 'help',
-        confidence: 0.9,
-      };
-    }
-
-    return null;
+    const section = action && SECTIONS.find(({ words }) => words.test(text));
+    return section ? { action, target: section.target, confidence: action === 'show' ? 0.85 : 0.9 } : null;
   }
 
   /**
@@ -64,20 +101,17 @@ export class VoiceCommandService {
     try {
       switch (command.action) {
         case 'navigate':
-          return await this.executeNavigation(command.target!);
+        case 'show':
+          return await this.goTo(command.target!, true);
 
         case 'add':
-          return await this.executeAdd(command.target!, command.params);
+          return await this.executeAdd(command.target!);
 
         case 'search':
-          return await this.executeSearch(command.target!, command.params);
-
-        case 'show':
-          return await this.executeShow(command.target!);
+          return await this.executeSearch(command.target!, String(command.params?.['query'] ?? ''));
 
         case 'help':
-          this.showHelp();
-          return true;
+          return true; // The overlay lists the examples.
 
         default:
           this.snackbar.warning(this.transloco.translate('voice.unknownCommand', { action: command.action }));
@@ -90,232 +124,70 @@ export class VoiceCommandService {
     }
   }
 
-  /**
-   * Get list of supported commands
-   */
-  getSupportedCommands(): Array<{ pattern: string; description: string; examples: string[] }> {
-    return [
-      {
-        pattern: 'Navigate',
-        description: 'Navigate to different sections of the app',
-        examples: [
-          'Go to inventory',
-          'Open recipes',
-          'Show meal plan',
-          'Navigate to settings',
-        ],
-      },
-      {
-        pattern: 'Add',
-        description: 'Add new items',
-        examples: [
-          'Add ingredient',
-          'Create recipe',
-          'Add inventory item',
-        ],
-      },
-      {
-        pattern: 'Search',
-        description: 'Search for items',
-        examples: [
-          'Search for milk',
-          'Find recipe pasta',
-          'Look for tomatoes',
-        ],
-      },
-      {
-        pattern: 'Show',
-        description: 'Display lists and information',
-        examples: [
-          'Show recipes',
-          'Display inventory',
-          'List ingredients',
-        ],
-      },
-      {
-        pattern: 'Help',
-        description: 'Get help with voice commands',
-        examples: [
-          'Help',
-          'What can you do',
-          'Show commands',
-        ],
-      },
-    ];
+  private parseAdd(text: string): ParsedCommand {
+    const target = (['ingredient', 'recipe', 'inventory', 'item', 'meal'] as const).find(word => text.includes(word));
+    switch (target) {
+      case 'ingredient':
+      case 'recipe':
+        return { action: 'add', target, confidence: 0.85 };
+      case 'meal':
+        return { action: 'add', target: 'meal-plan', confidence: 0.8 };
+      default:
+        // Without a list ("add milk") it is most likely something for the pantry.
+        return { action: 'add', target: 'inventory', confidence: target ? 0.85 : 0.5 };
+    }
   }
 
-  // Private helper methods
-
-  private matchesPattern(text: string, patterns: string[]): boolean {
-    return patterns.some(pattern => text.includes(pattern));
-  }
-
-  private parseNavigationCommand(text: string): ParsedCommand {
-    const targets = ['inventory', 'recipes', 'ingredients', 'meal plan', 'cart', 'settings', 'nutrition', 'home'];
-    const target = targets.find(t => text.includes(t));
-
-    if (target) {
-      return {
-        action: 'navigate',
-        target: target === 'meal plan' ? 'meal-plan' : target,
-        confidence: 0.9,
-      };
-    }
-
-    return {
-      action: 'navigate',
-      target: 'home',
-      confidence: 0.5,
-    };
-  }
-
-  private parseAddCommand(text: string): ParsedCommand {
-    if (text.includes('ingredient')) {
-      return {
-        action: 'add',
-        target: 'ingredient',
-        confidence: 0.85,
-      };
-    }
-
-    if (text.includes('recipe')) {
-      return {
-        action: 'add',
-        target: 'recipe',
-        confidence: 0.85,
-      };
-    }
-
-    if (text.includes('inventory') || text.includes('item')) {
-      return {
-        action: 'add',
-        target: 'inventory',
-        confidence: 0.85,
-      };
-    }
-
-    if (text.includes('meal')) {
-      return {
-        action: 'add',
-        target: 'meal-plan',
-        confidence: 0.8,
-      };
-    }
-
-    // Default to inventory if unclear
-    return {
-      action: 'add',
-      target: 'inventory',
-      confidence: 0.5,
-    };
-  }
-
-  private parseSearchCommand(text: string): ParsedCommand {
-    // Extract search query after the search keyword
-    const searchKeywords = ['search for', 'find', 'look for'];
-    let query = text;
-
-    for (const keyword of searchKeywords) {
-      if (text.includes(keyword)) {
-        query = text.split(keyword)[1].trim();
-        break;
-      }
-    }
-
-    // Determine search target
-    let target = 'inventory';
-    if (text.includes('recipe')) {
-      target = 'recipes';
-    } else if (text.includes('ingredient')) {
-      target = 'ingredients';
-    }
-
+  private parseSearch(text: string): ParsedCommand {
+    const list = LIST_IN_FRONT.exec(text) ?? LIST_BEHIND.exec(text);
+    const query = list ? text.replace(list[0], '').trim() : text;
+    const section = list && SECTIONS.find(({ words }) => words.test(list[1]));
     return {
       action: 'search',
-      target,
+      target: section ? section.target : 'inventory',
       params: { query },
-      confidence: query.length > 0 ? 0.8 : 0.3,
+      confidence: query ? 0.8 : 0.3,
     };
   }
 
-  private parseShowCommand(text: string): ParsedCommand {
-    const targets = ['recipes', 'inventory', 'ingredients', 'meal plan', 'cart'];
-    const target = targets.find(t => text.includes(t));
-
-    return {
-      action: 'show',
-      target: target || 'inventory',
-      confidence: target ? 0.85 : 0.5,
-    };
-  }
-
-  private async executeNavigation(target: string): Promise<boolean> {
-    const routeMap: Record<string, string> = {
-      'inventory': '/home/inventory',
-      'recipes': '/home/recipes',
-      'ingredients': '/home/ingredients',
-      'meal-plan': '/home/meal-plan',
-      'cart': '/home/cart',
-      'settings': '/home/settings',
-      'nutrition': '/home/nutrition',
-      'home': '/home',
-    };
-
-    const route = routeMap[target];
-    if (route) {
-      await this.router.navigate([route]);
-      this.snackbar.success(this.transloco.translate('voice.navigatedTo', { target: this.targetName(target) }));
-      return true;
+  private async goTo(target: string, announce: boolean): Promise<boolean> {
+    const section = SECTIONS.find(s => s.target === target);
+    if (!section) {
+      this.snackbar.warning(this.transloco.translate('voice.unknownTarget', { target }));
+      return false;
     }
-
-    this.snackbar.warning(this.transloco.translate('voice.unknownTarget', { target }));
-    return false;
-  }
-
-  private async executeAdd(target: string, params?: Record<string, any>): Promise<boolean> {
-    await this.executeNavigation(target === 'meal-plan' ? 'meal-plan' : target);
-    this.snackbar.info(this.transloco.translate('voice.openingAdd', { target: this.targetName(target) }));
-    // The actual dialog opening would be handled by the respective components
-    // This is just navigation + notification
+    await this.router.navigate([section.route]);
+    if (announce) this.snackbar.success(this.transloco.translate('voice.navigatedTo', { target: this.targetName(target) }));
     return true;
   }
 
-  private async executeSearch(target: string, params?: Record<string, any>): Promise<boolean> {
-    const query: string = String(params?.['query'] ?? '');
+  private async executeAdd(target: string): Promise<boolean> {
+    // A meal needs a day first: the plan itself is the place to choose it.
+    if (target === 'meal-plan') return this.goTo(target, true);
 
-    await this.executeNavigation(target);
+    const list = target === 'inventory' ? target : `${target}s`;
+    if (!(await this.goTo(list, false))) return false;
+    this.snackbar.info(this.transloco.translate('voice.openingAdd', { target: this.targetName(list) }));
+    this.keyboard.requestAdd();
+    return true;
+  }
 
-    if (query) {
-      this.snackbar.success(this.transloco.translate('voice.searchingFor', { query, target: this.targetName(target) }));
-      // The actual search would be handled by the component
-      // This is a signal to trigger search
-    } else {
+  private async executeSearch(target: string, query: string): Promise<boolean> {
+    if (!query) {
       this.snackbar.warning(this.transloco.translate('voice.noSearchQuery'));
       return false;
     }
-
+    if (!(await this.goTo(target, false))) return false;
+    this.keyboard.requestSearch(query);
+    this.snackbar.success(this.transloco.translate('voice.searchingFor', { query, target: this.targetName(target) }));
     return true;
   }
 
   /** The section's navigation label ("Meal Plan"), or the raw target if it has none. */
   private targetName(target: string): string {
-    const key = target === 'home' ? 'app.title' : `home.${target.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}`;
+    const name = target.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+    const key = target === 'home' ? 'app.title' : target === 'shopping-list' ? 'shoppingList.title' : `home.${name}`;
     const label = this.transloco.translate(key);
     return label === key ? target.replace('-', ' ') : label;
-  }
-
-  private async executeShow(target: string): Promise<boolean> {
-    return await this.executeNavigation(target);
-  }
-
-  private showHelp(): void {
-    const commands = this.getSupportedCommands();
-    const message = commands.map(cmd =>
-      `${cmd.pattern}: ${cmd.description}\nExample: "${cmd.examples[0]}"`
-    ).join('\n\n');
-
-    // Show help in a more user-friendly way
-    this.snackbar.info(this.transloco.translate('voice.helpLogged'));
-    console.log('=== Voice Commands Help ===\n\n' + message);
   }
 }

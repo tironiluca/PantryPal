@@ -27,6 +27,8 @@
   padding: var(--spacing-xl);
   max-width: 600px;
   width: 90%;
+  max-height: 95dvh;
+  overflow-y: auto;
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;

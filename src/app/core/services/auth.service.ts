@@ -1,10 +1,11 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { ApplicationInitStatus, Injectable, Injector, signal, computed, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Router } from '@angular/router';
 import { createClient, SupabaseClient, User, Session, AuthError } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
 import { SnackbarService } from './snackbar.service';
 import { ErrorHandlerService } from './error-handler.service';
+import { readAuthLink } from '../utils/auth-link';
 
 export interface UserProfile {
   id: string;
@@ -24,9 +25,14 @@ export class AuthService {
   private snackbar = inject(SnackbarService);
   private errorHandler = inject(ErrorHandlerService);
   private transloco = inject(TranslocoService);
+  private injector = inject(Injector);
 
   private supabase: SupabaseClient;
   private initialized = false;
+  /** Read before the client is created, because the client clears the address. */
+  private link = readAuthLink(window.location.href);
+  /** The user who was already told that they are signed in. */
+  private greetedUserId: string | null = null;
 
   // Reactive state using signals
   private currentUserSignal = signal<User | null>(null);
@@ -73,10 +79,19 @@ export class AuthService {
       if (session) {
         this.currentSessionSignal.set(session);
         this.currentUserSignal.set(session.user);
+        if (this.link.signsIn) {
+          // The first time here with Google, GitHub or a confirmed email: there is no profile yet.
+          void this.ensureUserProfile(session.user);
+        } else {
+          this.greetedUserId = session.user.id;
+        }
+      } else if (this.link.signsIn) {
+        // It was used before, or has expired.
+        this.link = { signsIn: false, error: 'signInNotCompleted' };
       }
 
       // Listen for auth state changes
-      this.supabase.auth.onAuthStateChange(async (event, session) => {
+      this.supabase.auth.onAuthStateChange((event, session) => {
         console.log('Auth state changed:', event);
 
         this.currentSessionSignal.set(session);
@@ -90,27 +105,45 @@ export class AuthService {
         // Handle auth events only after initialization
         switch (event) {
           case 'SIGNED_IN':
-            this.snackbar.success(this.transloco.translate('auth.signedIn'));
+            // Supabase also sends this every time the user comes back to the tab.
+            if (!session || session.user.id === this.greetedUserId) break;
+            this.greetedUserId = session.user.id;
+            this.whenAppStarted(() => this.snackbar.success(this.transloco.translate('auth.signedIn')));
             // Navigation is handled by the calling component (LoginComponent, OAuth redirect)
             break;
+          case 'PASSWORD_RECOVERY':
+            // The page for the new password says enough.
+            this.greetedUserId = session?.user.id ?? null;
+            break;
           case 'SIGNED_OUT':
-            this.snackbar.info(this.transloco.translate('auth.signedOut'));
-            await this.router.navigate(['/auth/login']);
+            this.greetedUserId = null;
+            this.whenAppStarted(() => {
+              this.snackbar.info(this.transloco.translate('auth.signedOut'));
+              void this.router.navigate(['/auth/login']);
+            });
             break;
           case 'TOKEN_REFRESHED':
             console.log('Token refreshed');
             break;
           case 'USER_UPDATED':
-            this.snackbar.info(this.transloco.translate('auth.profileUpdated'));
+            this.whenAppStarted(() => this.snackbar.info(this.transloco.translate('auth.profileUpdated')));
             break;
         }
       });
     } catch (error) {
-      this.errorHandler.handle(error, this.transloco.translate('auth.failedInit'));
+      this.whenAppStarted(() => this.errorHandler.handle(error, this.transloco.translate('auth.failedInit')));
     } finally {
       this.loadingSignal.set(false);
       this.initialized = true;
     }
+  }
+
+  /** Before the app has started there are no texts yet: a message would show its key, such as "auth.signedIn". */
+  private whenAppStarted(action: () => void): void {
+    // Not injected as a field: the app's initializer creates this service, so that would be circular.
+    const init = this.injector.get(ApplicationInitStatus);
+    if (init.done) action();
+    else void init.donePromise.then(action);
   }
 
   /**
@@ -264,6 +297,18 @@ export class AuthService {
     }
   }
 
+  /** The app was opened by a sign-in link, so the address holds its tokens or its error. */
+  openedByLink(): boolean {
+    return this.link.signsIn || this.link.error !== null;
+  }
+
+  /** Why that link did not sign anybody in: a key under `auth.errors`. Given once, to the page that tells the user. */
+  takeLinkError(): string | null {
+    const error = this.link.error;
+    this.link = { signsIn: false, error: null };
+    return error;
+  }
+
   /**
    * Get current user ID
    */
@@ -288,7 +333,8 @@ export class AuthService {
   /**
    * Ensure user profile exists in public.users table (creates if missing)
    */
-  private async ensureUserProfile(user: User): Promise<void> {
+  async ensureUserProfile(user = this.currentUserSignal()): Promise<void> {
+    if (!user) return;
     try {
       const { data } = await this.supabase
         .from('users')
@@ -308,13 +354,16 @@ export class AuthService {
    * Create user profile in public.users table
    */
   private async createUserProfile(user: User, displayName?: string): Promise<void> {
+    // The name given at sign-up, or the one that Google or GitHub sends.
+    const known = user.user_metadata;
+    const name = displayName || known?.['display_name'] || known?.['full_name'] || known?.['name'];
     try {
       const { error } = await this.supabase
         .from('users')
         .insert({
           id: user.id,
           email: user.email!,
-          display_name: displayName || user.email?.split('@')[0],
+          display_name: name || user.email?.split('@')[0],
           preferences: {},
           created_at: new Date().toISOString(),
         });

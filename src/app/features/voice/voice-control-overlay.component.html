@@ -1,14 +1,16 @@
 
-@if (isListening()) {
+@if (isOpen()) {
   <!-- A click on the backdrop closes the overlay; keyboard users close it with Escape (handled on the host). -->
   <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
   <div class="voice-overlay" (click)="$event.target === $event.currentTarget && onOverlayClick()" *transloco="let t">
     <!-- A modal: Tab stays inside, focus starts on "Stop listening" and goes back on close. -->
-    <div class="voice-container" role="dialog" aria-modal="true" [attr.aria-label]="t('voice.listening')"
+    <div class="voice-container" role="dialog" aria-modal="true" [attr.aria-label]="t(isListening() ? 'voice.listening' : 'voice.voiceCommands')"
          cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
       <!-- Microphone Icon with Animation -->
       <div class="mic-container">
-        <div class="pulse-ring"></div>
+        @if (isListening()) {
+          <div class="pulse-ring"></div>
+        }
         <div class="mic-icon" [class.active]="isProcessing()">
           <mat-icon aria-hidden="true">mic</mat-icon>
         </div>
@@ -20,7 +22,7 @@
           <div class="transcript" [class.final]="isFinalTranscript()">
             {{ currentTranscript() }}
           </div>
-        } @else {
+        } @else if (isListening()) {
           <div class="listening-text">{{ t('voice.listening') }}</div>
         }
 
@@ -36,7 +38,7 @@
       <div class="suggestions">
         <div class="suggestions-title">{{ t('voice.trySaying') }}</div>
         <div class="suggestions-list">
-          @for (suggestion of suggestions; track $index) {
+          @for (suggestion of suggestions(); track suggestion) {
             <mat-chip>{{ suggestion }}</mat-chip>
           }
         </div>
@@ -48,20 +50,18 @@
           cdkFocusInitial
           mat-icon-button
           (click)="stopListening()"
-          [matTooltip]="t('voice.stopListening')"
-          [attr.aria-label]="t('voice.stopListening')"
+          [matTooltip]="t(isListening() ? 'voice.stopListening' : 'common.close')"
+          [attr.aria-label]="t(isListening() ? 'voice.stopListening' : 'common.close')"
           color="warn"
         >
-          <mat-icon>stop</mat-icon>
+          <mat-icon>{{ isListening() ? 'stop' : 'close' }}</mat-icon>
         </button>
-        <button
-          mat-button
-          (click)="showHelp()"
-          [matTooltip]="t('voice.showAllCommands')"
-        >
-          <mat-icon>help</mat-icon>
-          {{ t('voice.help') }}
-        </button>
+        @if (!showAll()) {
+          <button mat-button (click)="showHelp()">
+            <mat-icon>help</mat-icon>
+            {{ t('voice.showAllCommands') }}
+          </button>
+        }
       </div>
     </div>
   </div>

@@ -9,11 +9,12 @@ describe('auth guards', () => {
   let auth: {
     loading: ReturnType<typeof signal<boolean>>;
     isAuthenticated: ReturnType<typeof signal<boolean>>;
+    openedByLink: () => boolean;
   };
 
   beforeEach(() => {
     router = { navigate: vi.fn() };
-    auth = { loading: signal(false), isAuthenticated: signal(false) };
+    auth = { loading: signal(false), isAuthenticated: signal(false), openedByLink: () => false };
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: auth },
@@ -31,6 +32,14 @@ describe('auth guards', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], {
       queryParams: { returnUrl: '/home/inventory' },
     });
+  });
+
+  it('leaves the answer of a failed link out of the return URL', async () => {
+    auth.openedByLink = () => true;
+    await TestBed.runInInjectionContext(() =>
+      authGuard({} as never, { url: '/home/inventory?error=x#error=access_denied&error_description=No' } as never)
+    );
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], { queryParams: { returnUrl: '/home/inventory' } });
   });
 
   it('allows authenticated users through the auth guard', async () => {

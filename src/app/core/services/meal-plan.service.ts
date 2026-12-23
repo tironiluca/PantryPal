@@ -33,11 +33,17 @@ export interface MealPlanWithRecipe extends MealPlan {
 export interface ShoppingListItem {
   ingredientId: string;
   ingredientName: string;
+  /** 0 when the recipes only ask for some "to taste". */
   totalQuantity: number;
   unit: string;
   inventoryQuantity: number;
   needed: number;
   mealPlans: string[]; // Recipe names that need this ingredient
+}
+
+/** Something "to taste" has no amount to be short of: it is missing when there is none at all. */
+export function isToBuy(item: ShoppingListItem): boolean {
+  return item.needed > 0 || (item.totalQuantity === 0 && item.inventoryQuantity === 0);
 }
 
 @Injectable({
@@ -224,7 +230,12 @@ export class MealPlanService {
         const ofIngredient = lines.get(ri.ingredientId) ?? [];
         lines.set(ri.ingredientId, ofIngredient);
 
-        let line = ofIngredient.find(({ unit }) => this.units.between(1, ri.unit, unit) !== null);
+        // "To taste" goes with whatever amount another recipe asks for.
+        let line = ofIngredient.find(
+          ({ totalQuantity, unit }) =>
+            totalQuantity === 0 || !ri.quantity || this.units.between(1, ri.unit, unit) !== null
+        );
+        if (line?.totalQuantity === 0) line.unit = ri.unit;
         if (!line) {
           line = {
             ingredientId: ri.ingredientId,
@@ -246,6 +257,9 @@ export class MealPlanService {
     return [...lines].flatMap(([ingredientId, ofIngredient]) => {
       const { inventory } = this.db.getIngredientInventory(ingredientId);
       return ofIngredient.map(line => {
+        // Without an amount any unit will do, so show what is there in its own.
+        const some = line.totalQuantity === 0 && inventory.find(item => item.quantity > 0);
+        if (some) line.unit = some.unit;
         const there = inventory.reduce((sum, item) => sum + (this.units.between(item.quantity, item.unit, line.unit) ?? 0), 0);
         const missing = line.totalQuantity - there;
         // Conversions leave tiny remainders: those are not worth a trip to the shop.

@@ -154,6 +154,7 @@ mat-stepper {
     color: var(--text-secondary);
 
     mat-icon {
+      flex-shrink: 0;
       color: var(--pp-info);
     }
   }

@@ -268,6 +268,21 @@ describe('WeeklyShoppingListComponent', () => {
       expect(component.snackbar.success).toHaveBeenCalledWith('Shopping list copied to clipboard!');
     });
 
+    it('copies something "to taste" that is not there', async () => {
+      const component = bare();
+      component.shoppingList.set([
+        item({ ingredientName: 'Salt', totalQuantity: 0, needed: 0, unit: 'pcs' }),
+        item({ ingredientName: 'Pepper', totalQuantity: 0, needed: 0, inventoryQuantity: 20, unit: 'g' }),
+      ]);
+      const writeText = vi.fn(() => Promise.resolve());
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+
+      component.copyToClipboard();
+      await Promise.resolve();
+
+      expect(writeText).toHaveBeenCalledWith('☐ Salt - To taste');
+    });
+
     it('reports an error when the clipboard write fails', async () => {
       const component = bare();
       component.shoppingList.set([item()]);

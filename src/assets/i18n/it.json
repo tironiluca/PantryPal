@@ -137,6 +137,8 @@
     "resetEmailSentShort": "Email per reimpostare la password inviata. Controlla la tua casella di posta.",
     "passwordUpdated": "Password aggiornata con successo",
     "errors": {
+      "linkExpired": "Questo link è scaduto o è già stato usato. Accedi o richiedine uno nuovo.",
+      "signInNotCompleted": "L'accesso non è stato completato. Riprova.",
       "unavailable": "Il servizio di accesso non è disponibile. Controlla la connessione e riprova più tardi.",
       "invalidCredentials": "Email o password non validi",
       "emailNotConfirmed": "Conferma il tuo indirizzo email prima di accedere",
@@ -542,6 +544,7 @@
       "balanced": "Continua così! Oggi la tua alimentazione è ben bilanciata."
     },
     "per100g": "per 100g",
+    "perServing": "a porzione",
     "manual": "Manuale",
     "macroSummary": "{{ kcal }} kcal · {{ protein }} g proteine · {{ carbs }} g carboidrati · {{ fat }} g grassi",
     "inPantry": "{{ percent }}% in dispensa",
@@ -675,8 +678,6 @@
     "addIngredient": "Aggiungi ingrediente",
     "searchForMilk": "Cerca latte",
     "showInventory": "Mostra inventario",
-    "help": "Aiuto",
-    "commandsLogged": "Elenco dei comandi vocali scritto nella console",
     "notSupported": "I comandi vocali non sono supportati da questo browser",
     "failedStart": "Impossibile avviare i comandi vocali",
     "unknownCommand": "Comando sconosciuto: {{ action }}",
@@ -686,7 +687,6 @@
     "openingAdd": "Apertura dell'aggiunta in {{ target }}...",
     "searchingFor": "Ricerca di \"{{ query }}\" in {{ target }}",
     "noSearchQuery": "Nessun testo da cercare",
-    "helpLogged": "Comandi vocali disponibili. Controlla la console per i dettagli.",
     "errors": {
       "no-speech": "Nessuna voce rilevata",
       "not-allowed": "Accesso al microfono negato",
@@ -910,7 +910,9 @@
   },
   "notifications": {
     "expiringSoon": "In scadenza",
-    "expiresOn": "{{ name }} scade il {{ date }}"
+    "expiresOn": "{{ name }} scade il {{ date }}",
+    "expired": "Scaduto",
+    "expiredOn": "{{ name }} scadeva il {{ date }}"
   },
   "titles": {
     "signIn": "Accedi",

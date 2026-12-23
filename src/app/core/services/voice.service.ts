@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { Subject, Observable } from 'rxjs';
 import { DbService } from './db.service';
 import { AuthService } from './auth.service';
@@ -23,6 +23,7 @@ export interface VoiceTranscript {
 export class VoiceService {
   private db = inject(DbService);
   private auth = inject(AuthService);
+  private zone = inject(NgZone);
 
   private recognition: any = null;
   private isListening = signal(false);
@@ -62,8 +63,8 @@ export class VoiceService {
     this.recognition.interimResults = true; // Get interim results as user speaks
     this.recognition.maxAlternatives = 1;
 
-    // Event handlers
-    this.recognition.onresult = (event: any) => {
+    // Event handlers. Zone.js does not know this API, and a command can open a form.
+    this.recognition.onresult = (event: any) => this.zone.run(() => {
       const result = event.results[event.results.length - 1];
       const transcript = result[0].transcript;
       const confidence = result[0].confidence;
@@ -75,9 +76,9 @@ export class VoiceService {
         isFinal,
         timestamp: new Date(),
       });
-    };
+    });
 
-    this.recognition.onerror = (event: any) => {
+    this.recognition.onerror = (event: any) => this.zone.run(() => {
       console.error('Speech recognition error:', event.error);
       this.errorSubject.next(event.error);
 
@@ -85,9 +86,9 @@ export class VoiceService {
       if (['no-speech', 'audio-capture', 'not-allowed'].includes(event.error)) {
         this.stopListening();
       }
-    };
+    });
 
-    this.recognition.onend = () => {
+    this.recognition.onend = () => this.zone.run(() => {
       this.isListening.set(false);
 
       // Restart if in continuous mode and not manually stopped
@@ -99,7 +100,7 @@ export class VoiceService {
           console.warn('Could not restart continuous recognition:', e);
         }
       }
-    };
+    });
   }
 
   /**

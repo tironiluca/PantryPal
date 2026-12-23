@@ -2,29 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { RecipeImportService } from './recipe-import.service';
-import { IngredientMatchingService } from './ingredient-matching.service';
 import { translocoTesting } from '../../../testing/transloco-testing';
 
 describe('RecipeImportService', () => {
   let service: RecipeImportService;
   let http: { get: ReturnType<typeof vi.fn> };
-  let matcher: { extractQuantityAndUnit: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     http = { get: vi.fn() };
-    matcher = {
-      extractQuantityAndUnit: vi.fn((original: string) => ({
-        quantity: 1,
-        unit: 'pcs',
-        ingredient: original,
-      })),
-    };
     TestBed.configureTestingModule({
       imports: [translocoTesting()],
       providers: [
         RecipeImportService,
         { provide: HttpClient, useValue: http },
-        { provide: IngredientMatchingService, useValue: matcher },
       ],
     });
     service = TestBed.inject(RecipeImportService);
@@ -40,6 +30,12 @@ describe('RecipeImportService', () => {
     ['http://localhost/recipe', false],
     ['https://127.0.0.1/recipe', false],
     ['https://192.168.1.10/recipe', false],
+    ['http://[::1]/recipe', false],
+    ['http://[fd00::1]/recipe', false],
+    ['http://[::ffff:127.0.0.1]/recipe', false],
+    ['http://100.64.0.1/recipe', false],
+    ['http://printer.local/recipe', false],
+    ['https://10.best-recipes.example/recipe', true],
     ['not-a-url', false],
   ])('validates %s as %s', (url, expected) => {
     expect(service.isValidUrl(url)).toBe(expected);
@@ -156,13 +152,117 @@ describe('RecipeImportService', () => {
     });
   });
 
-  it('maps imported ingredient quantities through the matching service', () => {
-    const result = service.parseIngredientsWithQuantities(['2 tomatoes', 'salt to taste']);
-
-    expect(matcher.extractQuantityAndUnit).toHaveBeenCalledTimes(2);
-    expect(result).toEqual([
-      { original: '2 tomatoes', quantity: 1, unit: 'pcs', ingredientName: '2 tomatoes' },
-      { original: 'salt to taste', quantity: 1, unit: 'pcs', ingredientName: 'salt to taste' },
+  it('splits ingredient lines into an amount, a unit and a name', () => {
+    expect(service.parseIngredientsWithQuantities(['400g tomatoes', 'salt to taste'])).toEqual([
+      { original: '400g tomatoes', quantity: 400, unit: 'g', ingredientName: 'tomatoes' },
+      { original: 'salt to taste', quantity: 0, unit: 'pcs', ingredientName: 'salt' },
     ]);
+  });
+
+  describe('what recipe sites publish', () => {
+    const load = (html: string) => {
+      http.get.mockReturnValueOnce(of(html));
+      return service.importFromUrl('https://www.example.com/r');
+    };
+    const recipe = (fields: object) =>
+      load(`<script type="application/ld+json">${JSON.stringify({ '@type': 'Recipe', name: 'Soup', recipeIngredient: ['water'], ...fields })}</script>`);
+
+    it('finds a recipe that has more than one type', async () => {
+      await expect(recipe({ '@type': ['Recipe', 'NewsArticle'] })).resolves.toMatchObject({ name: 'Soup' });
+    });
+
+    it('finds a recipe inside a graph, next to other things', async () => {
+      const graph = [null, { '@type': 'WebPage' }, { '@type': ['Recipe'], name: 'Pie', recipeIngredient: ['apples'] }];
+      await expect(load(`<script type="application/ld+json">${JSON.stringify([{ '@graph': graph }])}</script>`)).resolves.toMatchObject({ name: 'Pie' });
+    });
+
+    it('finds the data when the page leaves out the quotes, and skips a broken block', async () => {
+      await expect(
+        load(`<script type=application/ld+json>{broken</script><script type=application/ld+json>{"@type":"Recipe","name":"Stew","recipeIngredient":["beef"]}</script>`)
+      ).resolves.toMatchObject({ name: 'Stew', ingredients: ['beef'] });
+    });
+
+    it.each([
+      ['PT1H30M', 90], ['PT45M', 45], ['P0DT30M', 30], ['P0Y0M0DT0H20M0.000S', 20], ['P1DT2H', 1560],
+      ['PT1.5H', 90], ['PT90S', 2], ['about an hour', undefined], [45, undefined], [null, undefined],
+    ])('reads a time of %s as %s minutes', async (cookTime, minutes) => {
+      expect((await recipe({ cookTime })).cookTime).toBe(minutes);
+    });
+
+    // The server's column holds whole numbers: one row with 2.5 would stop all recipes from syncing.
+    it.each([
+      [4, 4], [2.5, 3], ['4 servings', 4], ['Serves 6-8', 6], [['12', '12 cookies'], 12], [0, undefined], ['a few', undefined],
+    ])('reads servings of %s as %s', async (recipeYield, servings) => {
+      expect((await recipe({ recipeYield })).servings).toBe(servings);
+    });
+
+    it.each([
+      ['an empty list', []],
+      ['steps without text', [{ '@type': 'HowToStep' }, null]],
+      ['an empty text', ''],
+      ['nothing', null],
+    ])('says so when there are no instructions: %s', async (_case, recipeInstructions) => {
+      expect((await recipe({ recipeInstructions })).instructions).toBe('No instructions available');
+    });
+
+    it.each([
+      ['a step that only has a name', [{ '@type': 'HowToStep', name: 'Boil.' }], '1. Boil.'],
+      ['one section instead of a list', { '@type': 'HowToSection', itemListElement: [{ text: 'Boil.' }, { text: 'Serve.' }] }, '1. Boil.\n\n2. Serve.'],
+      ['one step in a section', [{ '@type': 'HowToSection', itemListElement: { text: 'Boil.' } }], '1. Boil.'],
+      ['a text with markup', '<p>Boil.</p><p>Serve<br>hot.</p>', 'Boil.\n\nServe\nhot.'],
+    ])('reads instructions from %s', async (_case, recipeInstructions, text) => {
+      expect((await recipe({ recipeInstructions })).instructions).toBe(text);
+    });
+
+    it('decodes special characters everywhere', async () => {
+      const result = await recipe({
+        name: 'Grandma&#39;s cr&egrave;me &amp; cake',
+        description: 'A <em>classic</em> &#8211; easy',
+        recipeIngredient: ['&frac12; cup sugar', { text: 'salt&nbsp;' }, null],
+        recipeInstructions: ['Heat to 180&deg;C, keep &lt;5 minutes'],
+      });
+      expect(result).toMatchObject({
+        name: "Grandma's crème & cake",
+        description: 'A classic – easy',
+        ingredients: ['½ cup sugar', 'salt'],
+        instructions: '1. Heat to 180°C, keep <5 minutes',
+      });
+    });
+
+    it.each([
+      ['https://x.example/a.jpg', 'https://x.example/a.jpg'],
+      [[{ '@type': 'ImageObject', url: 'https://x.example/b.jpg' }], 'https://x.example/b.jpg'],
+      [[], undefined],
+      [{}, undefined],
+    ])('reads the picture from %j', async (image, url) => {
+      expect((await recipe({ image })).imageUrl).toBe(url);
+    });
+
+    it('reads a page marked up with microdata, from the recipe and not from the site around it', async () => {
+      const result = await load(`
+        <header itemscope itemtype="https://schema.org/WebSite"><span itemprop="name">My food blog</span></header>
+        <article itemscope itemtype="https://schema.org/Recipe">
+          <h1 itemprop="name">Apple <b>pie</b></h1>
+          <li itemprop="recipeIngredient"><span>3</span> apples</li>
+          <li itemprop="ingredients">200 g flour</li>
+          <div itemprop="recipeInstructions"><p>Peel.</p><p>Bake.</p></div>
+        </article>`);
+      expect(result).toMatchObject({
+        name: 'Apple pie',
+        ingredients: ['3 apples', '200 g flour'],
+        instructions: 'Peel.\n\nBake.',
+        sourceName: 'example.com',
+      });
+    });
+
+    it('says when a page has no recipe', async () => {
+      await expect(load('<h1 itemprop="name">About us</h1>')).rejects.toThrow('Could not find recipe data on this page');
+    });
+  });
+
+  it('gives one message when no proxy can load the page', async () => {
+    http.get.mockReturnValue(throwError(() => new Error('down')));
+    await expect(service.importFromUrl('https://example.com/r')).rejects.toThrow('Failed to import recipe. Make sure the URL is accessible');
+    expect(http.get).toHaveBeenCalledTimes(3);
   });
 });

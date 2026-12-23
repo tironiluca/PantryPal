@@ -1,4 +1,4 @@
-import { MealPlanService } from './meal-plan.service';
+import { isToBuy, MealPlanService } from './meal-plan.service';
 import { UnitConverterService } from './unit-converter.service';
 
 function bare(): MealPlanService & Record<string, any> {
@@ -294,6 +294,27 @@ describe('MealPlanService', () => {
 
     it('does not ask for the crumbs a conversion leaves', () => {
       expect(listFor({ recipes: { cake: { quantity: 1, unit: 'cup' } }, stock: [{ quantity: 236.588, unit: 'ml' }] })[0].needed).toBe(0);
+    });
+
+    describe('an ingredient "to taste"', () => {
+      const toTaste = { quantity: 0, unit: 'pcs' };
+
+      it('is something to buy only when there is none, in whatever unit', () => {
+        const [none] = listFor({ recipes: { soup: toTaste } });
+        expect([none.totalQuantity, none.inventoryQuantity, isToBuy(none)]).toEqual([0, 0, true]);
+        const [there] = listFor({ recipes: { soup: toTaste }, stock: [{ quantity: 0, unit: 'g' }, { quantity: 0.4, unit: 'kg' }] });
+        expect([there.totalQuantity, there.inventoryQuantity, there.unit, isToBuy(there)]).toEqual([0, 0.4, 'kg', false]);
+      });
+
+      it.each([
+        ['before', { soup: toTaste, cake: { quantity: 300, unit: 'g' } }],
+        ['after', { cake: { quantity: 300, unit: 'g' }, soup: toTaste }],
+      ])('goes with an amount that another recipe asks for: %s', (_order, recipes) => {
+        const list = listFor({ recipes });
+        expect(list).toEqual([expect.objectContaining({ totalQuantity: 300, unit: 'g', needed: 300 })]);
+        expect([...list[0].mealPlans].sort()).toEqual(['cake', 'soup']);
+        expect(isToBuy(list[0])).toBe(true);
+      });
     });
 
     it('ignores inventory in a different unit when computing the shortage', () => {

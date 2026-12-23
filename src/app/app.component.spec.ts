@@ -60,7 +60,7 @@ describe('AppComponent', () => {
         { provide: AuthService, useValue: authSpy },
         { provide: MigrationService, useValue: migrationSpy },
         { provide: VoiceService, useValue: voiceSpy },
-        { provide: VoiceCommandService, useValue: { parseCommand: vi.fn(), executeCommand: vi.fn(), getSupportedCommands: vi.fn().mockReturnValue([]) } },
+        { provide: VoiceCommandService, useValue: { parseCommand: vi.fn(), executeCommand: vi.fn(), examples: [] } },
         { provide: SnackbarService, useValue: snackbarSpy },
         { provide: DbService, useValue: dbSpy },
         {

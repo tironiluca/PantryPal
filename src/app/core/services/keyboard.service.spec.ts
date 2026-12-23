@@ -53,4 +53,21 @@ describe('KeyboardService', () => {
     expect(escape).toHaveBeenCalledTimes(1);
     input.remove();
   });
+
+  it('passes on what a voice command asks for, also while a text field has the focus', () => {
+    const add = vi.fn();
+    const search = vi.fn();
+    service.addNew$.subscribe(add);
+    service.search$.subscribe(search);
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+
+    service.requestAdd();
+    service.requestSearch('milk');
+
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledExactlyOnceWith('milk');
+    input.remove();
+  });
 });

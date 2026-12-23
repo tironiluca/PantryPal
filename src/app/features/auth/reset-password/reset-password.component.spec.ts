@@ -11,7 +11,12 @@ describe('ResetPasswordComponent', () => {
   let component: ResetPasswordComponent;
   let loading: ReturnType<typeof signal<boolean>>;
   let authenticated: ReturnType<typeof signal<boolean>>;
-  let authSpy: { loading: typeof loading; isAuthenticated: typeof authenticated; updatePassword: ReturnType<typeof vi.fn> };
+  let authSpy: {
+    loading: typeof loading;
+    isAuthenticated: typeof authenticated;
+    updatePassword: ReturnType<typeof vi.fn>;
+    takeLinkError: ReturnType<typeof vi.fn>;
+  };
   let router: Router;
 
   beforeEach(async () => {
@@ -21,6 +26,7 @@ describe('ResetPasswordComponent', () => {
       loading,
       isAuthenticated: authenticated,
       updatePassword: vi.fn().mockResolvedValue({ success: true }),
+      takeLinkError: vi.fn(() => 'linkExpired'),
     };
 
     await TestBed.configureTestingModule({
@@ -36,6 +42,10 @@ describe('ResetPasswordComponent', () => {
   });
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  it('explains an expired link itself, so the login page does not repeat it', () => {
+    expect(authSpy.takeLinkError).toHaveBeenCalled();
+  });
 
   it('shows a progress state while the link is being checked', () => {
     loading.set(true);

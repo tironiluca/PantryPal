@@ -85,10 +85,14 @@ export class UserProfileService {
         payload.preferences = updates.preferences;
       }
 
-      const { error } = await this.supabase
-        .from('users')
-        .update(payload)
-        .eq('id', userId);
+      const save = () => this.supabase.from('users').update(payload).eq('id', userId).select('id');
+      let { data, error } = await save();
+      if (!error && data?.length === 0) {
+        // Accounts from before links created a profile have none, and updating nothing is not an error.
+        await this.auth.ensureUserProfile();
+        ({ data, error } = await save());
+        if (!error && data?.length === 0) throw new Error('There is no profile to update');
+      }
 
       if (error) {
         throw error;

@@ -137,6 +137,8 @@
     "resetEmailSentShort": "Password reset email sent. Please check your inbox.",
     "passwordUpdated": "Password updated successfully",
     "errors": {
+      "linkExpired": "This link has expired or was already used. Sign in, or ask for a new one.",
+      "signInNotCompleted": "The sign-in was not completed. Try again.",
       "unavailable": "The sign-in service is unavailable. Check your connection and try again later.",
       "invalidCredentials": "Invalid email or password",
       "emailNotConfirmed": "Please verify your email address before signing in",

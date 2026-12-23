@@ -137,6 +137,8 @@
     "resetEmailSentShort": "Email per reimpostare la password inviata. Controlla la tua casella di posta.",
     "passwordUpdated": "Password aggiornata con successo",
     "errors": {
+      "linkExpired": "Questo link è scaduto o è già stato usato. Accedi o richiedine uno nuovo.",
+      "signInNotCompleted": "L'accesso non è stato completato. Riprova.",
       "unavailable": "Il servizio di accesso non è disponibile. Controlla la connessione e riprova più tardi.",
       "invalidCredentials": "Email o password non validi",
       "emailNotConfirmed": "Conferma il tuo indirizzo email prima di accedere",

@@ -8,6 +8,9 @@ function bare(): AuthService & Record<string, any> {
   service.currentSessionSignal = signal(null);
   service.loadingSignal = signal(true);
   service.initialized = false;
+  service.link = { signsIn: false, error: null };
+  service.greetedUserId = null;
+  service.injector = { get: () => ({ done: true }) };
   service.snackbar = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
   service.errorHandler = { handle: vi.fn() };
   service.transloco = fakeTransloco();
@@ -375,6 +378,18 @@ describe('AuthService', () => {
       ).resolves.toBeUndefined();
     });
 
+    it.each([
+      [{ display_name: 'Ada', full_name: 'Ada Lovelace' }, 'Ada'],
+      [{ full_name: 'Ada Lovelace' }, 'Ada Lovelace'],
+      [{ name: 'ada-l' }, 'ada-l'],
+    ])('uses the name that came with the account: %o', async (user_metadata, display_name) => {
+      const service = bare();
+      const row = chainable({ data: null, error: null });
+      service.supabase = { from: vi.fn(() => row) };
+      await service.createUserProfile({ id: 'u1', email: 'x@example.com', user_metadata });
+      expect(row.insert).toHaveBeenCalledWith(expect.objectContaining({ display_name }));
+    });
+
     it('defaults the display name to the email prefix', async () => {
       const service = bare();
       const insertedRow = chainable({ error: null });
@@ -480,6 +495,63 @@ describe('AuthService', () => {
 
       expect(service.snackbar.success).toHaveBeenCalledWith('Signed in successfully');
       expect(service.router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('greets a user once, not every time they come back to the tab', async () => {
+      const service = bare();
+      const { supabase, getCallback } = withSupabase({ user: { id: 'u1' } });
+      service.supabase = supabase;
+      service.ensureUserProfile = vi.fn();
+      await service.initializeAuthState();
+
+      getCallback()('SIGNED_IN', { user: { id: 'u1' } });
+      expect(service.snackbar.success).not.toHaveBeenCalled();
+      expect(service.ensureUserProfile).not.toHaveBeenCalled();
+
+      getCallback()('SIGNED_OUT', null);
+      getCallback()('SIGNED_IN', { user: { id: 'u1' } });
+      getCallback()('SIGNED_IN', { user: { id: 'u1' } });
+      expect(service.snackbar.success).toHaveBeenCalledTimes(1);
+    });
+
+    it('greets a user who comes from a link and gives them a profile', async () => {
+      const service = bare();
+      const user = { id: 'u1' };
+      const { supabase, getCallback } = withSupabase({ user });
+      service.supabase = supabase;
+      service.link = { signsIn: true, error: null };
+      service.ensureUserProfile = vi.fn();
+      await service.initializeAuthState();
+      expect(service.ensureUserProfile).toHaveBeenCalledWith(user);
+
+      getCallback()('SIGNED_IN', { user });
+      expect(service.snackbar.success).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps messages until the app has started and its texts are there', async () => {
+      const service = bare();
+      let started!: () => void;
+      const donePromise = new Promise<void>(resolve => (started = resolve));
+      service.injector = { get: () => ({ done: false, donePromise }) };
+      const { supabase, getCallback } = withSupabase(null);
+      service.supabase = supabase;
+      await service.initializeAuthState();
+      getCallback()('SIGNED_IN', { user: { id: 'u1' } });
+      await Promise.resolve();
+      expect(service.currentUserSignal()).toEqual({ id: 'u1' });
+      expect(service.snackbar.success).not.toHaveBeenCalled();
+
+      started();
+      await donePromise;
+      expect(service.snackbar.success).toHaveBeenCalledWith('Signed in successfully');
+    });
+
+    it('hands out the reason of a failed link once', () => {
+      const service = bare();
+      service.link = { signsIn: false, error: 'linkExpired' };
+      expect(service.linkError()).toBe('linkExpired');
+      expect(service.takeLinkError()).toBe('linkExpired');
+      expect(service.takeLinkError()).toBeNull();
     });
 
     it('notifies on a post-init profile update event', async () => {

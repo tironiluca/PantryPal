@@ -143,6 +143,21 @@ describe('UserProfileService', () => {
       expect(service.snackbar.success).toHaveBeenCalledWith('Profile updated successfully');
     });
 
+    it('creates a missing profile first, and says so when there still is none', async () => {
+      const service = bare();
+      const results = [{ data: [], error: null }, { data: [{ id: 'u1' }], error: null }, { data: [], error: null }, { data: [], error: null }];
+      service.auth = { getCurrentUserId: () => 'u1', ensureUserProfile: vi.fn(async () => {}) };
+      service.supabase = { from: vi.fn(() => chainable(results.shift())) };
+
+      await expect(service.updateProfile({ displayName: 'Ada' })).resolves.toBe(true);
+      expect(service.auth.ensureUserProfile).toHaveBeenCalledTimes(1);
+      expect(service.snackbar.success).toHaveBeenCalledTimes(1);
+
+      await expect(service.updateProfile({ displayName: 'Ada' })).resolves.toBe(false);
+      expect(service.snackbar.success).toHaveBeenCalledTimes(1);
+      expect(service.errorHandler.handle).toHaveBeenCalledWith(expect.any(Error), 'Failed to update profile');
+    });
+
     it('reports failure when the update errors', async () => {
       const service = bare();
       service.auth = { getCurrentUserId: () => 'u1' };

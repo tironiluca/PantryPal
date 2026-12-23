@@ -33,7 +33,7 @@ export const authGuard: CanActivateFn = async (route, state) => {
 
   if (!isAuthenticated) {
     // Store the attempted URL for redirecting after login
-    const returnUrl = state.url;
+    const returnUrl = auth.linkError() ? state.url.split(/[?#]/)[0] : state.url;
     router.navigate(['/auth/login'], { queryParams: { returnUrl } });
     return false;
   }

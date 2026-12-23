@@ -53,6 +53,11 @@ export class ResetPasswordComponent {
   /** The recovery link produced a session that may change the password. */
   hasRecoverySession = computed(() => !this.auth.loading() && this.auth.isAuthenticated());
 
+  constructor() {
+    // This page explains an expired link itself.
+    this.auth.takeLinkError();
+  }
+
   passwordsMatch(): boolean {
     return this.password === this.confirmPassword;
   }

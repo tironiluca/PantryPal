@@ -165,6 +165,8 @@ test.describe('keyboard (voice overlay)', () => {
 
     // Escape closes the innermost thing first: the tooltip that keyboard focus shows, then the overlay.
     const tooltips = page.locator('.mat-mdc-tooltip');
+    // In the page is not enough: Escape is only the tooltip's once it shows, a moment after it is added.
+    await expect(page.locator('.mat-mdc-tooltip-show')).toHaveText('Stop listening');
     await expect(tooltips).toHaveCount(1);
     await page.keyboard.press('Escape');
     await expect(tooltips).toHaveCount(0);

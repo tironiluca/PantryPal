@@ -18,7 +18,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MealPlanService, ShoppingListItem } from '../../core/services/meal-plan.service';
+import { MealPlanService, ShoppingListItem, isToBuy } from '../../core/services/meal-plan.service';
 import { ExportService } from '../../core/services/export.service';
 import { SnackbarService } from '../../core/services/snackbar.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -78,8 +78,8 @@ export class WeeklyShoppingListComponent implements OnInit {
   checkedItemIds = signal<Set<string>>(new Set());
 
   totalItems = computed(() => this.shoppingList().length);
-  itemsInStock = computed(() => this.shoppingList().filter(item => item.needed === 0).length);
-  itemsNeeded = computed(() => this.shoppingList().filter(item => item.needed > 0).length);
+  itemsInStock = computed(() => this.shoppingList().filter(item => !isToBuy(item)).length);
+  itemsNeeded = computed(() => this.shoppingList().filter(isToBuy).length);
   checkedItems = computed(() => this.checkedItemIds().size);
 
   ngOnInit(): void {
@@ -226,8 +226,8 @@ export class WeeklyShoppingListComponent implements OnInit {
 
     // Generate text version of shopping list
     const list = items
-      .filter(item => item.needed > 0)
-      .map(item => `☐ ${item.ingredientName} - ${this.formatQuantity(item.needed, item.unit)}`)
+      .filter(isToBuy)
+      .map(item => `☐ ${item.ingredientName} - ${this.amount(item, item.needed)}`)
       .join('\n');
 
     // Copy to clipboard
@@ -248,6 +248,15 @@ export class WeeklyShoppingListComponent implements OnInit {
       return this.t('dateRange', { start: this.formatDate(startDate), end: this.formatDate(endDate) });
     }
     return this.t('customRange');
+  }
+
+  readonly isToBuy = isToBuy;
+
+  /** `quantity` in the line's unit, or "To taste" for a line without an amount. */
+  amount(item: ShoppingListItem, quantity: number): string {
+    return item.totalQuantity === 0
+      ? this.transloco.translate('cook.status.free')
+      : this.formatQuantity(quantity, item.unit);
   }
 
   formatQuantity(quantity: number, unit: string): string {

@@ -139,7 +139,7 @@
                 <mat-list-item
                   class="list-item"
                   [class.checked]="isChecked(itemKey(item))"
-                  [class.in-stock]="item.needed === 0"
+                  [class.in-stock]="!isToBuy(item)"
                 >
                   <mat-checkbox
                     matListItemMeta
@@ -151,9 +151,13 @@
                   <div class="item-content" matListItemTitle>
                     <div class="item-header">
                       <span class="item-name">{{ item.ingredientName }}</span>
-                      @if (item.needed > 0) {
+                      @if (isToBuy(item)) {
                         <mat-chip class="need-chip" color="warn">
-                          {{ t('shoppingList.needQuantity', { quantity: formatQuantity(item.needed, item.unit) }) }}
+                          @if (item.needed > 0) {
+                            {{ t('shoppingList.needQuantity', { quantity: formatQuantity(item.needed, item.unit) }) }}
+                          } @else {
+                            {{ t('shoppingList.needToBuy') }}
+                          }
                         </mat-chip>
                       } @else {
                         <mat-chip class="stock-chip" color="primary">
@@ -165,7 +169,7 @@
                     <div class="item-details" matListItemLine>
                       <div class="quantity-info">
                         <span class="label">{{ t('shoppingList.totalNeeded') }}</span>
-                        <span class="value">{{ formatQuantity(item.totalQuantity, item.unit) }}</span>
+                        <span class="value">{{ amount(item, item.totalQuantity) }}</span>
                       </div>
                       @if (item.inventoryQuantity > 0) {
                         <div class="quantity-info">

@@ -4,7 +4,7 @@ import { resolveDateLocale } from './locale-date-adapter';
 import { PluralService } from './plural.service';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { ShoppingListItem } from './meal-plan.service';
+import { ShoppingListItem, isToBuy } from './meal-plan.service';
 import { escapeHtml, PRINT_COLORS, PrintService } from './print.service';
 
 export interface ExportOptions {
@@ -72,7 +72,7 @@ export class ExportService {
     const tableData = items.map(item => {
       const row: any[] = [
         item.ingredientName,
-        `${this.formatQuantity(item.needed > 0 ? item.needed : item.totalQuantity, item.unit)}`,
+        this.amount(item),
       ];
 
       if (showInventory) {
@@ -134,8 +134,8 @@ export class ExportService {
     doc.text(`${this.t('summary')}:`, 14, finalY);
     doc.setFont('helvetica', 'normal');
     doc.text(`${this.t('totalItems')} ${items.length}`, 14, finalY + 6);
-    doc.text(`${this.t('needToBuyLabel')} ${items.filter(i => i.needed > 0).length}`, 14, finalY + 12);
-    doc.text(`${this.t('alreadyInStock')} ${items.filter(i => i.needed === 0).length}`, 14, finalY + 18);
+    doc.text(`${this.t('needToBuyLabel')} ${items.filter(isToBuy).length}`, 14, finalY + 12);
+    doc.text(`${this.t('alreadyInStock')} ${items.filter(i => !isToBuy(i)).length}`, 14, finalY + 18);
 
     // Save PDF
     const fileName = `shopping-list-${this.formatDateForFilename()}.pdf`;
@@ -164,11 +164,12 @@ export class ExportService {
 
     // Data rows
     for (const item of items) {
+      const toTaste = item.totalQuantity === 0;
       const row: string[] = [
         this.escapeCsv(item.ingredientName),
-        item.totalQuantity.toString(),
-        this.escapeCsv(item.unit),
-        item.needed.toString(),
+        toTaste ? this.escapeCsv(this.amount(item)) : item.totalQuantity.toString(),
+        toTaste && item.inventoryQuantity === 0 ? '' : this.escapeCsv(item.unit),
+        toTaste && isToBuy(item) ? this.escapeCsv(this.amount(item)) : item.needed.toString(),
       ];
 
       if (showInventory) {
@@ -333,12 +334,11 @@ export class ExportService {
     `;
 
     for (const item of items) {
-      const needToBuy = item.needed > 0;
       html += `
         <tr>
           <td><span class="checkbox"></span></td>
           <td><strong>${escapeHtml(item.ingredientName)}</strong></td>
-          <td>${this.formatQuantity(needToBuy ? item.needed : item.totalQuantity, item.unit)}</td>
+          <td>${escapeHtml(this.amount(item))}</td>
           ${
             showInventory
               ? `<td>${
@@ -366,8 +366,8 @@ export class ExportService {
         <div class="summary">
           <h3>${escapeHtml(this.t('summary'))}</h3>
           <p><strong>${escapeHtml(this.t('totalItems'))}</strong> ${items.length}</p>
-          <p><strong>${escapeHtml(this.t('needToBuyLabel'))}</strong> ${items.filter(i => i.needed > 0).length}</p>
-          <p><strong>${escapeHtml(this.t('alreadyInStock'))}</strong> ${items.filter(i => i.needed === 0).length}</p>
+          <p><strong>${escapeHtml(this.t('needToBuyLabel'))}</strong> ${items.filter(isToBuy).length}</p>
+          <p><strong>${escapeHtml(this.t('alreadyInStock'))}</strong> ${items.filter(i => !isToBuy(i)).length}</p>
         </div>
       </body>
       </html>
@@ -424,6 +424,12 @@ export class ExportService {
     });
 
     doc.save(`meal-plan-${this.formatDateForFilename()}.pdf`);
+  }
+
+  /** What to buy, or what the recipes need when it is all there. */
+  private amount(item: ShoppingListItem): string {
+    if (item.totalQuantity === 0) return this.transloco.translate('cook.status.free');
+    return this.formatQuantity(item.needed > 0 ? item.needed : item.totalQuantity, item.unit);
   }
 
   /**

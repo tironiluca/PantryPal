@@ -161,6 +161,10 @@ describe('ExportService', () => {
       const [header, row] = csvText.trim().split('\n').slice(-2);
       expect(header).toContain('Unità');
       expect(row).toBe('Milk,1.5,L,0.5,1,Pancakes');
+
+      const salt = { ...items()[0], ingredientName: 'Salt', totalQuantity: 0, needed: 0, unit: 'pcs' };
+      TestBed.inject(ExportService).exportToCsv([{ ...salt, inventoryQuantity: 0 }, { ...salt, inventoryQuantity: 1, unit: 'kg' }]);
+      expect(csvText.trim().split('\n').slice(-2)).toEqual(['Salt,Quanto basta,,Quanto basta,0,Pancakes', 'Salt,Quanto basta,kg,0,1,Pancakes']);
     });
   });
 

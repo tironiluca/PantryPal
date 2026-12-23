@@ -524,7 +524,7 @@ Settings downloads a JSON backup and restores one. The profile page offers the d
 
 ### Recipe import, voice and notices (2026-12-23)
 
-- **Amounts are read in English and Italian** (`core/utils/ingredient-line.ts`): fractions, ranges, "2 x 400 g", amounts at the end ("Spaghetti 320 g"), decimal commas. "To taste" is saved as quantity 0, which cooking already treats as nothing to take. **The meal-plan shopping list still shows such a line as in stock when there is none;** that belongs with issue #18.
+- **Amounts are read in English and Italian** (`core/utils/ingredient-line.ts`): fractions, ranges, "2 x 400 g", amounts at the end ("Spaghetti 320 g"), decimal commas. "To taste" is saved as quantity 0, which cooking already treats as nothing to take. The meal-plan shopping list asks to buy such a line when there is none, in any unit; it used to call it "In stock".
 - **Voice uses the same signals as the keyboard shortcuts** (`KeyboardService`): add opens the form of the list, search fills in its search field.
 - **Commands are English only.** The Italian interface shows the English examples; Italian commands would need their own grammar.
 - **The permission question for notifications comes after signing in,** not on the login page.
@@ -1224,14 +1224,14 @@ The banner now uses the same wording as the inventory chips ("Spinach · 2 days"
 
 ## Test Strategy And Coverage
 
-- Unit suite: 1,447 tests in 102 spec files (2026-12-23), run in CI on every pull request. The latest `npm run test:coverage` measured:
+- Unit suite: 1,451 tests in 102 spec files (2026-12-23), run in CI on every pull request. The latest `npm run test:coverage` measured:
 
   | Metric | Coverage |
   | --- | --- |
-  | Statements | 93.31% |
-  | Branches | 87.92% |
-  | Functions | 93.60% |
-  | Lines | 93.99% |
+  | Statements | 93.32% |
+  | Branches | 88.05% |
+  | Functions | 93.68% |
+  | Lines | 93.98% |
 
   The gate in `vitest.config.mts` is now at the 80% stage on all four. The next stage is 90%; only the branches are still below it.
 - The unit tests run in the Los Angeles time zone unless `TZ` is set. CI runs in UTC, where reading a bare date as UTC midnight looks right; it is the day before anywhere west of Greenwich. The suite also passes in `Pacific/Auckland`.

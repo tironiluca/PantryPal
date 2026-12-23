@@ -59,4 +59,26 @@ test('importing a recipe keeps its amounts and uses the ingredients that are the
   await expect(lines.filter({ hasText: 'Eggs' })).toContainText('Not in your inventory');
   await expect(lines.filter({ hasText: 'Flour' })).toContainText('1.5 cup');
   await expect(lines.filter({ hasText: 'Basil' })).toContainText('To taste');
+
+  // Planned for today, the shopping list asks for basil although no amount is known.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500); // Local writes reach the disk in batches.
+  await page.goto('/home/meal-plan');
+  await page
+    .getByRole('button', { name: /add meal/i })
+    .first()
+    .click();
+  const plan = page.getByRole('dialog');
+  await plan.getByRole('combobox', { name: /recipe/i }).click();
+  await page.getByRole('option', { name: /Grandma's pasta/ }).click();
+  await plan
+    .getByRole('button', { name: /^(add|save)/i })
+    .last()
+    .click();
+  await expect(plan).toBeHidden();
+  await page.waitForTimeout(500);
+  await page.goto('/home/meal-plan/shopping-list');
+  const basil = page.locator('.list-item').filter({ hasText: 'Basil' });
+  await expect(basil).toContainText('Need to Buy');
+  await expect(basil).toContainText('To taste');
 });

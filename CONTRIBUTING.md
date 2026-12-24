@@ -56,7 +56,11 @@ drops its own `pantrypal_sql_test_*` databases.
 
 ## Making a change
 
-- **Branch** from `main`, and keep one concern per pull request.
+- **Branch** from `main`, named `type/short-description` for what it does, such as `fix/42-pdf-fonts`. The
+  type is `feature`, `fix`, `docs`, `ci`, `chore`, `refactor`, `test`, `perf` or `security`, or `preview` for one
+  that Vercel should build. The *Branch name* check refuses anything else. Choose the name before you open
+  the pull request, because renaming its branch closes it.
+- **One concern** per pull request.
 - **Text**: every text a user sees is a translation key, with the same key in every file under
   `src/assets/i18n/`. `npm run lint` fails on a missing key or on plain text in a template.
 - **Colours** come from the tokens in `src/styles/_tokens.scss`, in both the light and the dark theme.

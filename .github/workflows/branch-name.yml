@@ -1,0 +1,61 @@
+name: Branch name
+
+# A branch says what it is for: type/short-description, such as fix/42-pdf-fonts. Renaming the branch
+# of an open pull request closes it, so nothing is renamed here: the check fails and suggests a name.
+# Skipped for forks, whose branches are their own, and for branches that bots and GitHub name.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  branch-name:
+    name: Branch name
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the name
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          LC_ALL: C
+        run: |
+          set -euo pipefail
+          types='feature|feat|fix|docs|ci|chore|refactor|test|perf|security|preview'
+
+          if [[ "$BRANCH" =~ ^(dependabot/|vercel/|revert-[0-9]+-) ]]; then echo "Named by a bot or by GitHub."; exit 0; fi
+          if [[ "$BRANCH" =~ ^($types)/[a-z0-9]+([.-][a-z0-9]+)*$ ]]; then echo "$BRANCH is a good name."; exit 0; fi
+
+          # A suggestion from the title of the pull request.
+          title=$(tr '[:upper:]' '[:lower:]' <<< "$TITLE")
+          type=feature
+          if [[ "$title" =~ ^($types)(\([^\)]*\))?!?: ]]; then
+            type=${BASH_REMATCH[1]}
+            title=${title#*:}
+          elif [[ "$title" =~ (^|[^a-z])(fix|fixes|fixed|bug)([^a-z]|$) ]]; then type=fix
+          elif [[ "$title" =~ (^|[^a-z])(docs|documentation|readme|changelog)([^a-z]|$) ]]; then type=docs
+          elif [[ "$title" =~ (^|[^a-z])(ci|workflow|workflows)([^a-z]|$) ]]; then type=ci
+          elif [[ "$title" =~ (^|[^a-z])(bump|upgrade|dependencies)([^a-z]|$) ]]; then type=chore
+          fi
+          words=$(sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' <<< "$title")
+          if [ ${#words} -gt 45 ]; then words=${words:0:45}; words=${words%-*}; fi
+          name="$type/${words:-short-description}"
+
+          {
+            echo "### Rename the branch \`$BRANCH\`"
+            echo
+            echo "Use \`type/short-description\`, in lower case with hyphens. Types: \`${types//|/\`, \`}\`."
+            echo
+            echo "For example:"
+            echo
+            echo '```bash'
+            echo "git branch -m '$BRANCH' '$name'"
+            echo "git push -u origin '$name'"
+            echo '```'
+            echo
+            echo "Then open a new pull request from it, and close this one. GitHub cannot change the branch of an open pull request."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Branch name::Use type/short-description, for example $name. The summary of this run shows how."
+          exit 1
